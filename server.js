@@ -65,6 +65,14 @@ app.use((req, res, next) => {
   return next();
 });
 
+// The HTML shell must never be cached: after a deploy, every phone must
+// fetch the fresh page, or it keeps showing the old UI (e.g. a removed
+// Admin Panel row) until its cache expires.
+const NO_STORE = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  Pragma: "no-cache",
+};
+
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
 // ---- standalone admin page (no framework, plain HTML/JS) ----
@@ -72,7 +80,7 @@ app.get("/healthz", (_req, res) => res.json({ ok: true }));
 // to the player shell. The player UI has no admin button or link;
 // the admin is reached only by typing /admin after the site address.
 app.get(["/admin", "/admin/"], (_req, res) =>
-  res.sendFile(join(PUBLIC_DIR, "admin.html")),
+  res.set(NO_STORE).sendFile(join(PUBLIC_DIR, "admin.html")),
 );
 
 app.post("/actions", (req, res) => {
@@ -102,10 +110,20 @@ app.post("/actions", (req, res) => {
 });
 
 // ---- static client (the player UI: adapted v11 HTML file) ----
-app.use(express.static(PUBLIC_DIR, { index: "index.html", maxAge: "1h" }));
+// HTML is never cached (see NO_STORE above); other assets keep 1h.
+app.use(
+  express.static(PUBLIC_DIR, {
+    index: "index.html",
+    maxAge: "1h",
+    setHeaders: (res, path) => {
+      if (path.endsWith(".html")) res.set(NO_STORE);
+    },
+  }),
+);
 // SPA fallback: any other GET that wants HTML gets the app shell.
 app.get(/.*/, (req, res, next) => {
-  if (req.accepts("html")) return res.sendFile(join(PUBLIC_DIR, "index.html"));
+  if (req.accepts("html"))
+    return res.set(NO_STORE).sendFile(join(PUBLIC_DIR, "index.html"));
   return next();
 });
 
