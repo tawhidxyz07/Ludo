@@ -1537,6 +1537,228 @@ def main():
         "default profile object Alex",
     )
 
+    # ---- 24. Carrom game-view polish ----
+    # User: prettier/more professional board, Leave button on TOP,
+    # remove extra text, smaller in-game profiles. Gameplay untouched:
+    # same canvas size, PLAY bounds, pockets, coin setup and physics.
+    # --- 24a. Leave button to the top + hint line gone ---
+    html = replace_once(
+        html,
+        """      <section class="view game" id="view-carrom">
+        <div class="scoreboard" id="carromScoreboard"></div>""",
+        """      <section class="view game" id="view-carrom">
+        <div class="game-topbar"><button class="btn btn-ghost btn-leave-top" data-quit="carrom">✕ Leave</button></div>
+        <div class="scoreboard" id="carromScoreboard"></div>""",
+        "leave button top bar",
+    )
+    html = replace_once(
+        html,
+        """        <p class="hint">স্ট্রাইকার বামে-ডানে টেনে জায়গা ঠিক করো · পেছনে টেনে ধরে ছেড়ে দিলে শট — পেছনের দিকসহ পুরো ৩৬০°</p>
+        <div class="game-actions">
+          <button class="btn btn-ghost" data-quit="carrom">Leave match</button>
+        </div>
+""",
+        "",
+        "remove hint + bottom leave button",
+    )
+    # --- 24b. Compact scoreboard CSS + topbar styles ---
+    html = replace_once(
+        html,
+        """      .scoreboard { display: flex; align-items: stretch; gap: 8px; margin-bottom: 12px; }
+      .sb-player {
+        flex: 1; background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+        padding: 10px 8px 12px; text-align: center; position: relative; transition: border-color .25s, box-shadow .25s;
+      }
+      .sb-player .avatar { margin: 2px auto 6px; }
+      .sb-player .nm { font-weight: 700; font-size: .92rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sb-player .sc { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.3rem; margin-top: 1px; }
+      .sb-player .coin-dot { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; font-weight: 700; color: var(--ink-soft); }
+      .cdot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.25); display: inline-block; }
+      .sb-player .turn-tag {
+        display: none; margin-top: 6px; font-size: .68rem; font-weight: 800; letter-spacing: .06em;
+        font-family: "Archivo", sans-serif;
+      }
+      .sb-player.active { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47,191,113,.25), 0 0 22px rgba(47,191,113,.35); }
+      .sb-player.active .turn-tag { display: inline-block; color: var(--green); }
+      .sb-vs { align-self: center; font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1rem; color: var(--ink-faint); }""",
+        """      .scoreboard { display: flex; align-items: stretch; gap: 6px; margin-bottom: 8px; }
+      .sb-player {
+        flex: 1; background: var(--surface); border: 2px solid var(--line); border-radius: 12px;
+        padding: 6px 6px 7px; text-align: center; position: relative; transition: border-color .25s, box-shadow .25s;
+      }
+      .sb-player .avatar { margin: 1px auto 5px; }
+      .sb-player .avatar .flag-badge { width: 16px; height: 16px; font-size: .62rem; }
+      .sb-player .avatar .lvl-badge { font-size: .52rem; padding: 1px 5px; bottom: -6px; }
+      .sb-player .avatar .online-dot { width: 9px; height: 9px; }
+      .sb-player .nm { font-weight: 700; font-size: .8rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sb-player .sc { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.05rem; margin-top: 1px; }
+      .sb-player .coin-dot { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; font-weight: 700; color: var(--ink-soft); }
+      .cdot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.25); display: inline-block; }
+      .sb-player .turn-tag {
+        display: none; margin-top: 4px; font-size: .6rem; font-weight: 800; letter-spacing: .06em;
+        font-family: "Archivo", sans-serif;
+      }
+      .sb-player.active { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47,191,113,.25), 0 0 22px rgba(47,191,113,.35); }
+      .sb-player.active .turn-tag { display: inline-block; color: var(--green); }
+      .sb-vs { align-self: center; font-family: "Archivo", sans-serif; font-weight: 800; font-size: .85rem; color: var(--ink-faint); }""",
+        "compact scoreboard css",
+    )
+    html = replace_once(
+        html,
+        """      .game-actions { display: flex; gap: 10px; margin-top: 12px; }
+      .game-actions .btn { flex: 1; }""",
+        """      .game-topbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+      .btn-leave-top { padding: 6px 14px; font-size: .8rem; font-weight: 700; border-radius: 999px; }""",
+        "topbar css replaces game-actions css",
+    )
+    html = replace_once(
+        html,
+        '      #carromCanvas { box-shadow: 0 18px 38px rgba(16,42,28,.30); outline: 1.5px solid rgba(0,0,0,.08); }',
+        '      #carromCanvas { box-shadow: 0 22px 46px rgba(16,42,28,.34), 0 4px 12px rgba(16,42,28,.18); outline: 1.5px solid rgba(0,0,0,.08); }',
+        "deeper board shadow",
+    )
+    # --- 24c. Smaller avatars (54 -> 38) + drop the coin labels ---
+    html = replace_once(
+        html,
+        "        avatarHTML(p, 54, true) +",
+        "        avatarHTML(p, 38, true) +",
+        "scoreboard avatar 38px",
+    )
+    html = replace_once(
+        html,
+        """        (dot ? '<div class="coin-dot"><span class="cdot" style="background:' + dot + '"></span>' + (isMe ? "Your coins" : "Opponent coins") + '</div>' : "") +""",
+        """        (dot ? '<div class="coin-dot"><span class="cdot" style="background:' + dot + '"></span></div>' : "") +""",
+        "drop your/opponent coins labels",
+    )
+    # --- 24d. Minimal turn banner ---
+    html = replace_once(
+        html,
+        """      else if (C.turn === "you") b.innerHTML = '<span class="mine">তোমার পালা — স্ট্রাইকার সাজিয়ে শট নাও</span>';
+      else b.innerHTML = '<span class="theirs">' + C.opp.name + ' শট নিচ্ছে…</span>';""",
+        """      else if (C.turn === "you") b.innerHTML = '<span class="mine">তোমার পালা</span>';
+      else b.innerHTML = '<span class="theirs">' + C.opp.name + 'র পালা</span>';""",
+        "short turn banner",
+    )
+    # --- 24e. Professional board visuals (drawCarrom only) ---
+    html = replace_once(
+        html,
+        """      /* frame */
+      ctx.fillStyle = "#7a4a21"; ctx.fillRect(0, 0, CW, CW);
+      ctx.fillStyle = "#96662c"; ctx.fillRect(10, 10, CW - 20, CW - 20);
+      ctx.fillStyle = "#f3e2bb"; ctx.fillRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
+      ctx.strokeStyle = "#8a6a34"; ctx.lineWidth = 2; ctx.strokeRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);""",
+        """      /* frame — rich wood gradient + subtle grain in the frame band */
+      var wood = ctx.createLinearGradient(0, 0, CW, CW);
+      wood.addColorStop(0, "#9a6a30"); wood.addColorStop(.5, "#7c4d1e"); wood.addColorStop(1, "#8d5c26");
+      ctx.fillStyle = wood; ctx.fillRect(0, 0, CW, CW);
+      ctx.save(); ctx.strokeStyle = "rgba(60,32,8,.08)"; ctx.lineWidth = 1.4;
+      [20, 33].forEach(function (y) {
+        ctx.beginPath(); ctx.moveTo(8, y); ctx.bezierCurveTo(220, y + 4, 520, y - 4, CW - 8, y + 3); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(8, CW - y); ctx.bezierCurveTo(220, CW - y + 4, 520, CW - y - 4, CW - 8, CW - y + 3); ctx.stroke();
+      });
+      [20, 33].forEach(function (x) {
+        ctx.beginPath(); ctx.moveTo(x, 8); ctx.bezierCurveTo(x + 4, 220, x - 4, 520, x + 3, CW - 8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(CW - x, 8); ctx.bezierCurveTo(CW - x + 4, 220, CW - x - 4, 520, CW - x + 3, CW - 8); ctx.stroke();
+      });
+      ctx.restore();
+      var woodIn = ctx.createLinearGradient(0, 0, CW, CW);
+      woodIn.addColorStop(0, "#a4712f"); woodIn.addColorStop(1, "#7e4f1f");
+      ctx.fillStyle = woodIn; ctx.fillRect(10, 10, CW - 20, CW - 20);
+      /* thin brass pinstripe around the play area */
+      ctx.strokeStyle = "#d9b878"; ctx.lineWidth = 1.5; ctx.strokeRect(PLAY.l - 5, PLAY.t - 5, PLAY.r - PLAY.l + 10, PLAY.b - PLAY.t + 10);
+      /* play surface — warm radial light */
+      var surf = ctx.createRadialGradient(CW / 2, CW / 2, 60, CW / 2, CW / 2, 480);
+      surf.addColorStop(0, "#f9edc9"); surf.addColorStop(.75, "#f3e2bb"); surf.addColorStop(1, "#e9d3a0");
+      ctx.fillStyle = surf; ctx.fillRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
+      ctx.strokeStyle = "#8a6a34"; ctx.lineWidth = 2; ctx.strokeRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
+      /* soft vignette over the play area */
+      var vig = ctx.createRadialGradient(CW / 2, CW / 2, 240, CW / 2, CW / 2, 500);
+      vig.addColorStop(0, "rgba(120,80,20,0)"); vig.addColorStop(1, "rgba(120,80,20,.10)");
+      ctx.fillStyle = vig; ctx.fillRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);""",
+        "rich wood frame + play surface",
+    )
+    html = replace_once(
+        html,
+        """      /* centre art */
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 96, 0, 7); ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 30, 0, 7); ctx.fillStyle = "#e8b4a0"; ctx.fill(); ctx.strokeStyle = "#c0392b"; ctx.stroke();""",
+        """      /* centre art — refined double ring + shaded disc */
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 96, 0, 7); ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 90, 0, 7); ctx.strokeStyle = "rgba(192,57,43,.45)"; ctx.lineWidth = 1; ctx.stroke();
+      var cd = ctx.createRadialGradient(CW / 2 - 8, CW / 2 - 8, 4, CW / 2, CW / 2, 30);
+      cd.addColorStop(0, "#f6cdbd"); cd.addColorStop(1, "#df9a83");
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 30, 0, 7); ctx.fillStyle = cd; ctx.fill(); ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 7, 0, 7); ctx.fillStyle = "#c0392b"; ctx.fill();""",
+        "refined centre art",
+    )
+    html = replace_once(
+        html,
+        """      /* pockets */
+      POCKETS.forEach(pk => {
+        ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R, 0, 7); ctx.fillStyle = "#191410"; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = "#5d3a12"; ctx.stroke();
+      });""",
+        """      /* pockets — deep shaded hole + brass rim */
+      POCKETS.forEach(pk => {
+        var pg = ctx.createRadialGradient(pk[0] - 5, pk[1] - 5, 2, pk[0], pk[1], POCKET_R);
+        pg.addColorStop(0, "#000"); pg.addColorStop(.7, "#14100c"); pg.addColorStop(1, "#241a10");
+        ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R, 0, 7); ctx.fillStyle = pg; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = "#c9a24a"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R + 3, 0, 7);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(93,58,18,.8)"; ctx.stroke();
+      });""",
+        "polished pockets",
+    )
+    html = replace_once(
+        html,
+        """      /* coins */
+      C.coins.filter(c => c.active).forEach(c => {
+        ctx.beginPath(); ctx.arc(c.x, c.y, COIN_R, 0, 7);
+        ctx.fillStyle = c.type === "W" ? "#f7ead2" : c.type === "B" ? "#2b2b2b" : "#d93a2b";
+        ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = c.type === "W" ? "#b98a44" : c.type === "B" ? "#000" : "#8f1d12"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, 7);
+        ctx.fillStyle = c.type === "W" ? "#d9b878" : c.type === "B" ? "#555" : "#ffb3a7"; ctx.fill();
+      });""",
+        """      /* coins — soft shadow + radial shading + gloss */
+      C.coins.filter(c => c.active).forEach(c => {
+        ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, COIN_R, COIN_R * 0.92, 0, 0, 7);
+        ctx.fillStyle = "rgba(60,35,10,.20)"; ctx.fill();
+        var cg = ctx.createRadialGradient(c.x - 5, c.y - 6, 2, c.x, c.y, COIN_R);
+        if (c.type === "W") { cg.addColorStop(0, "#fffbe9"); cg.addColorStop(1, "#eed9a4"); }
+        else if (c.type === "B") { cg.addColorStop(0, "#555555"); cg.addColorStop(1, "#161616"); }
+        else { cg.addColorStop(0, "#f2604f"); cg.addColorStop(1, "#bd2413"); }
+        ctx.beginPath(); ctx.arc(c.x, c.y, COIN_R, 0, 7);
+        ctx.fillStyle = cg; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = c.type === "W" ? "#b98a44" : c.type === "B" ? "#000" : "#8f1d12"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(c.x - 4, c.y - 5, 4, 0, 7);
+        ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
+        ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, 7);
+        ctx.fillStyle = c.type === "W" ? "#d9b878" : c.type === "B" ? "#555" : "#ffb3a7"; ctx.fill();
+      });""",
+        "shaded coins",
+    )
+    html = replace_once(
+        html,
+        """      /* striker */
+      if (C.striker && C.striker.active) {
+        const st = C.striker;
+        ctx.beginPath(); ctx.arc(st.x, st.y, STRIKER_R, 0, 7);
+        ctx.fillStyle = "#fdf6e3"; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = "#c0392b"; ctx.stroke();""",
+        """      /* striker — soft shadow + ivory radial shading */
+      if (C.striker && C.striker.active) {
+        const st = C.striker;
+        ctx.beginPath(); ctx.ellipse(st.x, st.y + 4, STRIKER_R, STRIKER_R * 0.92, 0, 0, 7);
+        ctx.fillStyle = "rgba(60,35,10,.22)"; ctx.fill();
+        var sg = ctx.createRadialGradient(st.x - 6, st.y - 7, 3, st.x, st.y, STRIKER_R);
+        sg.addColorStop(0, "#fffdf4"); sg.addColorStop(1, "#efe0b8");
+        ctx.beginPath(); ctx.arc(st.x, st.y, STRIKER_R, 0, 7);
+        ctx.fillStyle = sg; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = "#c0392b"; ctx.stroke();""",
+        "shaded striker",
+    )
+
     # Nothing with "ludo" may survive in the player UI (re-checked after
     # steps 19–21 added new code).
     if "ludo" in html.lower():
