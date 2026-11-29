@@ -207,7 +207,7 @@ function RegisterForm({ onAuthed }: { onAuthed: (r: AuthResult) => void }) {
           id="reg-name"
           {...FIELDS.register.name}
           autoComplete="name"
-          placeholder="যেমন: Tawhid Islam"
+          placeholder="যেমন: Alex"
           value={name}
           onChange={(e) => setName(e.target.value)}
           className={inputCls}

@@ -1495,6 +1495,48 @@ def main():
         "remove no-real-money note",
     )
 
+    # ---- 23. No real identity in the UI: default name is Alex ----
+    # The user said no "Tawhid" and no real identity anywhere in the
+    # game — use Alex instead. These are the v11 file's hardcoded
+    # default profile name, placeholders and card holder. A player's
+    # own account name (typed at signup) still shows as they typed it.
+    html = replace_once(
+        html,
+        '<div class="nm" id="topName">Tawhid</div>',
+        '<div class="nm" id="topName">Alex</div>',
+        "default top name Alex",
+    )
+    html = replace_once(
+        html,
+        '<div class="w-name" id="welcomeName">Tawhid</div>',
+        '<div class="w-name" id="welcomeName">Alex</div>',
+        "default welcome name Alex",
+    )
+    html = replace_once(
+        html,
+        '<h3 id="profileName">Tawhid</h3>',
+        '<h3 id="profileName">Alex</h3>',
+        "default profile name Alex",
+    )
+    html = replace_once(
+        html,
+        '<b id="wdCardName">Tawhid</b>',
+        '<b id="wdCardName">Alex</b>',
+        "default card holder Alex",
+    )
+    html = replace_once(
+        html,
+        'placeholder="যেমন: Tawhid"',
+        'placeholder="যেমন: Alex"',
+        "signup name placeholder Alex",
+    )
+    html = replace_once(
+        html,
+        'profile: { name: "Tawhid", flag: "🇧🇩", color: "#15924a", photo: null },',
+        'profile: { name: "Alex", flag: "🇧🇩", color: "#15924a", photo: null },',
+        "default profile object Alex",
+    )
+
     # Nothing with "ludo" may survive in the player UI (re-checked after
     # steps 19–21 added new code).
     if "ludo" in html.lower():
