@@ -1270,9 +1270,9 @@
             <li><b>স্লাইড:</b> স্ট্রাইকারটাকে বেসলাইন ধরে বামে-ডানে টেনে জায়গা ঠিক করো।</li>
             <li><b>লক্ষ্য (Aim):</b> স্ট্রাইকার ধরে পেছনে টানো (pull back) — গাইড লাইন আর ট্র্যাজেক্টরি প্রিভিউ দেখাবে কোন দিকে যাবে। পুরো ৩৬০° ঘুরিয়ে শট নেওয়া যায়, পেছনের দিকেও।</li>
             <li><b>শট:</b> যত বেশি টানবে তত পাওয়ার বাড়বে। ছেড়ে দিলেই শট হবে। লক্ষ্য করার সময় স্ট্রাইকারের জায়গা লক থাকে।</li>
-            <li>নিজের রঙের কয়েন পকেটে ফেললে ১০ পয়েন্ট আর আবার শট। লাল কয়েনও সাধারণ কয়েন — ১০ পয়েন্ট আর আবার শট।</li>
+            <li>নিজের রঙের কয়েন পকেটে ফেললে ১০ পয়েন্ট আর আবার শট। লাল কয়েন পকেটে ফেললেও ১০ পয়েন্ট আর আবার শট।</li>
             <li>স্ট্রাইকার পকেটে পড়লে ফাউল — নিজের একটা কয়েন বোর্ডে ফিরে আসবে আর পালা চলে যাবে।</li>
-            <li>নিজের সব কয়েন আগে শেষ করলেই ম্যাচ শেষ; বেশি পয়েন্ট পেলেই জয়।</li>
+            <li>লাল কয়েন না ফেলা পর্যন্ত ম্যাচ শেষ হবে না — লাল ক্লিয়ার করার পর নিজের সব কয়েন শেষ করলেই ম্যাচ শেষ; বেশি পয়েন্ট পেলেই জয়।</li>
           </ul>
         </div>
         <div class="help-sec">
@@ -2486,8 +2486,8 @@
         toast("ফাউল! স্ট্রাইকার পকেটে পড়েছে");
       }
       C.shotPocketed = null;
-      /* game end: a colour fully cleared */
-      if (coinsLeft("W") === 0 || coinsLeft("B") === 0) { endCarromGame(); return; }
+      /* game end: red must be cleared first, then a colour fully cleared */
+      if (coinsLeft("R") === 0 && (coinsLeft("W") === 0 || coinsLeft("B") === 0)) { endCarromGame(); return; }
       if (!again) C.turn = other;
       resetStriker();
       updateCarromUI(); drawCarrom();
@@ -2901,67 +2901,108 @@
       const cv = $("carromCanvas"); if (!cv) return;
       const ctx = cv.getContext("2d");
       ctx.clearRect(0, 0, CW, CW);
-      /* frame — rich wood gradient + subtle grain in the frame band */
+      /* frame — dark polished wood like a real board */
       var wood = ctx.createLinearGradient(0, 0, CW, CW);
-      wood.addColorStop(0, "#9a6a30"); wood.addColorStop(.5, "#7c4d1e"); wood.addColorStop(1, "#8d5c26");
+      wood.addColorStop(0, "#2b211a"); wood.addColorStop(.5, "#171310"); wood.addColorStop(1, "#241b14");
       ctx.fillStyle = wood; ctx.fillRect(0, 0, CW, CW);
-      ctx.save(); ctx.strokeStyle = "rgba(60,32,8,.08)"; ctx.lineWidth = 1.4;
-      [20, 33].forEach(function (y) {
-        ctx.beginPath(); ctx.moveTo(8, y); ctx.bezierCurveTo(220, y + 4, 520, y - 4, CW - 8, y + 3); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(8, CW - y); ctx.bezierCurveTo(220, CW - y + 4, 520, CW - y - 4, CW - 8, CW - y + 3); ctx.stroke();
+      /* faint sheen across the frame */
+      var sheen = ctx.createLinearGradient(0, 0, CW, CW);
+      sheen.addColorStop(0, "rgba(255,255,255,.06)"); sheen.addColorStop(.4, "rgba(255,255,255,0)"); sheen.addColorStop(1, "rgba(255,255,255,.04)");
+      ctx.fillStyle = sheen; ctx.fillRect(0, 0, CW, CW);
+      /* metal corner plates with diagonal hatch */
+      [[4, 4], [CW - 40, 4], [4, CW - 40], [CW - 40, CW - 40]].forEach(function (pt) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pt[0], pt[1], 36, 36); ctx.clip();
+        ctx.fillStyle = "#a8adb4"; ctx.fillRect(pt[0], pt[1], 36, 36);
+        ctx.strokeStyle = "rgba(60,64,70,.55)"; ctx.lineWidth = 1;
+        for (let d = -36; d <= 36; d += 7) {
+          ctx.beginPath(); ctx.moveTo(pt[0] + d, pt[1] + 36); ctx.lineTo(pt[0] + d + 36, pt[1]); ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = "#5c6167"; ctx.lineWidth = 1.5; ctx.strokeRect(pt[0], pt[1], 36, 36);
       });
-      [20, 33].forEach(function (x) {
-        ctx.beginPath(); ctx.moveTo(x, 8); ctx.bezierCurveTo(x + 4, 220, x - 4, 520, x + 3, CW - 8); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(CW - x, 8); ctx.bezierCurveTo(CW - x + 4, 220, CW - x - 4, 520, CW - x + 3, CW - 8); ctx.stroke();
+      /* play surface — pale plywood */
+      var surf = ctx.createRadialGradient(CW / 2, CW / 2, 60, CW / 2, CW / 2, 480);
+      surf.addColorStop(0, "#f8eac6"); surf.addColorStop(.75, "#f4e2b6"); surf.addColorStop(1, "#ecd9a6");
+      ctx.fillStyle = surf; ctx.fillRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
+      /* faint plywood grain */
+      ctx.save(); ctx.strokeStyle = "rgba(150,110,50,.07)"; ctx.lineWidth = 1.2;
+      [150, 300, 470, 600].forEach(function (y) {
+        ctx.beginPath(); ctx.moveTo(PLAY.l + 6, y); ctx.bezierCurveTo(240, y + 5, 520, y - 5, PLAY.r - 6, y + 3); ctx.stroke();
       });
       ctx.restore();
-      var woodIn = ctx.createLinearGradient(0, 0, CW, CW);
-      woodIn.addColorStop(0, "#a4712f"); woodIn.addColorStop(1, "#7e4f1f");
-      ctx.fillStyle = woodIn; ctx.fillRect(10, 10, CW - 20, CW - 20);
-      /* thin brass pinstripe around the play area */
-      ctx.strokeStyle = "#d9b878"; ctx.lineWidth = 1.5; ctx.strokeRect(PLAY.l - 5, PLAY.t - 5, PLAY.r - PLAY.l + 10, PLAY.b - PLAY.t + 10);
-      /* play surface — warm radial light */
-      var surf = ctx.createRadialGradient(CW / 2, CW / 2, 60, CW / 2, CW / 2, 480);
-      surf.addColorStop(0, "#f9edc9"); surf.addColorStop(.75, "#f3e2bb"); surf.addColorStop(1, "#e9d3a0");
-      ctx.fillStyle = surf; ctx.fillRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
-      ctx.strokeStyle = "#8a6a34"; ctx.lineWidth = 2; ctx.strokeRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
-      /* soft vignette over the play area */
-      var vig = ctx.createRadialGradient(CW / 2, CW / 2, 240, CW / 2, CW / 2, 500);
-      vig.addColorStop(0, "rgba(120,80,20,0)"); vig.addColorStop(1, "rgba(120,80,20,.10)");
-      ctx.fillStyle = vig; ctx.fillRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
-      /* centre art — refined double ring + shaded disc */
-      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 96, 0, 7); ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 90, 0, 7); ctx.strokeStyle = "rgba(192,57,43,.45)"; ctx.lineWidth = 1; ctx.stroke();
-      var cd = ctx.createRadialGradient(CW / 2 - 8, CW / 2 - 8, 4, CW / 2, CW / 2, 30);
-      cd.addColorStop(0, "#f6cdbd"); cd.addColorStop(1, "#df9a83");
-      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 30, 0, 7); ctx.fillStyle = cd; ctx.fill(); ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 7, 0, 7); ctx.fillStyle = "#c0392b"; ctx.fill();
-      /* baselines */
-      [["you", "#c0392b"], ["opp", "#274b9f"]].forEach(([who, col]) => {
-        const y = BASE_Y[who];
-        ctx.strokeStyle = "#3a3a3a"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(BASE_X[0], y); ctx.lineTo(BASE_X[1], y); ctx.stroke();
-        [BASE_X[0], BASE_X[1]].forEach(x => {
-          ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.fillStyle = col; ctx.fill();
-          ctx.strokeStyle = "#3a3a3a"; ctx.lineWidth = 2; ctx.stroke();
-        });
-        /* arrows */
-        ctx.fillStyle = "rgba(0,0,0,.35)";
-        const dir = who === "you" ? -1 : 1;
-        [[150, 70], [610, 70], [150, -70], [610, -70]].forEach(() => {});
+      /* thick black boundary + thin inner line, as printed on real boards */
+      ctx.strokeStyle = "#141414"; ctx.lineWidth = 4; ctx.strokeRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
+      ctx.strokeStyle = "rgba(20,20,20,.45)"; ctx.lineWidth = 1.5; ctx.strokeRect(PLAY.l + 16, PLAY.t + 16, PLAY.r - PLAY.l - 32, PLAY.b - PLAY.t - 32);
+      /* centre art — canonical 8-point star: red cardinal points,
+         black diagonal points, thin ring, red centre dot */
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 96, 0, 7); ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 2; ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        const bx1 = CW / 2 + Math.cos(a - 0.16) * 22, by1 = CW / 2 + Math.sin(a - 0.16) * 22;
+        const bx2 = CW / 2 + Math.cos(a + 0.16) * 22, by2 = CW / 2 + Math.sin(a + 0.16) * 22;
+        const tx = CW / 2 + Math.cos(a) * 80, ty = CW / 2 + Math.sin(a) * 80;
+        ctx.beginPath(); ctx.moveTo(bx1, by1); ctx.lineTo(tx, ty); ctx.lineTo(bx2, by2); ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? "#c0392b" : "#1a1a1a"; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 13, 0, 7); ctx.fillStyle = "#c0392b"; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "#7e1f16"; ctx.stroke();
+      /* diagonals from each pocket toward the centre, with an
+         arrowhead at the pocket end and the curved return-arrow printed
+         on real boards (drawn before the baselines, so the red circles
+         paint over the line ends) */
+      POCKETS.forEach(pk => {
+        const dx = (CW / 2 - pk[0]) / Math.hypot(CW / 2 - pk[0], CW / 2 - pk[1]);
+        const dy = (CW / 2 - pk[1]) / Math.hypot(CW / 2 - pk[0], CW / 2 - pk[1]);
+        const px = -dy, py = dx;
+        ctx.strokeStyle = "rgba(20,20,20,.75)"; ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(120, y + dir * 34); ctx.lineTo(150, y + dir * 8); ctx.lineTo(180, y + dir * 34); ctx.closePath(); ctx.fill();
+        ctx.moveTo(pk[0] + dx * 42, pk[1] + dy * 42);
+        ctx.lineTo(pk[0] + dx * 208, pk[1] + dy * 208);
+        ctx.stroke();
+        const ax = pk[0] + dx * 42, ay = pk[1] + dy * 42;
+        ctx.fillStyle = "rgba(20,20,20,.75)";
         ctx.beginPath();
-        ctx.moveTo(580, y + dir * 34); ctx.lineTo(610, y + dir * 8); ctx.lineTo(640, y + dir * 34); ctx.closePath(); ctx.fill();
+        ctx.moveTo(ax - dx * 12, ay - dy * 12);
+        ctx.lineTo(ax + px * 6, ay + py * 6);
+        ctx.lineTo(ax - px * 6, ay - py * 6);
+        ctx.closePath(); ctx.fill();
+        const mx = pk[0] + dx * 150 + px * 16, my = pk[1] + dy * 150 + py * 16;
+        ctx.beginPath(); ctx.arc(mx, my, 30, 0.6, 4.4); ctx.stroke();
+        const ex = mx + 30 * Math.cos(4.4), ey = my + 30 * Math.sin(4.4);
+        const tx = -Math.sin(4.4), ty = Math.cos(4.4);
+        ctx.beginPath();
+        ctx.moveTo(ex + tx * 10, ey + ty * 10);
+        ctx.lineTo(ex - ty * 5, ey + tx * 5);
+        ctx.lineTo(ex + ty * 5, ey - tx * 5);
+        ctx.closePath(); ctx.fill();
       });
-      /* pockets — deep shaded hole + brass rim */
+      /* baselines — canonical: two parallel lines, red end-circles on every side */
+      [["you"], ["opp"]].forEach(([who]) => {
+        const y = BASE_Y[who];
+        ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
+        [-9, 9].forEach(off => {
+          ctx.beginPath(); ctx.moveTo(BASE_X[0], y + off); ctx.lineTo(BASE_X[1], y + off); ctx.stroke();
+        });
+        [BASE_X[0], BASE_X[1]].forEach(x => {
+          ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fillStyle = "#d93a2b"; ctx.fill();
+          ctx.strokeStyle = "#222"; ctx.lineWidth = 2; ctx.stroke();
+        });
+      });
+      /* pockets — black hole, steel rim, perforated-net dots */
       POCKETS.forEach(pk => {
         var pg = ctx.createRadialGradient(pk[0] - 5, pk[1] - 5, 2, pk[0], pk[1], POCKET_R);
         pg.addColorStop(0, "#000"); pg.addColorStop(.7, "#14100c"); pg.addColorStop(1, "#241a10");
         ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R, 0, 7); ctx.fillStyle = pg; ctx.fill();
-        ctx.lineWidth = 3; ctx.strokeStyle = "#c9a24a"; ctx.stroke();
+        ctx.fillStyle = "rgba(190,198,208,.55)";
+        for (let i = 0; i < 14; i++) {
+          const a = i / 14 * Math.PI * 2;
+          ctx.beginPath(); ctx.arc(pk[0] + Math.cos(a) * (POCKET_R - 7), pk[1] + Math.sin(a) * (POCKET_R - 7), 2, 0, 7); ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R, 0, 7);
+        ctx.lineWidth = 3; ctx.strokeStyle = "#c3c8cf"; ctx.stroke();
         ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R + 3, 0, 7);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(93,58,18,.8)"; ctx.stroke();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(40,40,40,.8)"; ctx.stroke();
       });
       /* aim guide + trajectory preview */
       if (C.aiming && C.power > 0.02 && C.striker && C.striker.active) {
