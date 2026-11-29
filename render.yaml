@@ -1,0 +1,21 @@
+# Render blueprint. NOTE: persistent disks need a paid instance type
+# (Starter or above) on Render — the free tier has no disk, so the SQLite
+# file would be wiped on every deploy/restart. Railway is the recommended
+# path for this reason (see README).
+services:
+  - type: web
+    name: ludo-carrom-server
+    env: node
+    plan: starter
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /app/data
+    disk:
+      name: ludo-carrom-data
+      mountPath: /app/data
+      sizeGB: 1

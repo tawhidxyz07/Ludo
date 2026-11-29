@@ -1,0 +1,20 @@
+{
+  "name": "ludo-carrom-public-server",
+  "version": "1.0.0",
+  "description": "Standalone public server for the Ludo & Carrom Real Platform (player app + admin panel, one SQLite database).",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/e2e.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  }
+}
