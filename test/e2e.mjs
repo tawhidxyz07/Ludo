@@ -83,13 +83,27 @@ async function main() {
     // ---- static frontend ----
     const home = await fetch(`${BASE}/`);
     const homeText = await home.text();
+    const jsMatch = homeText.match(/assets\/index-[0-9a-z]+\.js/);
+    const cssMatch = homeText.match(/assets\/index-[0-9a-z]+\.css/);
     check(
       "GET / serves the app shell",
-      home.status === 200 && homeText.includes("assets/index-5zy65j2f.js"),
+      home.status === 200 &&
+        homeText.includes("Ludo & Carrom Real Platform") &&
+        jsMatch !== null &&
+        cssMatch !== null,
       `status=${home.status}`,
     );
-    const asset = await fetch(`${BASE}/assets/index-5zy65j2f.js`);
+    const asset = await fetch(`${BASE}/${jsMatch?.[0] ?? "assets/missing.js"}`);
     check("GET /assets bundle", asset.status === 200, `status=${asset.status}`);
+    // /admin serves the same app shell (SPA fallback) — the client itself
+    // decides admin mode from the URL path.
+    const adminPage = await fetch(`${BASE}/admin`);
+    const adminText = await adminPage.text();
+    check(
+      "GET /admin serves the app shell",
+      adminPage.status === 200 && adminText === homeText,
+      `status=${adminPage.status}`,
+    );
 
     // ---- 1. register player A ----
     const regA = await call("register", {
