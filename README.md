@@ -26,16 +26,31 @@ Admin's phone ──┘         (one JSON API)        (all 25 actions)   (one sh
   (override with `DATA_DIR`). The DB starts **empty** — no demo users, no
   copied data. Tables match the original schema exactly (`users`, `sessions`,
   `topup_requests`, `withdraw_requests`, `ledger`, `referrals`,
-  `password_resets`, `admin_auth`, `admin_sessions`).
-- **Client**: `public/` is the built React app, rebuilt from the sources in
-  `client/src/` with `npm run build:client` (see "Rebuilding the client"
-  below). It only talks to `/actions`, so it works unchanged against this
-  server.
-- **Admin access**: the admin panel has NO button or link anywhere in the
-  player UI. It opens only at the `/admin` path
-  (e.g. `https://site/admin`); the login screen and the profile/settings
-  menus show no trace of it. The admin view has a "গেমে ফিরুন" link back
+  `password_resets`, `admin_auth`, `admin_sessions`) plus a `settings`
+  key/value table for the admin's receiver numbers.
+- **Client**: `public/index.html` is the player UI, adapted from the user's
+  v11 single-file HTML game (see "Rebuilding the player UI" below) and wired
+  to the server API — accounts, coins, topup/withdraw and matches all go
+  through `/actions`; nothing is stored in the browser's localStorage
+  anymore. It is a single self-contained page (no build step, no framework).
+  The old React sources in `client/` are kept in the repo for reference only
+  and are **not** served.
+- **Admin page**: `public/admin.html` is a small standalone admin page
+  (inline CSS/JS, no framework) served by an explicit `GET /admin` route in
+  `server.js`, before the SPA fallback. It calls the same `/actions` admin
+  endpoints (login, overview, topup/withdraw lists + resolve, users,
+  manual coins, ban, history, settings). **Admin access**: the admin panel has NO
+  button or link anywhere in the player UI. It opens only at the `/admin`
+  path (e.g. `https://site/admin`); the login screen and the profile/settings
+  menus show no trace of it. The admin page has a "গেমে ফিরুন" link back
   to `/`.
+- **Receiver numbers**: the topup popups show the admin's real bKash/Nagad
+  numbers from `getSettings` (public action, returns `null` until set) —
+  no DEMO tag and no masked demo number anywhere. The admin sets them in
+  the admin page's **সেটিংস** tab (`adminSetSettings`, admin token
+  required; each number must be 11 digits starting with 01; an empty
+  field clears that number). Until a number is set, the popup shows a
+  Bangla "number not set yet" note and Submit stays disabled.
 
 ## Rules (same as the original)
 
@@ -55,15 +70,19 @@ Admin's phone ──┘         (one JSON API)        (all 25 actions)   (one sh
   password — the password you type the first time *becomes* the admin
   password. There is no reset for it, so pick something memorable and keep
   it secret.
-- Password reset returns the 6-digit code on screen (demo behaviour — there
-  is no SMS). Codes expire after 10 minutes and work once.
+- Password reset: `requestPasswordReset` issues a 6-digit code (10-minute
+  expiry, one use), but the player UI **does not display the code anywhere**
+  — the v11 file's on-screen demo code box was removed on purpose. Until SMS
+  delivery exists, a player cannot complete a reset (the server still issues
+  the code, but nothing shows it). Do not re-add a visible code without
+  being asked.
 
 ## Run locally
 
 ```bash
 npm install
 npm start            # listens on http://localhost:3000
-npm test             # full end-to-end check (54 steps, temp database)
+npm test             # full end-to-end check (53 steps, temp database)
 ```
 
 Environment variables:
@@ -122,8 +141,10 @@ docker run -d -p 3000:3000 -v ludo-carrom-data:/app/data ludo-carrom-server
 
 ## Honest limits
 
-- **No SMS.** The forgot-password code shows on screen — fine for a small
-  setup, not for production use.
+- **No SMS.** The forgot-password code is issued by the server but never
+  shown on screen — until SMS delivery is added, a player who forgot their
+  password cannot complete a reset. The admin can still help by other means;
+  there is no admin password-reset action.
 - **bKash/Nagad are manual.** Players send money to your number and submit
   the Transaction ID; *you* verify it (bKash/Nagad app or SMS) before
   approving. The server never touches real money and cannot check payments
@@ -144,54 +165,74 @@ server.js            Express app: static client + POST /actions + /healthz
 src/
   db.js              SQLite open, WAL, schema, transaction helper
   actions.js         All 25 actions + zod schemas + exact original rules
-client/              React client sources (adapted from the original space)
+client/              React client sources (kept for reference only — NOT served)
   src/               App, auth, player, admin, games, theme
-  build.mjs          Rebuilds the client into public/ (npm run build:client)
-  index.template.html  Shell template; build injects the hashed assets
-public/              Built React client (generated by npm run build:client)
-test/e2e.mjs         End-to-end test: boots the server, runs 54 checks
+public/              Player UI (adapted v11 file) + standalone admin.html
+work/                v11 UI adaptation: pristine v11 copy + bridge/auth/
+                     withdraw fragments + adapt.py (rebuilds public/index.html)
+test/e2e.mjs         End-to-end test: boots the server, runs 53 checks
 Dockerfile           Node 24 image (no native build deps)
 railway.json         Railway build/deploy config
 render.yaml          Render blueprint (needs a paid plan for the disk)
 ```
 
-## Rebuilding the client from source
+## Rebuilding the player UI from the v11 file
 
-The client sources live in `client/src/` (adapted from the original space's
-`client/src/`). The original was tied to the Muse space SDK, so three
-adaptations were made, plus the admin-visibility rule:
+The player UI (`public/index.html`) is **not** built from `client/` — it is
+the user's v11 single-file HTML game, adapted to call the server API
+instead of localStorage. The source of truth is the v11 file the user
+uploaded; the adaptation lives in `work/`:
 
-- `client/src/api.ts` — replaces the SDK's `createActionClient` with a
-  plain `fetch` wrapper posting `{action, args, actionCallId}` to
-  `/actions`, with the same `{data}` / `{error}` envelope and the same
-  user-facing error wording (short Bangla refusals verbatim, everything
-  else the generic notice).
-- `client/src/main.tsx` — replaces the SDK's shared `spaceQueryClient`
-  with a local `new QueryClient()` (retry off, 30s stale time, no refetch
-  on window focus — the same effective defaults).
-- `client/src/fields.ts` — static form-input attributes generated verbatim
-  from the server's zod request schemas (the same values the SDK's
-  `actionFields` Bun macro used to inline). Regenerate with
-  `bun /tmp/dump-fields.ts` from the space root + `node /tmp/gen-fields.mjs`
-  if the schemas ever change.
-- `client/src/safe-area.tsx` + `sdk-styles.css` — local copies of the SDK's
-  top safe-area scrim and container styles, so layout is unchanged.
-- **Admin visibility (the /admin rule)**: `client/src/App.tsx` shows the
-  admin view ONLY when the URL path starts with `/admin`; the login screen
-  (`auth.tsx`), profile "More" section and settings menu (`player.tsx`)
-  have no admin button or link at all. An admin token left in
-  sessionStorage does not switch the app to admin mode on a normal visit.
-  Leaving the admin view navigates back to `/`, and the admin login form
-  has a "গেমে ফিরুন" link to `/`.
+- `work/v11-original.html` — pristine copy of the user's upload (never edit
+  the original upload itself, which lives outside this repo).
+- `work/bridge.html` — inserted before the first game script: a `window.LC_API`
+  fetch wrapper for `POST /actions` (token in sessionStorage), the
+  per-device avatar colour/photo display preference, and `applyProfile` /
+  `refreshMe` / `refreshActivity` that fill the game state from `me()` and
+  `myActivity()`.
+- `work/auth-server.html` — full replacement auth script (register / login /
+  logout / forgot-password via the server; the demo reset-code box is
+  removed — the code is never shown on screen).
+- `work/withdraw-server.html` — full replacement withdraw script
+  (`savePayout` + `submitWithdraw`, request list from `myActivity`).
+- `work/bkash-overlay.html` — bKash send-money overlay mirroring the v11
+  Nagad one, plus its submit handler (calls `submitTopup`).
+- `work/adapt.py` — the transformation that produces `public/index.html`
+  from `work/v11-original.html` + the fragments above. Every replacement
+  asserts an exactly-once match and fails loudly otherwise, so a change in
+  the v11 source that no longer matches is caught instead of silently
+  skipped.
 
 Rebuild with:
 
 ```bash
-npm run build:client   # type-checks, compiles Tailwind, bundles with esbuild
-npm test               # full end-to-end check (54 steps, temp database)
+python3 work/adapt.py   # writes public/index.html (also re-verifies the
+                         # forbidden patterns are gone: lc_accounts_v1,
+                         # LC_onDeposit, fgDemoCode, demo-code-box)
+npm test                 # full end-to-end check (53 steps, temp database)
 ```
 
-The build writes hashed assets to `public/assets/` and regenerates
-`public/index.html` from `client/index.template.html`. `server.js` serves
-the same app shell for `/admin` via its SPA fallback, so no server change
-is needed for the `/admin` path.
+What the adaptation changes vs. the original v11 file (visuals untouched):
+
+- **Matches are free, XP only.** v11 deducted a 20-coin entry at match start
+  and awarded +40 coins for a win (refund 20 on a draw). The server has no
+  win-coins action, so the entry and the coin prize are removed: a win is
+  +30 XP and a loss +12 XP via `recordMatch` (a draw counts as a loss,
+  +12 XP). The game cards now read "Entry ফ্রি · Winner gets +30 XP".
+- **Level scale is /200**, not v11's /100 (`levelOf`, profile + welcome
+  banner), matching the server's `floor(xp/200)+1`.
+- **Auth / coins / history are server data.** Login, register, logout,
+  forgot-password, topup submit (bKash + Nagad, min 300), withdraw (min
+  500, deducts immediately), referral stats and the coin ledger all come
+  from `/actions`; the server's Bangla errors are shown verbatim.
+- **Avatar colour/photo** is a per-device local display preference; name
+  and flag are saved to the server.
+- **Referral friend list** shows one summary row (the server reports counts
+  only, not per-friend rows).
+- **No admin entry** anywhere in the player UI. The admin lives only in
+  `public/admin.html`, served at `/admin` by an explicit route in
+  `server.js` (before the SPA fallback). Edit that file directly — it has
+  no build step.
+
+If the v11 UI needs an action that does not exist in `src/actions.js`, do
+not invent one — say so and deliver the closest faithful alternative.

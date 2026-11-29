@@ -1,5 +1,7 @@
-// All 25 actions of the Ludo & Carrom Real Platform, ported 1:1 from the
-// original space's server/src/actions.ts.
+// All 26 actions of the Ludo & Carrom Real Platform (24 ported 1:1 from
+// the original space's server/src/actions.ts, plus getSettings /
+// adminSetSettings for the admin's real bKash/Nagad receiver numbers).
+// NOTE: the old header said "25" — the handler list itself had 24.
 //
 // Rules replicated exactly — same zod request schemas, same Bangla error
 // strings, same coin/referral/ban semantics. Differences from the original
@@ -94,6 +96,11 @@ const insertAdminSession = db.prepare(
   "INSERT INTO admin_sessions (token, created_at) VALUES (?, ?)",
 );
 const updateUserCoins = db.prepare("UPDATE users SET coins = ? WHERE id = ?");
+const getSetting = db.prepare("SELECT value FROM settings WHERE key = ?");
+const upsertSetting = db.prepare(
+  "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+);
+const deleteSetting = db.prepare("DELETE FROM settings WHERE key = ?");
 const insertLedger = db.prepare(
   "INSERT INTO ledger (user_id, kind, delta, balance_after, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
 );
@@ -112,6 +119,15 @@ function requireUser(token) {
 function requireAdmin(adminToken) {
   const row = getAdminSession.get(adminToken);
   if (!row) fail("অ্যাডমিন লগইন প্রয়োজন");
+}
+
+// Public settings: the admin's real bKash/Nagad receiver numbers shown in
+// the player topup popups. Null until the admin sets them.
+function getPublicSettings() {
+  return {
+    bkashNumber: getSetting.get("bkash_number")?.value ?? null,
+    nagadNumber: getSetting.get("nagad_number")?.value ?? null,
+  };
 }
 
 /** Move coins for a user and write the ledger row in the same step. */
@@ -270,6 +286,12 @@ const schemas = {
   adminHistory: z.object({
     adminToken: adminTokenField,
     kind: z.enum(["all", "topup", "withdraw", "manual", "referral"]).default("all"),
+  }),
+  getSettings: z.object({}),
+  adminSetSettings: z.object({
+    adminToken: adminTokenField,
+    bkashNumber: z.string().trim().max(11).optional(),
+    nagadNumber: z.string().trim().max(11).optional(),
   }),
 };
 
@@ -892,6 +914,34 @@ const handlers = {
     return {
       entries: filtered.map((r) => ledgerRowOut(r, map.get(r.user_id))),
     };
+  },
+
+  // ----- public settings (receiver numbers) -----
+
+  // Public, no token: any player may read the numbers to send money to.
+  getSettings() {
+    return getPublicSettings();
+  },
+
+  adminSetSettings(args) {
+    requireAdmin(args.adminToken);
+    // Each number is optional (absent = keep the saved one). An empty
+    // string clears it. A provided number must be exactly 11 digits
+    // starting with 01 — the same rule as the payout number.
+    const setOne = (key, value, label) => {
+      if (value === undefined) return;
+      if (value === "") {
+        deleteSetting.run(key);
+        return;
+      }
+      if (!/^01\d{9}$/.test(value)) {
+        fail(`${label}-এর সঠিক 11 ডিজিটের নম্বর দিন (01 দিয়ে শুরু)`);
+      }
+      upsertSetting.run(key, value);
+    };
+    setOne("bkash_number", args.bkashNumber, "bKash");
+    setOne("nagad_number", args.nagadNumber, "Nagad");
+    return { ok: true, ...getPublicSettings() };
   },
 };
 

@@ -1,0 +1,243 @@
+    <script>
+    "use strict";
+    /* ============================================================
+       AUTH — Login / Create account (server-backed)
+       Accounts live on the server now: register / login / logout /
+       password reset all go through POST /actions. The session token
+       is kept in sessionStorage (this tab only). Nothing about the
+       accounts is stored in this browser any more.
+       NOTE: the password-reset code is issued by the server but is
+       NOT shown on screen any more (the demo code box is gone) —
+       until SMS delivery exists, a player cannot complete a reset.
+    ============================================================ */
+    (function () {
+      var el = function (id) { return document.getElementById(id); };
+      var gate = el("authGate");
+      if (!gate) return;
+
+      function validPhone(ph) { return /^01\d{9}$/.test(ph); }
+      function err(id, msg) { var e = el(id); if (!e) return; e.textContent = msg || ""; e.classList.toggle("show", !!msg); }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+      /* ---------- Referral view — stats come from the server ---------- */
+      function renderRefer() {
+        var codeEl = el("refMyCode"), pc = el("profileRefCode"), sub = el("refRowSub");
+        var st = S.meStats || {};
+        if (codeEl) codeEl.textContent = S.referCode || "—";
+        if (pc) pc.textContent = S.referCode || "—";
+        if (sub && S.referCode) sub.textContent = "তোমার কোড: " + S.referCode + " · বন্ধু টপআপ করলেই 150 কয়েন";
+        if (el("refStatJoined")) el("refStatJoined").textContent = st.invitedCount || 0;
+        if (el("refStatEarned")) el("refStatEarned").textContent = st.referralEarned || 0;
+        if (el("refStatPending")) el("refStatPending").textContent = st.referralPendingCount || 0;
+        var list = el("refFriendList");
+        if (!list) return;
+        /* The server reports counts, not a per-friend list — show one
+           summary row instead of individual friends. */
+        if (!st.invitedCount) {
+          list.innerHTML = '<div class="empty-box"><div class="big">👥</div>এখনো কেউ তোমার কোড ব্যবহার করেনি।<br/>বন্ধুদের কোডটা পাঠিয়ে দাও!</div>';
+          return;
+        }
+        list.innerHTML = '<div class="ref-friend"><div class="rf-t"><b>' + st.invitedCount + ' জন বন্ধু</b><span>তোমার কোড ব্যবহার করে জয়েন করেছে</span></div>' +
+          '<span class="ref-badge ' + (st.referralEarned > 0 ? "done" : "wait") + '">' + (st.referralEarned > 0 ? "+" + st.referralEarned + " ✓" : "অপেক্ষমাণ") + '</span></div>';
+      }
+      window.LC_renderRefer = renderRefer;
+
+      function showPanel(name) {
+        ["Login", "Signup", "Forgot1", "Forgot2"].forEach(function (n) {
+          el("panel" + n).classList.toggle("on", n === name);
+        });
+        el("authTabs").style.display = (name === "Login" || name === "Signup") ? "flex" : "none";
+        el("tabLogin").classList.toggle("on", name === "Login");
+        el("tabSignup").classList.toggle("on", name === "Signup");
+        ["loginErr", "suErr", "fgErr", "fg2Err"].forEach(function (id) { err(id, ""); });
+        gate.scrollTop = 0;
+      }
+      function enterApp(profile) {
+        applyProfile(profile);
+        renderProfile();
+        renderRefer();
+        var ls = el("logoutSub");
+        if (ls) ls.textContent = "লগইন করা আছে · " + profile.phone;
+        gate.classList.remove("show");
+        document.body.style.overflow = "";
+        /* Fill in referral stats + activity lists from the server. */
+        refreshMe().catch(function () { /* stats stay empty */ });
+        refreshActivity();
+      }
+      function lockGate() {
+        gate.classList.add("show");
+        document.body.style.overflow = "hidden";
+      }
+
+      /* Tabs + panel switches */
+      el("tabLogin").addEventListener("click", function () { showPanel("Login"); });
+      el("tabSignup").addEventListener("click", function () { showPanel("Signup"); });
+      el("toSignup").addEventListener("click", function () { showPanel("Signup"); });
+      el("toLogin").addEventListener("click", function () { showPanel("Login"); });
+      document.querySelectorAll("[data-backlogin]").forEach(function (b) {
+        b.addEventListener("click", function () { showPanel("Login"); });
+      });
+
+      /* Show / hide password */
+      document.querySelectorAll(".pass-eye").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var inp = el(b.getAttribute("data-eye"));
+          if (!inp) return;
+          inp.type = inp.type === "password" ? "text" : "password";
+          b.textContent = inp.type === "password" ? "👁" : "🙈";
+          inp.focus();
+        });
+      });
+
+      /* ---------- LOGIN — number + password only ---------- */
+      function doLogin() {
+        var ph = el("loginPhone").value.trim(), pw = el("loginPass").value;
+        if (!validPhone(ph)) return err("loginErr", "সঠিক 11 ডিজিটের মোবাইল নম্বর দাও (01 দিয়ে শুরু)।");
+        if (!pw) return err("loginErr", "পাসওয়ার্ডটা লিখো।");
+        err("loginErr", "");
+        el("loginBtn").disabled = true;
+        window.LC_API.call("login", { phone: ph, password: pw }).then(function (d) {
+          el("loginBtn").disabled = false;
+          el("loginPass").value = "";
+          window.LC_API.setToken(d.token);
+          enterApp(d.profile);
+          toast("স্বাগতম, " + d.profile.name + "! 👋");
+          blip(880, 0.12);
+        }).catch(function (e) {
+          el("loginBtn").disabled = false;
+          err("loginErr", e.message);
+          blip(240, 0.15, "triangle");
+        });
+      }
+      el("loginBtn").addEventListener("click", doLogin);
+      el("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+      el("loginPhone").addEventListener("keydown", function (e) { if (e.key === "Enter") el("loginPass").focus(); });
+
+      /* ---------- CREATE ACCOUNT — no code / verification ---------- */
+      function doSignup() {
+        var name = el("suName").value.trim(), ph = el("suPhone").value.trim(),
+            em = el("suEmail").value.trim(), pw = el("suPass").value, pw2 = el("suPass2").value,
+            refIn = el("suRef").value.trim().toUpperCase();
+        if (name.length < 2) return err("suErr", "তোমার নামটা লিখো।");
+        if (!validPhone(ph)) return err("suErr", "সঠিক 11 ডিজিটের মোবাইল নম্বর দাও (01 দিয়ে শুরু)।");
+        if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err("suErr", "ইমেইলটা ঠিকমতো লিখো — অথবা খালি রেখে দাও।");
+        if (pw.length < 6) return err("suErr", "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+        if (pw !== pw2) return err("suErr", "দুইটা পাসওয়ার্ড মিলছে না।");
+        el("signupBtn").disabled = true;
+        /* Email is NOT sent to the server (it has no email field) — it is
+           only format-checked here. Referral code is optional. */
+        var args = { name: name, phone: ph, password: pw };
+        if (refIn) args.referCode = refIn;
+        window.LC_API.call("register", args).then(function (d) {
+          el("signupBtn").disabled = false;
+          el("suPass").value = ""; el("suPass2").value = ""; el("suRef").value = "";
+          window.LC_API.setToken(d.token);
+          enterApp(d.profile);
+          toast("অ্যাকাউন্ট তৈরি হয়েছে — স্বাগতম, " + name + "! তোমার রেফার কোড: " + d.profile.referCode + " 🎉");
+          blip(990, 0.14);
+        }).catch(function (e) {
+          el("signupBtn").disabled = false;
+          err("suErr", e.message);
+          blip(240, 0.15, "triangle");
+        });
+      }
+      el("signupBtn").addEventListener("click", doSignup);
+      el("suPass2").addEventListener("keydown", function (e) { if (e.key === "Enter") doSignup(); });
+
+      /* ---------- FORGOT PASSWORD — code comes by SMS (not shown here) ---------- */
+      var resetPhone = null;
+      el("forgotLink").addEventListener("click", function () {
+        var ph = el("loginPhone").value.trim();
+        if (ph) el("fgId").value = ph;
+        showPanel("Forgot1");
+      });
+      el("fgSend").addEventListener("click", function () {
+        var idv = el("fgId").value.trim();
+        if (!idv) return err("fgErr", "মোবাইল নম্বর বা ইমেইলটা লিখো।");
+        if (idv.indexOf("@") > -1) return err("fgErr", "ইমেইলে কোড পাঠানো যায় না — মোবাইল নম্বর দাও।");
+        if (!validPhone(idv)) return err("fgErr", "সঠিক 11 ডিজিটের মোবাইল নম্বর দাও (01 দিয়ে শুরু)।");
+        err("fgErr", "");
+        el("fgSend").disabled = true;
+        /* The server issues a 6-digit code, but it is NOT displayed on
+           screen any more. Until SMS delivery exists, the player cannot
+           complete the reset — the code only exists in the API response. */
+        window.LC_API.call("requestPasswordReset", { phone: idv }).then(function () {
+          el("fgSend").disabled = false;
+          resetPhone = idv;
+          el("fgTarget").textContent = idv;
+          el("fgCode").value = ""; el("fgPass").value = ""; el("fgPass2").value = "";
+          showPanel("Forgot2");
+          toast("কোড পাঠানো হয়েছে ✓");
+          blip(880, 0.12);
+        }).catch(function (e) {
+          el("fgSend").disabled = false;
+          err("fgErr", e.message);
+          blip(240, 0.15, "triangle");
+        });
+      });
+      el("fgReset").addEventListener("click", function () {
+        if (!resetPhone) { showPanel("Forgot1"); return; }
+        var code = el("fgCode").value.trim(), pw = el("fgPass").value, pw2 = el("fgPass2").value;
+        if (code.length !== 6) return err("fg2Err", "৬ ডিজিটের কোডটা লিখো।");
+        if (pw.length < 6) return err("fg2Err", "নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+        if (pw !== pw2) return err("fg2Err", "দুইটা পাসওয়ার্ড মিলছে না।");
+        el("fgReset").disabled = true;
+        window.LC_API.call("resetPassword", { phone: resetPhone, code: code, newPassword: pw }).then(function () {
+          el("fgReset").disabled = false;
+          el("loginPhone").value = resetPhone;
+          el("loginPass").value = "";
+          resetPhone = null;
+          showPanel("Login");
+          toast("পাসওয়ার্ড বদলে গেছে ✓ নতুন পাসওয়ার্ড দিয়ে লগইন করো");
+          blip(990, 0.14);
+        }).catch(function (e) {
+          el("fgReset").disabled = false;
+          err("fg2Err", e.message);
+          blip(240, 0.15, "triangle");
+        });
+      });
+
+      /* Copy my referral code */
+      var cpBtn = el("refCopyBtn");
+      if (cpBtn) cpBtn.addEventListener("click", function () {
+        var code = el("refMyCode").textContent;
+        if (!code || code === "—") return;
+        function done() { toast("রেফার কোড কপি হয়েছে ✓ " + code); blip(880, 0.1); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done, function () { toast("তোমার রেফার কোড: " + code); });
+        } else toast("তোমার রেফার কোড: " + code);
+      });
+      document.querySelectorAll('[data-goto="refer"]').forEach(function (b) {
+        b.addEventListener("click", function () {
+          refreshMe().then(renderRefer).catch(function () { renderRefer(); });
+        });
+      });
+
+      /* ---------- LOG OUT (Profile) ---------- */
+      var lo = el("logoutBtn");
+      if (lo) lo.addEventListener("click", function () {
+        var t = window.LC_API.getToken();
+        if (t) window.LC_API.call("logout", { token: t }).catch(function () { /* ignore */ });
+        window.LC_API.clearToken();
+        el("loginPass").value = "";
+        showPanel("Login");
+        showView("home");
+        lockGate();
+        toast("লগআউট হয়েছে — আবার দেখা হবে!");
+      });
+
+      /* ---------- Session restore — stay logged in on this device ---------- */
+      (function init() {
+        var t = window.LC_API.getToken();
+        if (!t) { showPanel("Login"); lockGate(); return; }
+        window.LC_API.call("me", { token: t }).then(function (d) {
+          enterApp(d.profile);
+        }).catch(function (e) {
+          window.LC_API.clearToken();
+          showPanel("Login");
+          lockGate();
+          if (e.message && e.message.indexOf("ব্যান") > -1) err("loginErr", e.message);
+        });
+      })();
+    })();
+    </script>

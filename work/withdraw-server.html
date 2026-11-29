@@ -1,0 +1,219 @@
+    <script>
+    "use strict";
+    /* ============================================================
+       WITHDRAW — 3 steps (server-backed):
+       1) Tap the bank-card style payout card → bKash / Nagad options open.
+       2) Pick a method, type the number, Save — savePayout stores it on
+          the server account.
+       3) Only once a number is saved does the withdraw form appear.
+          Minimum withdraw is 500 coins; submitting deducts the coins
+          on the server and leaves the request Pending for the admin.
+    ============================================================ */
+    (function () {
+      var WD_MIN = 500;
+      var el = function (id) { return document.getElementById(id); };
+      if (!el("wdBankCard")) return;
+
+      function fmtNum(n) { return String(n).replace(/(\d{5})(\d{3})(\d{3})/, "$1 $2 $3"); }
+      function methodName(m) { return m === "nagad" ? "Nagad" : "bKash"; }
+      function wdAmount() {
+        var v = parseInt((el("wdAmount").value || "").trim(), 10);
+        return Number.isFinite(v) ? v : NaN;
+      }
+
+      var panelOpen = false, selMethod = null;
+
+      function savedInfo() {
+        var m = S.profile.payoutMethod, n = S.profile.payoutNumber;
+        if (m && n) return { method: m, number: n };
+        return null;
+      }
+
+      function renderWithdraw() {
+        var saved = savedInfo();
+        el("wdBalance").textContent = S.coins;
+        el("wdCardName").textContent = S.profile.name;
+        var numEl = el("wdCardNumber"), mEl = el("wdCardMethod"), tapEl = el("wdCardTap");
+        if (saved) {
+          numEl.textContent = fmtNum(saved.number);
+          mEl.textContent = methodName(saved.method);
+          mEl.className = "bc-method " + saved.method;
+          tapEl.textContent = "নম্বর বদলাতে কার্ডে ট্যাপ করো ›";
+        } else {
+          numEl.textContent = "•••• •••• ••••";
+          mEl.textContent = "নম্বর যোগ করো";
+          mEl.className = "bc-method";
+          tapEl.textContent = "কার্ডে ট্যাপ করলে bKash / Nagad অপশন খুলবে ›";
+        }
+        el("wdSavedNote").classList.toggle("show", !!saved && !panelOpen);
+        el("wdLocked").style.display = saved ? "none" : "block";
+        el("wdFormWrap").style.display = saved ? "block" : "none";
+        if (saved) el("wdDestText").textContent = methodName(saved.method) + " " + fmtNum(saved.number) + " নম্বরে";
+        var sub = el("wdRowSub");
+        if (sub) sub.textContent = saved
+          ? methodName(saved.method) + " · " + saved.number + " — withdraw করো"
+          : "Payout নম্বর সেভ করে withdraw — সর্বনিম্ন 500";
+        renderRequests();
+        updateWdUI();
+      }
+      window.LC_renderWithdraw = renderWithdraw;
+
+      function renderRequests() {
+        var list = el("wdReqList"); if (!list) return;
+        var reqs = S.myWithdraws || [];
+        if (!reqs.length) {
+          list.innerHTML = '<div class="empty-box"><div class="big">🏦</div>এখনো কোনো withdraw request করোনি।</div>';
+          return;
+        }
+        list.innerHTML = reqs.map(function (r) {
+          var badge = r.status === "paid" ? '<span class="ref-badge done">Paid ✓</span>'
+            : r.status === "rejected" ? '<span class="ref-badge wait">বাতিল</span>'
+            : '<span class="ref-badge wait">Pending</span>';
+          var delta = r.status === "rejected"
+            ? '<div class="delta win">↩ ফেরত</div>'
+            : '<div class="delta lose">-' + r.amount + '</div>';
+          return '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🏦</div>' +
+            '<div class="ht"><b>' + r.amount + ' coins · ' + methodName(r.method) + ' ' + escHtml(r.detail || "") + '</b><span>' + fmtWhen(r.createdAt) + '</span></div>' +
+            badge + delta + '</div>';
+        }).join("");
+      }
+
+      function updateWdUI() {
+        var amt = wdAmount(), wrap = el("wdAmtWrap"), hint = el("wdHint"),
+            btn = el("wdSubmitBtn"), after = el("wdAfter");
+        if (!wrap) return;
+        if (isNaN(amt)) {
+          wrap.classList.remove("is-error");
+          hint.textContent = "সর্বনিম্ন 500 কয়েন withdraw করতে হবে।";
+          hint.className = "topup-hint";
+          after.textContent = "—";
+          btn.disabled = true; btn.style.opacity = ".55";
+          return;
+        }
+        if (amt < WD_MIN) {
+          wrap.classList.add("is-error");
+          hint.textContent = "সর্বনিম্ন 500 কয়েন লাগবে — আরও " + (WD_MIN - amt) + " কয়েন বেশি লিখো।";
+          hint.className = "topup-hint error";
+          after.textContent = "—";
+          btn.disabled = true; btn.style.opacity = ".55";
+          return;
+        }
+        if (amt > S.coins) {
+          wrap.classList.add("is-error");
+          hint.textContent = "ব্যালেন্সে এত কয়েন নেই — তোমার ব্যালেন্স " + S.coins + " কয়েন।";
+          hint.className = "topup-hint error";
+          after.textContent = "—";
+          btn.disabled = true; btn.style.opacity = ".55";
+          return;
+        }
+        wrap.classList.remove("is-error");
+        hint.textContent = amt + " কয়েন withdraw হবে — সেভ করা নম্বরে পাঠানো হবে।";
+        hint.className = "topup-hint ok";
+        after.textContent = (S.coins - amt) + " coins";
+        btn.disabled = false; btn.style.opacity = "1";
+      }
+
+      function saveErr(msg) {
+        var e = el("wdSaveErr");
+        e.textContent = msg || "";
+        e.classList.toggle("show", !!msg);
+        el("wdNumber").classList.toggle("is-error", !!msg && msg.indexOf("নম্বর") > -1);
+      }
+      function markOpts() {
+        [el("wdOptBkash"), el("wdOptNagad")].forEach(function (o) {
+          if (o) o.classList.toggle("sel", o.getAttribute("data-method") === selMethod);
+        });
+        el("wdNumberLabel").textContent = selMethod ? ("তোমার " + selMethod + " নম্বর") : "তোমার নম্বর";
+      }
+      function openPanel() {
+        var saved = savedInfo();
+        selMethod = saved ? methodName(saved.method) : null;
+        el("wdNumber").value = saved ? saved.number : "";
+        saveErr("");
+        markOpts();
+        panelOpen = true;
+        el("wdPanel").style.display = "block";
+        el("wdSavedNote").classList.remove("show");
+        blip(660, 0.08);
+      }
+      function closePanel() {
+        panelOpen = false;
+        el("wdPanel").style.display = "none";
+        renderWithdraw();
+      }
+
+      el("wdBankCard").addEventListener("click", function () {
+        if (panelOpen) closePanel(); else openPanel();
+      });
+      [el("wdOptBkash"), el("wdOptNagad")].forEach(function (o) {
+        if (!o) return;
+        o.addEventListener("click", function () {
+          selMethod = o.getAttribute("data-method");
+          saveErr("");
+          markOpts();
+          blip(760, 0.08);
+          el("wdNumber").focus();
+        });
+      });
+      el("wdPanelCancel").addEventListener("click", closePanel);
+      el("wdNumber").addEventListener("input", function () { saveErr(""); });
+
+      el("wdSaveBtn").addEventListener("click", function () {
+        if (!selMethod) { saveErr("আগে bKash বা Nagad — একটা অপশন সিলেক্ট করো।"); blip(240, 0.15, "triangle"); return; }
+        var num = (el("wdNumber").value || "").trim();
+        if (!/^01\d{9}$/.test(num)) { saveErr("সঠিক 11 ডিজিটের " + selMethod + " নম্বর লিখো (01 দিয়ে শুরু)।"); blip(240, 0.15, "triangle"); el("wdNumber").focus(); return; }
+        var token = window.LC_API.getToken();
+        if (!token) { saveErr("আগে লগইন করো — তারপর নম্বর সেভ করা যাবে।"); return; }
+        el("wdSaveBtn").disabled = true;
+        window.LC_API.call("savePayout", { token: token, method: selMethod.toLowerCase(), number: num }).then(function (d) {
+          el("wdSaveBtn").disabled = false;
+          applyProfile(d.profile);
+          closePanel();
+          renderProfile();
+          blip(990, 0.14);
+          toast(selMethod + " নম্বর সেভ হয়েছে ✓ এখন withdraw করতে পারবে");
+        }).catch(function (e) {
+          el("wdSaveBtn").disabled = false;
+          saveErr(e.message);
+          blip(240, 0.15, "triangle");
+        });
+      });
+
+      el("wdAmount").addEventListener("input", updateWdUI);
+      el("wdAmount").addEventListener("change", updateWdUI);
+      el("wdSubmitBtn").addEventListener("click", function () {
+        var saved = savedInfo();
+        if (!saved) { toast("আগে payout নম্বর সেভ করো"); openPanel(); return; }
+        var amt = wdAmount();
+        if (isNaN(amt) || amt < WD_MIN || amt > S.coins) { updateWdUI(); blip(240, 0.15, "triangle"); return; }
+        var token = window.LC_API.getToken();
+        if (!token) { toast("আগে লগইন করো"); return; }
+        el("wdSubmitBtn").disabled = true;
+        window.LC_API.call("submitWithdraw", { token: token, amount: amt }).then(function (d) {
+          el("wdSubmitBtn").disabled = false;
+          S.coins = d.balance;
+          renderProfile();
+          el("wdAmount").value = "";
+          refreshActivity();
+          renderWithdraw();
+          blip(990, 0.14);
+          toast("Withdraw request হয়েছে ✓ " + amt + " coins · " + methodName(saved.method) + " " + saved.number + " — Pending");
+        }).catch(function (e) {
+          el("wdSubmitBtn").disabled = false;
+          toast(e.message);
+          blip(240, 0.15, "triangle");
+          refreshMe().catch(function () { /* balance stays as shown */ });
+        });
+      });
+
+      document.querySelectorAll('[data-goto="withdraw"]').forEach(function (b) {
+        b.addEventListener("click", function () { refreshMe().then(renderWithdraw).catch(function () { renderWithdraw(); }); });
+      });
+
+      renderWithdraw();
+      /* Keep the balance / saved card in sync with the rest of the app */
+      setInterval(function () {
+        if (el("view-withdraw").classList.contains("active") || el("wdRowSub")) renderWithdraw();
+      }, 900);
+    })();
+    </script>

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>অ্যাডমিন প্যানেল — Ludo &amp; Carrom</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0f1f16; color: #eef4ee; min-height: 100vh; }
+  a { color: #f2b33d; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px 14px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  h1 small { display: block; font-size: .8rem; color: #9db8a4; font-weight: 500; margin-top: 2px; }
+  h2 { font-size: 1.05rem; margin: 18px 0 8px; }
+  .card { background: #182b1e; border: 1px solid #28452f; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: #182b1e; border: 1px solid #28452f; border-radius: 12px; padding: 12px; }
+  .stat b { display: block; font-size: 1.4rem; }
+  .stat span { font-size: .8rem; color: #9db8a4; }
+  .stat.warn b { color: #f2b33d; }
+  input, select, button { font: inherit; }
+  input, select { width: 100%; background: #0f1f16; border: 1.5px solid #33543a; color: #eef4ee; border-radius: 10px; padding: 11px 12px; margin: 4px 0 10px; }
+  input:focus, select:focus { outline: none; border-color: #f2b33d; }
+  label { font-size: .85rem; color: #b9d2bd; font-weight: 600; }
+  .btn { border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 700; cursor: pointer; }
+  .btn-green { background: #15924a; color: #fff; }
+  .btn-gold { background: #f2b33d; color: #231a05; }
+  .btn-red { background: #c0392b; color: #fff; }
+  .btn-ghost { background: transparent; color: #b9d2bd; border: 1.5px solid #33543a; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-sm { padding: 7px 10px; font-size: .85rem; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 6px 0 12px; }
+  .tabs button { flex: 1; white-space: nowrap; background: #182b1e; color: #b9d2bd; border: 1px solid #28452f; border-radius: 10px; padding: 9px 10px; font-weight: 700; cursor: pointer; }
+  .tabs button.on { background: #f2b33d; color: #231a05; border-color: #f2b33d; }
+  .item { background: #182b1e; border: 1px solid #28452f; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .item b.t { font-size: 1rem; }
+  .item .meta { font-size: .82rem; color: #9db8a4; margin-top: 3px; line-height: 1.5; word-break: break-word; }
+  .badge { display: inline-block; font-size: .75rem; font-weight: 800; border-radius: 20px; padding: 3px 9px; }
+  .badge.pending { background: #f2b33d33; color: #f2b33d; }
+  .badge.ok { background: #15924a33; color: #5fd598; }
+  .badge.bad { background: #c0392b33; color: #ff9a8a; }
+  .mono { font-family: ui-monospace, monospace; }
+  .err { color: #ff9a8a; font-size: .9rem; min-height: 1.2em; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); background: #f2b33d; color: #231a05; font-weight: 700; padding: 11px 18px; border-radius: 30px; opacity: 0; pointer-events: none; transition: .25s; max-width: 92vw; text-align: center; z-index: 50; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .empty { text-align: center; color: #9db8a4; padding: 22px 10px; font-size: .92rem; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: .9rem; }
+  .detail-grid div { background: #0f1f16; border-radius: 8px; padding: 8px 10px; }
+  .detail-grid span { display: block; font-size: .75rem; color: #9db8a4; }
+  .back { color: #b9d2bd; background: none; border: 0; font-size: .95rem; cursor: pointer; padding: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>অ্যাডমিন প্যানেল<small>Ludo &amp; Carrom — সার্ভার অ্যাডমিন</small></h1>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn" style="display:none;">লগআউট</button>
+  </header>
+
+  <!-- LOGIN -->
+  <div id="loginView" class="card" style="display:none;">
+    <h2 style="margin-top:0;">অ্যাডমিন লগইন</h2>
+    <p style="font-size:.9rem;color:#b9d2bd;margin:0 0 10px;">পাসওয়ার্ড দিয়ে লগইন করো। <b>প্রথম লগইনে এই পাসওয়ার্ডটাই অ্যাডমিন পাসওয়ার্ড হয়ে যাবে</b> — মনে রাখার মতো একটা পাসওয়ার্ড দাও, আর কাউকে দিও না।</p>
+    <label for="adminPass">অ্যাডমিন পাসওয়ার্ড</label>
+    <input type="password" id="adminPass" placeholder="তোমার অ্যাডমিন পাসওয়ার্ড" autocomplete="current-password" />
+    <p class="err" id="loginErr"></p>
+    <button class="btn btn-gold" id="loginBtn" style="width:100%;">লগইন করো</button>
+    <p style="text-align:center;margin:14px 0 0;"><a href="/">← গেমে ফিরুন</a></p>
+  </div>
+
+  <!-- APP -->
+  <div id="appView" style="display:none;">
+    <div class="tabs" id="tabs">
+      <button data-tab="dash" class="on">ড্যাশবোর্ড</button>
+      <button data-tab="topups">টপআপ</button>
+      <button data-tab="withdraws">উইথড্র</button>
+      <button data-tab="users">ইউজার</button>
+      <button data-tab="history">হিস্ট্রি</button>
+      <button data-tab="settings">সেটিংস</button>
+    </div>
+
+    <section id="tab-dash">
+      <div class="grid" id="statsGrid"></div>
+      <h2>দ্রুত দেখো</h2>
+      <div id="dashQuick" class="card">লোড হচ্ছে…</div>
+    </section>
+
+    <section id="tab-topups" style="display:none;">
+      <div class="row">
+        <select id="topupFilter" style="flex:1;">
+          <option value="pending">Pending শুধু</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="all">সবগুলো</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" id="topupRefresh">রিফ্রেশ</button>
+      </div>
+      <div id="topupList"></div>
+    </section>
+
+    <section id="tab-withdraws" style="display:none;">
+      <div class="row">
+        <select id="wdFilter" style="flex:1;">
+          <option value="pending">Pending শুধু</option>
+          <option value="paid">Paid</option>
+          <option value="rejected">Rejected</option>
+          <option value="all">সবগুলো</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" id="wdRefresh">রিফ্রেশ</button>
+      </div>
+      <div id="wdList"></div>
+    </section>
+
+    <section id="tab-users" style="display:none;">
+      <div id="userSearchBox">
+        <label for="userQuery">ইউজার খুঁজো (কোড / নাম / নম্বর)</label>
+        <div class="row">
+          <input id="userQuery" placeholder="যেমন: LC1001 বা Tawhid" style="flex:1;margin:4px 0;" />
+          <button class="btn btn-green btn-sm" id="userSearchBtn">খুঁজো</button>
+        </div>
+        <div id="userList"></div>
+      </div>
+      <div id="userDetailBox" style="display:none;">
+        <button class="back" id="userBack">‹ ইউজার লিস্টে ফিরে যাও</button>
+        <div id="userDetail"></div>
+      </div>
+    </section>
+
+    <section id="tab-history" style="display:none;">
+      <div class="row">
+        <select id="histKind" style="flex:1;">
+          <option value="all">সব ধরনের</option>
+          <option value="topup">টপআপ</option>
+          <option value="withdraw">উইথড্র</option>
+          <option value="manual">ম্যানুয়াল</option>
+          <option value="referral">রেফারেল</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" id="histRefresh">রিফ্রেশ</button>
+      </div>
+      <div id="histList"></div>
+    </section>
+
+    <section id="tab-settings" style="display:none;">
+      <div class="card">
+        <h2 style="margin-top:0;">পেমেন্ট নম্বর (টপআপ)</h2>
+        <p style="font-size:.9rem;color:#b9d2bd;margin:0 0 10px;">প্লেয়াররা টপআপের সময় এই নম্বরে send money করবে। নম্বর না সেট করলে প্লেয়াররা শুধু "নম্বর সেট করা হয়নি" দেখবে — কোনো ভুয়া নম্বর দেখানো হবে না।</p>
+        <label for="setBkash">bKash নম্বর</label>
+        <input type="tel" id="setBkash" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="off" />
+        <label for="setNagad">Nagad নম্বর</label>
+        <input type="tel" id="setNagad" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="off" />
+        <p class="err" id="settingsErr"></p>
+        <button class="btn btn-gold" id="settingsSaveBtn" style="width:100%;">সেভ করো</button>
+        <p style="font-size:.85rem;color:#9db8a4;margin:10px 0 0;">নম্বর মুছতে চাইলে খালি রেখে সেভ করো।</p>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* Standalone admin page — talks to the same POST /actions API as the game.
+   No framework, no build step. Token lives in sessionStorage (this tab). */
+const $ = id => document.getElementById(id);
+const TOKEN_KEY = "lc_admin_token";
+let adminToken = null;
+try { adminToken = sessionStorage.getItem(TOKEN_KEY); } catch (e) { /* no storage */ }
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function fmtWhen(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +
+      d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  } catch (e) { return ""; }
+}
+function copyText(txt, label) {
+  function done() { toast((label || "কপি") + " হয়েছে ✓"); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => toast(txt));
+  else toast(txt);
+}
+function api(action, args) {
+  return fetch("/actions", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action, args: args || {}, actionCallId: "adm-" + Math.random().toString(36).slice(2) + Date.now().toString(36) })
+  }).then(res => res.json().then(body => {
+    if (res.ok && body && body.data !== undefined) return body.data;
+    let msg = (body && typeof body.error === "string") ? body.error : "কিছু একটা ভুল হয়েছে";
+    if (msg.indexOf("invalid args:") === 0) msg = "তথ্যগুলো ঠিকমতো দাও — আবার দেখো";
+    throw new Error(msg);
+  }));
+}
+function needLogin(err) {
+  if (err && err.message === "অ্যাডমিন লগইন প্রয়োজন") { showLogin(); return true; }
+  return false;
+}
+
+/* ---------- views ---------- */
+function showLogin() {
+  adminToken = null;
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* no storage */ }
+  $("loginView").style.display = "block";
+  $("appView").style.display = "none";
+  $("logoutBtn").style.display = "none";
+}
+function showApp() {
+  $("loginView").style.display = "none";
+  $("appView").style.display = "block";
+  $("logoutBtn").style.display = "inline-block";
+  showTab("dash");
+}
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  ["dash", "topups", "withdraws", "users", "history", "settings"].forEach(t => {
+    $("tab-" + t).style.display = t === name ? "block" : "none";
+  });
+  if (name === "dash") loadOverview();
+  if (name === "topups") loadTopups();
+  if (name === "withdraws") loadWithdraws();
+  if (name === "users") loadUsers();
+  if (name === "history") loadHistory();
+  if (name === "settings") loadSettings();
+}
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+/* ---------- login / logout ---------- */
+$("loginBtn").addEventListener("click", () => {
+  const pw = $("adminPass").value;
+  if (pw.length < 4) { $("loginErr").textContent = "পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।"; return; }
+  $("loginErr").textContent = "";
+  $("loginBtn").disabled = true;
+  api("adminLogin", { password: pw }).then(d => {
+    $("loginBtn").disabled = false;
+    $("adminPass").value = "";
+    adminToken = d.adminToken;
+    try { sessionStorage.setItem(TOKEN_KEY, adminToken); } catch (e) { /* no storage */ }
+    showApp();
+    toast("অ্যাডমিন লগইন হয়েছে ✓");
+  }).catch(e => {
+    $("loginBtn").disabled = false;
+    $("loginErr").textContent = e.message;
+  });
+});
+$("adminPass").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logoutBtn").addEventListener("click", () => {
+  if (adminToken) api("adminLogout", { adminToken }).catch(() => { /* ignore */ });
+  showLogin();
+  toast("লগআউট হয়েছে");
+});
+
+/* ---------- dashboard ---------- */
+function statCard(value, label, warn) {
+  return '<div class="stat' + (warn ? " warn" : "") + '"><b>' + value + '</b><span>' + label + '</span></div>';
+}
+function loadOverview() {
+  api("adminOverview", { adminToken }).then(d => {
+    $("statsGrid").innerHTML =
+      statCard(d.totalUsers, "মোট ইউজার") +
+      statCard(d.totalCoins, "মোট কয়েন") +
+      statCard(d.pendingTopups + " (" + d.pendingTopupAmount + ")", "Pending টপআপ", d.pendingTopups > 0) +
+      statCard(d.pendingWithdraws + " (" + d.pendingWithdrawAmount + ")", "Pending উইথড্র", d.pendingWithdraws > 0) +
+      statCard(d.approvedTopupTotal, "Approved টপআপ মোট") +
+      statCard(d.paidWithdrawTotal, "Paid উইথড্র মোট");
+    $("dashQuick").innerHTML =
+      (d.pendingTopups > 0 ? "⏳ <b>" + d.pendingTopups + "টি টপআপ</b> অপেক্ষায় আছে — টপআপ ট্যাবে গিয়ে Approve করো।<br/>" : "✓ কোনো Pending টপআপ নেই।<br/>") +
+      (d.pendingWithdraws > 0 ? "⏳ <b>" + d.pendingWithdraws + "টি উইথড্র</b> অপেক্ষায় আছে — উইথড্র ট্যাবে গিয়ে টাকা পাঠিয়ে Done করো।" : "✓ কোনো Pending উইথড্র নেই।") +
+      (d.bannedUsers > 0 ? "<br/>🚫 " + d.bannedUsers + " জন ইউজার ব্যান করা আছে।" : "");
+  }).catch(e => { if (!needLogin(e)) $("dashQuick").textContent = e.message; });
+}
+
+/* ---------- topups ---------- */
+function loadTopups() {
+  const status = $("topupFilter").value;
+  $("topupList").innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  api("adminListTopups", { adminToken, status }).then(d => {
+    const reqs = d.requests || [];
+    if (!reqs.length) { $("topupList").innerHTML = '<div class="empty">কোনো টপআপ request নেই।</div>'; return; }
+    $("topupList").innerHTML = reqs.map(r => {
+      const badge = r.status === "approved" ? '<span class="badge ok">Approved ✓</span>'
+        : r.status === "rejected" ? '<span class="badge bad">Rejected</span>'
+        : '<span class="badge pending">Pending</span>';
+      const actions = r.status === "pending"
+        ? '<div class="row" style="margin-top:10px;">' +
+          '<button class="btn btn-green btn-sm" data-approve="' + r.id + '">Approve ✓</button>' +
+          '<button class="btn btn-red btn-sm" data-reject="' + r.id + '">Reject</button></div>'
+        : "";
+      return '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' + badge + '</div>' +
+        '<div class="meta">👤 ' + esc(r.userName) + ' (' + esc(r.userCode) + ')<br/>' +
+        '📱 Sender: <span class="mono">' + esc(r.detail || "") + '</span> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.detail || "") + '">Copy</button><br/>' +
+        '🧾 TrxID: <span class="mono">' + esc(r.txnId || "") + '</span> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.txnId || "") + '">Copy</button><br/>' +
+        '🕒 ' + fmtWhen(r.createdAt) + '</div>' + actions + '</div>';
+    }).join("");
+    $("topupList").querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => copyText(b.dataset.copy, "কপি")));
+    $("topupList").querySelectorAll("[data-approve]").forEach(b => b.addEventListener("click", () => resolveTopup(+b.dataset.approve, "approve")));
+    $("topupList").querySelectorAll("[data-reject]").forEach(b => b.addEventListener("click", () => resolveTopup(+b.dataset.reject, "reject")));
+  }).catch(e => { if (!needLogin(e)) $("topupList").innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+}
+function resolveTopup(id, decision) {
+  const ok = decision === "approve"
+    ? confirm("এই টপআপটা Approve করবে? কয়েন ইউজারের ব্যালেন্সে যোগ হয়ে যাবে।")
+    : confirm("এই টপআপটা Reject করবে? কোনো কয়েন যোগ হবে না।");
+  if (!ok) return;
+  api("adminResolveTopup", { adminToken, requestId: id, decision }).then(d => {
+    if (decision === "approve") {
+      let msg = "Approved ✓ ব্যালেন্স এখন " + d.newBalance;
+      if (d.referralPaidTo) msg += " · রেফার বোনাস 150 গেছে " + d.referralPaidTo + "-কে";
+      if (d.releasedBonuses > 0) msg += " · " + d.releasedBonuses + "টি অপেক্ষমাণ বোনাস ছাড় হয়েছে";
+      toast(msg);
+    } else toast("Rejected — কোনো কয়েন যোগ হয়নি");
+    loadTopups(); loadOverview();
+  }).catch(e => { if (!needLogin(e)) toast(e.message); });
+}
+$("topupFilter").addEventListener("change", loadTopups);
+$("topupRefresh").addEventListener("click", loadTopups);
+
+/* ---------- withdraws ---------- */
+function loadWithdraws() {
+  const status = $("wdFilter").value;
+  $("wdList").innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  api("adminListWithdraws", { adminToken, status }).then(d => {
+    const reqs = d.requests || [];
+    if (!reqs.length) { $("wdList").innerHTML = '<div class="empty">কোনো উইথড্র request নেই।</div>'; return; }
+    $("wdList").innerHTML = reqs.map(r => {
+      const badge = r.status === "paid" ? '<span class="badge ok">Paid ✓</span>'
+        : r.status === "rejected" ? '<span class="badge bad">Rejected</span>'
+        : '<span class="badge pending">Pending</span>';
+      const actions = r.status === "pending"
+        ? '<div class="row" style="margin-top:10px;">' +
+          '<button class="btn btn-green btn-sm" data-paid="' + r.id + '">টাকা পাঠানো হয়েছে ✓</button>' +
+          '<button class="btn btn-red btn-sm" data-reject="' + r.id + '">Reject (ফেরত)</button></div>'
+        : "";
+      return '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' + badge + '</div>' +
+        '<div class="meta">👤 ' + esc(r.userName) + ' (' + esc(r.userCode) + ')<br/>' +
+        '📱 পাঠাতে হবে: <span class="mono">' + esc(r.detail || "") + '</span> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.detail || "") + '">Copy</button><br/>' +
+        '🕒 ' + fmtWhen(r.createdAt) + '</div>' + actions + '</div>';
+    }).join("");
+    $("wdList").querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => copyText(b.dataset.copy, "কপি")));
+    $("wdList").querySelectorAll("[data-paid]").forEach(b => b.addEventListener("click", () => resolveWithdraw(+b.dataset.paid, "paid")));
+    $("wdList").querySelectorAll("[data-reject]").forEach(b => b.addEventListener("click", () => resolveWithdraw(+b.dataset.reject, "reject")));
+  }).catch(e => { if (!needLogin(e)) $("wdList").innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+}
+function resolveWithdraw(id, decision) {
+  const ok = decision === "paid"
+    ? confirm("টাকা পাঠানো হয়েছে বলে চিহ্নিত করবে? ইউজারের request Paid হবে।")
+    : confirm("এই উইথড্র Reject করবে? কয়েনগুলো ইউজারকে ফেরত যাবে।");
+  if (!ok) return;
+  api("adminResolveWithdraw", { adminToken, requestId: id, decision }).then(d => {
+    toast(decision === "paid" ? "Paid ✓" : "Rejected — কয়েন ফেরত গেছে " + (d.refundedTo || ""));
+    loadWithdraws(); loadOverview();
+  }).catch(e => { if (!needLogin(e)) toast(e.message); });
+}
+$("wdFilter").addEventListener("change", loadWithdraws);
+$("wdRefresh").addEventListener("click", loadWithdraws);
+
+/* ---------- users ---------- */
+function loadUsers() {
+  const q = $("userQuery").value.trim();
+  $("userList").innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  api("adminSearchUsers", { adminToken, query: q }).then(d => {
+    const users = d.users || [];
+    if (!users.length) { $("userList").innerHTML = '<div class="empty">কোনো ইউজার পাওয়া যায়নি।</div>'; return; }
+    $("userList").innerHTML = users.map(u => {
+      const p = u.profile;
+      return '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + esc(p.name) + ' (' + esc(p.code) + ')</b>' +
+        (p.banned ? '<span class="badge bad">BANNED</span>' : "") + '</div>' +
+        '<div class="meta">📱 ' + esc(p.phone) + ' · 🪙 ' + p.coins + ' · Level ' + p.level +
+        (u.pendingTopups ? ' · ⏳ টপআপ ' + u.pendingTopups : "") +
+        (u.pendingWithdraws ? ' · ⏳ উইথড্র ' + u.pendingWithdraws : "") + '</div>' +
+        '<div class="row" style="margin-top:8px;"><button class="btn btn-ghost btn-sm" data-detail="' + p.id + '">বিস্তারিত দেখো</button></div></div>';
+    }).join("");
+    $("userList").querySelectorAll("[data-detail]").forEach(b => b.addEventListener("click", () => loadUserDetail(+b.dataset.detail)));
+  }).catch(e => { if (!needLogin(e)) $("userList").innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+}
+function loadUserDetail(userId) {
+  api("adminUserDetail", { adminToken, userId }).then(d => {
+    const p = d.profile;
+    $("userSearchBox").style.display = "none";
+    $("userDetailBox").style.display = "block";
+    const reqRow = (r, kind) => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' +
+      '<span class="badge ' + (r.status === "approved" || r.status === "paid" ? "ok" : r.status === "pending" ? "pending" : "bad") + '">' + r.status + '</span></div>' +
+      '<div class="meta">' + esc(r.detail || "") + (r.txnId ? ' · <span class="mono">' + esc(r.txnId) + '</span>' : "") + ' · ' + fmtWhen(r.createdAt) + '</div></div>';
+    const histRow = h => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + ({ topup: "টপআপ", withdraw: "উইথড্র", manual: "ম্যানুয়াল", referral: "রেফার বোনাস" }[h.kind] || h.kind) + '</b><b>' + (h.delta >= 0 ? "+" : "") + h.delta + '</b></div>' +
+      '<div class="meta">' + esc(h.note || "") + ' · ব্যালেন্স ' + h.balanceAfter + ' · ' + fmtWhen(h.createdAt) + '</div></div>';
+    $("userDetail").innerHTML =
+      '<div class="card"><h2 style="margin-top:0;">' + esc(p.name) + ' (' + esc(p.code) + ')</h2>' +
+      '<div class="detail-grid">' +
+      '<div><span>ফোন</span>' + esc(p.phone) + '</div>' +
+      '<div><span>ব্যালেন্স</span>🪙 ' + p.coins + '</div>' +
+      '<div><span>Level / XP</span>' + p.level + ' / ' + p.xp + '</div>' +
+      '<div><span>রেফার কোড</span><span class="mono">' + esc(p.referCode) + '</span></div>' +
+      '<div><span>পেআউট</span>' + (p.payoutMethod ? (p.payoutMethod === "bkash" ? "bKash" : "Nagad") + " " + esc(p.payoutNumber || "") : "—") + '</div>' +
+      '<div><span>অবস্থা</span>' + (p.banned ? "🚫 Banned" : p.hasDeposited ? "✓ Active" : "নতুন") + '</div>' +
+      '</div>' +
+      '<div class="row" style="margin-top:12px;">' +
+      '<button class="btn ' + (p.banned ? "btn-green" : "btn-red") + ' btn-sm" id="banBtn">' + (p.banned ? "Unban করো" : "Ban করো") + '</button></div></div>' +
+      '<div class="card"><h2 style="margin-top:0;">ম্যানুয়াল কয়েন</h2>' +
+      '<label for="adjMode">কী করবে</label>' +
+      '<select id="adjMode"><option value="add">যোগ করো (+)</option><option value="deduct">কাটো (−)</option><option value="set">ব্যালেন্স সেট করো (=)</option></select>' +
+      '<label for="adjAmount">পরিমাণ (কয়েন)</label>' +
+      '<input type="number" id="adjAmount" inputmode="numeric" placeholder="যেমন: 100" />' +
+      '<label for="adjNote">নোট (ঐচ্ছিক)</label>' +
+      '<input type="text" id="adjNote" placeholder="যেমন: ভুল টপআপের ক্ষতিপূরণ" maxlength="120" />' +
+      '<button class="btn btn-gold" id="adjBtn" style="width:100%;">প্রয়োগ করো</button></div>' +
+      '<h2>টপআপ Request</h2>' + (d.topups.length ? d.topups.map(r => reqRow(r, "topup")).join("") : '<div class="empty">কোনো টপআপ নেই।</div>') +
+      '<h2>উইথড্র Request</h2>' + (d.withdraws.length ? d.withdraws.map(r => reqRow(r, "wd")).join("") : '<div class="empty">কোনো উইথড্র নেই।</div>') +
+      '<h2>কয়েন হিস্ট্রি</h2>' + (d.history.length ? d.history.map(histRow).join("") : '<div class="empty">কোনো হিস্ট্রি নেই।</div>');
+    $("banBtn").addEventListener("click", () => {
+      const ok = p.banned ? confirm(p.name + "-কে Unban করবে?") : confirm(p.name + "-কে Ban করবে? তার লগইন বন্ধ হয়ে যাবে আর সব সেশন শেষ হয়ে যাবে।");
+      if (!ok) return;
+      api("adminSetBan", { adminToken, userId: p.id, banned: !p.banned }).then(() => {
+        toast(p.banned ? "Unban হয়েছে ✓" : "Ban হয়েছে ✓");
+        loadUserDetail(p.id); loadUsers();
+      }).catch(e => { if (!needLogin(e)) toast(e.message); });
+    });
+    $("adjBtn").addEventListener("click", () => {
+      const amount = parseInt(($("adjAmount").value || "").trim(), 10);
+      if (!Number.isFinite(amount) || amount < 0) { toast("সঠিক পরিমাণ লিখো"); return; }
+      const mode = $("adjMode").value;
+      if (mode === "set" && amount === p.coins) { toast("পরিমাণে কোনো পরিবর্তন হচ্ছে না"); return; }
+      if (!confirm(p.code + " — " + (mode === "add" ? "+" : mode === "deduct" ? "−" : "=") + amount + " কয়েন প্রয়োগ করবে?")) return;
+      api("adminAdjustCoins", { adminToken, userCode: p.code, mode, amount, note: $("adjNote").value.trim() }).then(d => {
+        toast("হয়ে গেছে ✓ নতুন ব্যালেন্স " + d.newBalance);
+        loadUserDetail(p.id); loadUsers();
+      }).catch(e => { if (!needLogin(e)) toast(e.message); });
+    });
+  }).catch(e => { if (!needLogin(e)) toast(e.message); });
+}
+$("userSearchBtn").addEventListener("click", loadUsers);
+$("userQuery").addEventListener("keydown", e => { if (e.key === "Enter") loadUsers(); });
+$("userBack").addEventListener("click", () => {
+  $("userDetailBox").style.display = "none";
+  $("userSearchBox").style.display = "block";
+  loadUsers();
+});
+
+/* ---------- history ---------- */
+function loadHistory() {
+  const kind = $("histKind").value;
+  $("histList").innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  api("adminHistory", { adminToken, kind }).then(d => {
+    const entries = d.entries || [];
+    if (!entries.length) { $("histList").innerHTML = '<div class="empty">কোনো হিস্ট্রি নেই।</div>'; return; }
+    $("histList").innerHTML = entries.map(h => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' +
+      ({ topup: "টপআপ", withdraw: "উইথড্র", manual: "ম্যানুয়াল", referral: "রেফার বোনাস" }[h.kind] || h.kind) + ' · ' + esc(h.userName) + ' (' + esc(h.userCode) + ')</b>' +
+      '<b>' + (h.delta >= 0 ? "+" : "") + h.delta + '</b></div>' +
+      '<div class="meta">' + esc(h.note || "") + ' · ব্যালেন্স ' + h.balanceAfter + ' · ' + fmtWhen(h.createdAt) + '</div></div>').join("");
+  }).catch(e => { if (!needLogin(e)) $("histList").innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+}
+$("histKind").addEventListener("change", loadHistory);
+$("histRefresh").addEventListener("click", loadHistory);
+
+/* ---------- settings: real bKash/Nagad receiver numbers ---------- */
+function loadSettings() {
+  api("getSettings", {}).then(d => {
+    $("setBkash").value = d.bkashNumber || "";
+    $("setNagad").value = d.nagadNumber || "";
+    $("settingsErr").textContent = "";
+  }).catch(e => { $("settingsErr").textContent = e.message; });
+}
+$("settingsSaveBtn").addEventListener("click", () => {
+  const bk = $("setBkash").value.trim();
+  const ng = $("setNagad").value.trim();
+  const bad = v => v !== "" && !/^01\d{9}$/.test(v);
+  if (bad(bk) || bad(ng)) {
+    $("settingsErr").textContent = "সঠিক 11 ডিজিটের নম্বর দিন (01 দিয়ে শুরু) — খালি রাখলে নম্বর মুছে যাবে।";
+    return;
+  }
+  $("settingsErr").textContent = "";
+  $("settingsSaveBtn").disabled = true;
+  api("adminSetSettings", { adminToken, bkashNumber: bk, nagadNumber: ng }).then(d => {
+    $("settingsSaveBtn").disabled = false;
+    $("setBkash").value = d.bkashNumber || "";
+    $("setNagad").value = d.nagadNumber || "";
+    toast("নম্বর সেভ হয়েছে ✓");
+  }).catch(e => {
+    $("settingsSaveBtn").disabled = false;
+    if (!needLogin(e)) $("settingsErr").textContent = e.message;
+  });
+});
+
+/* ---------- init ---------- */
+if (adminToken) {
+  api("adminOverview", { adminToken }).then(() => showApp()).catch(() => showLogin());
+} else {
+  showLogin();
+}
+</script>
+</body>
+</html>

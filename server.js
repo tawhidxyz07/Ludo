@@ -67,6 +67,14 @@ app.use((req, res, next) => {
 
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
+// ---- standalone admin page (no framework, plain HTML/JS) ----
+// Must come before the SPA fallback so /admin never falls through
+// to the player shell. The player UI has no admin button or link;
+// the admin is reached only by typing /admin after the site address.
+app.get(["/admin", "/admin/"], (_req, res) =>
+  res.sendFile(join(PUBLIC_DIR, "admin.html")),
+);
+
 app.post("/actions", (req, res) => {
   const started = Date.now();
   const body = req.body ?? {};
@@ -93,7 +101,7 @@ app.post("/actions", (req, res) => {
   }
 });
 
-// ---- static client (the built React app) ----
+// ---- static client (the player UI: adapted v11 HTML file) ----
 app.use(express.static(PUBLIC_DIR, { index: "index.html", maxAge: "1h" }));
 // SPA fallback: any other GET that wants HTML gets the app shell.
 app.get(/.*/, (req, res, next) => {

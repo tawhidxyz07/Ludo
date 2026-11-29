@@ -81,28 +81,55 @@ async function main() {
     check("server boots + /healthz", await waitForHealth());
 
     // ---- static frontend ----
+    // Player UI is the adapted v11 HTML file (single self-contained page,
+    // no build step, no React bundle). The admin page is a separate file.
     const home = await fetch(`${BASE}/`);
     const homeText = await home.text();
-    const jsMatch = homeText.match(/assets\/index-[0-9a-z]+\.js/);
-    const cssMatch = homeText.match(/assets\/index-[0-9a-z]+\.css/);
     check(
-      "GET / serves the app shell",
+      "GET / serves the v11 player shell",
       home.status === 200 &&
-        homeText.includes("Ludo & Carrom Real Platform") &&
-        jsMatch !== null &&
-        cssMatch !== null,
+        homeText.includes("Ludo &amp; Carrom — Full HTML File") &&
+        homeText.includes('id="ludoCanvas"') &&
+        homeText.includes('id="carromCanvas"') &&
+        homeText.includes('id="bottomNav"') &&
+        homeText.includes("LC_API") &&
+        !homeText.includes("assets/index-"),
       `status=${home.status}`,
     );
-    const asset = await fetch(`${BASE}/${jsMatch?.[0] ?? "assets/missing.js"}`);
-    check("GET /assets bundle", asset.status === 200, `status=${asset.status}`);
-    // /admin serves the same app shell (SPA fallback) — the client itself
-    // decides admin mode from the URL path.
+    // /admin is a standalone admin page (not the player shell).
     const adminPage = await fetch(`${BASE}/admin`);
     const adminText = await adminPage.text();
     check(
-      "GET /admin serves the app shell",
-      adminPage.status === 200 && adminText === homeText,
+      "GET /admin serves the admin page",
+      adminPage.status === 200 &&
+        adminText !== homeText &&
+        adminText.includes("অ্যাডমিন প্যানেল") &&
+        adminText.includes('id="adminPass"') &&
+        adminText.includes('id="setBkash"') &&
+        adminText.includes('id="setNagad"') &&
+        !adminText.includes("ludoCanvas"),
       `status=${adminPage.status}`,
+    );
+    // Topup overlays must show the real receiver number, never the demo one.
+    check(
+      "player shell has no demo number or DEMO tag",
+      !homeText.includes("018*******") &&
+        !homeText.includes("demo-tag") &&
+        !homeText.includes("DEMO") &&
+        homeText.includes('id="bkashRecvNum"') &&
+        homeText.includes('id="nagadRecvNum"') &&
+        homeText.includes('id="bkashRecvNote"') &&
+        homeText.includes('id="nagadRecvNote"') &&
+        homeText.includes("loadReceiverNumbers"),
+    );
+    // getSettings is public; on a fresh DB both numbers are null.
+    const settings0 = await call("getSettings", {});
+    check(
+      "getSettings returns nulls on fresh DB",
+      ok(settings0) &&
+        settings0.body.data.bkashNumber === null &&
+        settings0.body.data.nagadNumber === null,
+      JSON.stringify(settings0.body.data),
     );
 
     // ---- 1. register player A ----
@@ -232,6 +259,61 @@ async function main() {
         errMsg(admNoToken) === "অ্যাডমিন লগইন প্রয়োজন",
       `err=${errMsg(admNoToken)}`,
     );
+
+    // ---- 5b. receiver-number settings ----
+    const setNoToken = await call("adminSetSettings", {
+      adminToken: "00",
+      bkashNumber: "01867123456",
+    });
+    check(
+      "adminSetSettings without login refused",
+      setNoToken.status === 400 &&
+        errMsg(setNoToken) === "অ্যাডমিন লগইন প্রয়োজন",
+      `err=${errMsg(setNoToken)}`,
+    );
+    const setBad = await call("adminSetSettings", {
+      adminToken,
+      bkashNumber: "12345",
+    });
+    check(
+      "adminSetSettings invalid number refused",
+      setBad.status === 400 &&
+        errMsg(setBad) === "bKash-এর সঠিক 11 ডিজিটের নম্বর দিন (01 দিয়ে শুরু)",
+      `err=${errMsg(setBad)}`,
+    );
+    const setOk = await call("adminSetSettings", {
+      adminToken,
+      bkashNumber: "01867123456",
+      nagadNumber: "01987654321",
+    });
+    check(
+      "adminSetSettings saves numbers",
+      ok(setOk) &&
+        setOk.body.data.bkashNumber === "01867123456" &&
+        setOk.body.data.nagadNumber === "01987654321",
+      JSON.stringify(setOk.body.data),
+    );
+    const settings1 = await call("getSettings", {});
+    check(
+      "getSettings returns saved numbers",
+      ok(settings1) &&
+        settings1.body.data.bkashNumber === "01867123456" &&
+        settings1.body.data.nagadNumber === "01987654321",
+      JSON.stringify(settings1.body.data),
+    );
+    const setClear = await call("adminSetSettings", {
+      adminToken,
+      bkashNumber: "",
+    });
+    check(
+      "adminSetSettings empty string clears a number",
+      ok(setClear) &&
+        setClear.body.data.bkashNumber === null &&
+        setClear.body.data.nagadNumber === "01987654321",
+      JSON.stringify(setClear.body.data),
+    );
+    // Re-set bKash so the DB ends with both numbers saved.
+    await call("adminSetSettings", { adminToken, bkashNumber: "01867123456" });
 
     // ---- 6. admin lists pending topups, approves A's ----
     const list1 = await call("adminListTopups", {
@@ -552,7 +634,7 @@ async function main() {
     });
     const code = reqReset.body.data?.code;
     check(
-      "reset code issued (6 digits, demo on-screen)",
+      "reset code issued (6 digits, server-issued)",
       ok(reqReset) && /^\d{6}$/.test(code),
       `code=${code}`,
     );

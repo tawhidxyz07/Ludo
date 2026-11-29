@@ -2,19 +2,3408 @@
 <html lang="bn">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <!-- Empty inline icon: stops the browser fetching /favicon.ico, which
-         lives outside the space's routes and fails auth. -->
     <link rel="icon" href="data:," />
-    <title>Ludo & Carrom Real Platform</title>
-      <link rel="stylesheet" crossorigin href="./assets/index-4c9bf2ba.css">
-    <script type="module" crossorigin src="./assets/index-8f498b56.js"></script>
-</head>
+    <title>Ludo &amp; Carrom — Full HTML File</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Archivo:wght@600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      :root {
+        color-scheme: light dark;
+        --bg: #eef2ee;
+        --bg-deep: #dfe8df;
+        --surface: #ffffff;
+        --surface-2: #f3f6f3;
+        --ink: #14201a;
+        --ink-soft: #4c5d54;
+        --ink-faint: #7d8f85;
+        --line: #d8e2d9;
+        --gold: #d9930d;
+        --gold-soft: #fdf3dd;
+        --green: #15924a;
+        --green-deep: #0d6e38;
+        --green-soft: #e2f4e9;
+        --red: #d93a2b;
+        --red-soft: #fdeae8;
+        --blue: #2563eb;
+        --shadow: 0 10px 30px rgba(16, 42, 28, .12);
+        --nav-bg: rgba(255,255,255,.92);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a120e;
+          --bg-deep: #060b08;
+          --surface: #14201a;
+          --surface-2: #1a2a21;
+          --ink: #eef5f0;
+          --ink-soft: #a9bcb0;
+          --ink-faint: #71857a;
+          --line: #26382e;
+          --gold: #f2b33d;
+          --gold-soft: #2c2310;
+          --green: #2fbf71;
+          --green-deep: #1d9e57;
+          --green-soft: #123324;
+          --red: #f0563f;
+          --red-soft: #33150f;
+          --shadow: 0 12px 32px rgba(0,0,0,.45);
+          --nav-bg: rgba(16,26,20,.92);
+        }
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Hind Siliguri", system-ui, sans-serif;
+        background: var(--bg-deep);
+        color: var(--ink);
+        min-height: 100vh;
+      }
+      .num { font-family: "Archivo", "Hind Siliguri", sans-serif; }
+      #app {
+        max-width: 520px;
+        margin: 0 auto;
+        background: var(--bg);
+        min-height: 100vh;
+        position: relative;
+        box-shadow: var(--shadow);
+        padding-bottom: 92px;
+      }
+      @media (min-width: 560px) {
+        body { padding: 18px 0; }
+        #app { border-radius: 26px; overflow: hidden; min-height: calc(100vh - 36px); }
+      }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        position: sticky; top: 0; z-index: 40;
+        display: flex; align-items: center; gap: 10px;
+        padding: 12px 16px;
+        background: var(--nav-bg);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar .me { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+      .topbar .me .nm { font-weight: 700; font-size: 1rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .topbar .me .lv { font-size: .78rem; color: var(--ink-faint); font-weight: 600; }
+      .coin-pill {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--gold-soft);
+        border: 1.5px solid var(--gold);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 5px 8px 5px 12px;
+        font-weight: 700; font-size: 1rem;
+      }
+      .coin-pill .plus {
+        width: 30px; height: 30px; min-height: 30px; border-radius: 50%;
+        border: none; background: var(--gold); color: #231a02;
+        font-size: 1.15rem; font-weight: 800; cursor: pointer; line-height: 1;
+        display: grid; place-items: center;
+      }
+      .coin-ic {
+        width: 20px; height: 20px; border-radius: 50%; flex: none;
+        background: radial-gradient(circle at 35% 30%, #ffe9a8, #f2b33d 55%, #c47f06);
+        border: 1.5px solid #a96e04;
+        display: inline-grid; place-items: center;
+        font-size: .62rem; font-weight: 800; color: #6d4703; font-family: "Archivo", sans-serif;
+      }
+
+      /* ---------- Avatars ---------- */
+      .avatar {
+        border-radius: 50%; flex: none; position: relative;
+        display: grid; place-items: center; overflow: visible;
+        color: #fff; font-weight: 700; font-family: "Archivo", sans-serif;
+      }
+      .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+      .avatar .flag-badge {
+        position: absolute; right: -3px; bottom: -3px;
+        font-size: .78rem; line-height: 1; background: var(--surface);
+        border: 1.5px solid var(--line); border-radius: 50%;
+        width: 20px; height: 20px; display: grid; place-items: center; overflow: hidden;
+      }
+      .avatar .lvl-badge {
+        position: absolute; left: 50%; transform: translateX(-50%); bottom: -8px;
+        background: var(--gold); color: #231a02; font-size: .6rem; font-weight: 800;
+        border-radius: 999px; padding: 1px 7px; white-space: nowrap; font-family: "Archivo", sans-serif;
+        border: 1.5px solid var(--surface);
+      }
+      .online-dot {
+        position: absolute; top: 0; right: 0; width: 12px; height: 12px;
+        background: #2fbf71; border: 2px solid var(--surface); border-radius: 50%;
+      }
+
+      /* ---------- Views ---------- */
+      .view { display: none; padding: 18px 16px 8px; animation: fadein .25s ease; }
+      .view.active { display: block; }
+      @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .view { animation: none; } }
+      .view h2 { font-size: 1.35rem; margin: 2px 0 4px; font-weight: 700; }
+      .view .sub { color: var(--ink-soft); margin: 0 0 16px; font-size: .95rem; }
+
+      /* ---------- Home game cards ---------- */
+      .game-card {
+        border-radius: 20px; padding: 20px; margin-bottom: 16px;
+        color: #fff; position: relative; overflow: hidden;
+        display: flex; flex-direction: column; gap: 14px; min-height: 168px;
+        justify-content: flex-end;
+      }
+      .game-card.ludo { background: linear-gradient(135deg, #7a1f16 0%, #b3372a 52%, #8f4a12 130%); }
+      .game-card.carrom { background: linear-gradient(135deg, #5d3a12 0%, #96661f 55%, #4c2f0d 130%); }
+      .game-card .art { position: absolute; inset: 0; opacity: .9; pointer-events: none; }
+      .game-card .g-title { font-size: 1.7rem; font-weight: 700; margin: 0; position: relative; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+      .game-card .fee { position: relative; font-size: .88rem; font-weight: 600; color: rgba(255,255,255,.88); display: flex; align-items: center; gap: 6px; }
+      .btn {
+        border: none; cursor: pointer; border-radius: 12px;
+        font-family: inherit; font-weight: 700; font-size: 1rem;
+        padding: 10px 18px; min-height: 44px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        transition: transform .08s ease, filter .15s ease;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn-gold { background: var(--gold); color: #231a02; }
+      .btn-gold:hover { filter: brightness(1.07); }
+      .btn-green { background: var(--green); color: #fff; }
+      .btn-ghost { background: var(--surface-2); color: var(--ink); border: 1.5px solid var(--line); }
+      .btn-block { width: 100%; }
+      .btn:disabled { opacity: .5; cursor: not-allowed; }
+      .game-card .btn { align-self: flex-start; position: relative; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+
+      .dl-card {
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
+        padding: 16px; display: flex; gap: 14px; align-items: center; margin-top: 4px;
+      }
+      .dl-card .ic {
+        width: 48px; height: 48px; border-radius: 14px; flex: none;
+        background: var(--green-soft); color: var(--green);
+        display: grid; place-items: center;
+      }
+      .dl-card h3 { margin: 0 0 2px; font-size: 1.02rem; }
+      .dl-card p { margin: 0; color: var(--ink-soft); font-size: .88rem; line-height: 1.45; }
+      .dl-card .btn { flex: none; }
+
+      /* ---------- Bottom nav ---------- */
+      .bottomnav {
+        position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+        width: 100%; max-width: 520px; z-index: 40;
+        background: var(--nav-bg); backdrop-filter: blur(10px);
+        border-top: 1px solid var(--line);
+        display: flex; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      }
+      @media (min-width: 560px) { .bottomnav { bottom: 18px; border-radius: 0 0 26px 26px; } }
+      .bottomnav button {
+        flex: 1; background: none; border: none; cursor: pointer; font-family: inherit;
+        color: var(--ink-faint); font-weight: 600; font-size: .8rem;
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 7px 4px; min-height: 52px; border-radius: 12px;
+      }
+      .bottomnav button.on { color: var(--green); }
+      .bottomnav svg { width: 23px; height: 23px; }
+
+      /* ---------- Lists / rows ---------- */
+      .row-item {
+        width: 100%; display: flex; align-items: center; gap: 13px;
+        background: var(--surface); border: 1.5px solid var(--line);
+        border-radius: 15px; padding: 13px 15px; margin-bottom: 10px;
+        cursor: pointer; font-family: inherit; text-align: left; color: var(--ink);
+        min-height: 58px;
+      }
+      .row-item .ric { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+      .row-item .rt { flex: 1; min-width: 0; }
+      .row-item .rt b { display: block; font-size: 1rem; }
+      .row-item .rt span { font-size: .85rem; color: var(--ink-soft); }
+      .row-item .chev { color: var(--ink-faint); font-size: 1.3rem; font-weight: 700; }
+      .sec-label { font-size: .8rem; font-weight: 700; letter-spacing: .08em; color: var(--ink-faint); margin: 20px 2px 10px; text-transform: uppercase; }
+
+      /* ---------- Profile ---------- */
+      .profile-card {
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 20px;
+        padding: 22px 18px 18px; text-align: center; box-shadow: var(--shadow);
+      }
+      .profile-card .avatar { margin: 0 auto 14px; }
+      .profile-card h3 { margin: 0; font-size: 1.3rem; }
+      .profile-card .meta { color: var(--ink-soft); font-size: .92rem; margin: 3px 0 14px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+      .profile-card .meta span { display: inline-flex; align-items: center; gap: 5px; }
+      .xp-track { background: var(--surface-2); border-radius: 999px; height: 10px; overflow: hidden; border: 1px solid var(--line); }
+      .xp-fill { height: 100%; background: var(--green); border-radius: 999px; transition: width .4s ease; }
+      .xp-row { display: flex; justify-content: space-between; font-size: .8rem; color: var(--ink-faint); font-weight: 600; margin-top: 6px; }
+
+      .field { margin-bottom: 14px; text-align: left; }
+      .field label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
+      .field input[type="text"], .field select {
+        width: 100%; padding: 11px 13px; border-radius: 12px; font-family: inherit; font-size: 1rem;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); min-height: 46px;
+      }
+      .avatar-choices { display: flex; gap: 10px; flex-wrap: wrap; }
+      .avatar-choices button {
+        width: 52px; height: 52px; border-radius: 50%; border: 3px solid transparent;
+        cursor: pointer; padding: 0; min-height: 52px;
+      }
+      .avatar-choices button.sel { border-color: var(--green); }
+      .photo-row { display: flex; align-items: center; gap: 12px; }
+      .photo-row input[type="file"] { font-size: .85rem; max-width: 210px; }
+
+      /* ---------- History ---------- */
+      .hist-item {
+        display: flex; align-items: center; gap: 12px;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 15px;
+        padding: 12px 14px; margin-bottom: 10px;
+      }
+      .hist-item .hg { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; flex: none; }
+      .hist-item .ht { flex: 1; min-width: 0; }
+      .hist-item .ht b { display: block; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .hist-item .ht span { font-size: .82rem; color: var(--ink-faint); }
+      .hist-item .delta { font-weight: 800; font-family: "Archivo", sans-serif; }
+      .delta.win { color: var(--green); } .delta.lose { color: var(--red); }
+      .empty-box {
+        border: 1.5px dashed var(--line); border-radius: 16px; padding: 30px 18px;
+        text-align: center; color: var(--ink-soft);
+      }
+      .empty-box .big { font-size: 2rem; margin-bottom: 6px; }
+
+      /* ---------- Match / game screens ---------- */
+      .view.game { padding: 12px 12px 8px; }
+      .scoreboard { display: flex; align-items: stretch; gap: 8px; margin-bottom: 12px; }
+      .sb-player {
+        flex: 1; background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+        padding: 10px 8px 12px; text-align: center; position: relative; transition: border-color .25s, box-shadow .25s;
+      }
+      .sb-player .avatar { margin: 2px auto 6px; }
+      .sb-player .nm { font-weight: 700; font-size: .92rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sb-player .sc { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.3rem; margin-top: 1px; }
+      .sb-player .coin-dot { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; font-weight: 700; color: var(--ink-soft); }
+      .cdot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.25); display: inline-block; }
+      .sb-player .turn-tag {
+        display: none; margin-top: 6px; font-size: .68rem; font-weight: 800; letter-spacing: .06em;
+        font-family: "Archivo", sans-serif;
+      }
+      .sb-player.active { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47,191,113,.25), 0 0 22px rgba(47,191,113,.35); }
+      .sb-player.active .turn-tag { display: inline-block; color: var(--green); }
+      .sb-vs { align-self: center; font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1rem; color: var(--ink-faint); }
+      .board-wrap { position: relative; }
+      canvas.board { width: 100%; height: auto; display: block; border-radius: 14px; touch-action: none; }
+      #ludoCanvas { background: #fdfdf8; box-shadow: var(--shadow); }
+      #carromCanvas { box-shadow: var(--shadow); }
+
+      .turn-banner {
+        text-align: center; font-weight: 700; font-size: 1rem; margin: 12px 0 8px; min-height: 26px;
+      }
+      .turn-banner .mine { color: var(--green); } .turn-banner .theirs { color: var(--red); }
+      .dice-zone { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 6px 0 4px; }
+      .dice {
+        width: 64px; height: 64px; border-radius: 14px; background: var(--surface);
+        border: 2px solid var(--line); box-shadow: var(--shadow);
+        display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+        padding: 9px; cursor: pointer;
+      }
+      .dice.disabled { opacity: .45; pointer-events: none; }
+      .dice .pip { width: 11px; height: 11px; border-radius: 50%; background: var(--ink); place-self: center; visibility: hidden; }
+      .dice .pip.show { visibility: visible; }
+      .dice.shaking { animation: shake .45s ease; }
+      @keyframes shake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-14deg) scale(1.08); } 55% { transform: rotate(11deg); } 80% { transform: rotate(-6deg); } }
+      @media (prefers-reduced-motion: reduce) { .dice.shaking { animation: none; } }
+      .power-wrap { margin: 10px 2px 2px; display: none; }
+      .power-wrap.show { display: block; }
+      .power-track { height: 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+      .power-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2fbf71, #f2b33d, #d93a2b); transition: none; }
+      .power-wrap .pl { font-size: .78rem; font-weight: 700; color: var(--ink-soft); display: flex; justify-content: space-between; margin-bottom: 4px; }
+      .game-actions { display: flex; gap: 10px; margin-top: 12px; }
+      .game-actions .btn { flex: 1; }
+      .hint { text-align: center; color: var(--ink-faint); font-size: .85rem; margin: 8px 4px 0; line-height: 1.5; }
+
+      /* ---------- Overlays ---------- */
+      .overlay {
+        position: fixed; inset: 0; z-index: 80; display: none;
+        background: rgba(5, 12, 8, .72); backdrop-filter: blur(4px);
+        align-items: center; justify-content: center; padding: 20px;
+      }
+      .overlay.show { display: flex; }
+      .sheet {
+        background: var(--surface); border-radius: 22px; padding: 24px 20px; width: 100%;
+        max-width: 420px; text-align: center; box-shadow: var(--shadow);
+        max-height: 88vh; overflow-y: auto;
+      }
+      .sheet h3 { margin: 0 0 6px; font-size: 1.3rem; }
+      .sheet p { color: var(--ink-soft); margin: 0 0 14px; line-height: 1.55; }
+      .radar {
+        width: 92px; height: 92px; margin: 8px auto 16px; border-radius: 50%;
+        border: 2px solid var(--green); position: relative;
+        background: radial-gradient(circle, rgba(47,191,113,.14) 0 30%, transparent 31%), var(--green-soft);
+      }
+      .radar::after {
+        content: ""; position: absolute; inset: 0; border-radius: 50%;
+        background: conic-gradient(from 0deg, rgba(47,191,113,.5), transparent 90deg);
+        animation: sweep 1.4s linear infinite;
+      }
+      @keyframes sweep { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .radar::after { animation: none; } }
+      .vs-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0 16px; }
+      .vs-row .who { width: 108px; }
+      .vs-row .who .nm { font-weight: 700; font-size: .92rem; margin-top: 8px; line-height: 1.2; }
+      .vs-row .who .meta { font-size: .78rem; color: var(--ink-faint); font-weight: 600; }
+      .vs-mid { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.25rem; color: var(--gold); }
+      .result-amt { font-family: "Archivo", sans-serif; font-size: 2rem; font-weight: 800; margin: 4px 0 10px; }
+      .result-amt.win { color: var(--green); } .result-amt.lose { color: var(--red); }
+
+      .toast {
+        position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 999px;
+        font-weight: 600; font-size: .92rem; z-index: 120; opacity: 0; pointer-events: none;
+        transition: opacity .25s, transform .25s; max-width: 88vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%); }
+
+      .reward-card {
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
+        padding: 18px; margin-bottom: 14px; text-align: center;
+      }
+      .reward-card .amt { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.6rem; color: var(--gold); }
+      .reward-card h3 { margin: 4px 0 4px; font-size: 1.08rem; }
+      .reward-card p { margin: 0 0 12px; color: var(--ink-soft); font-size: .9rem; }
+      .info-box {
+        background: var(--gold-soft); border: 1.5px solid var(--gold); border-radius: 16px;
+        padding: 16px; line-height: 1.6; font-size: .95rem; margin-bottom: 14px;
+      }
+      .info-box b { display: block; margin-bottom: 4px; }
+      .help-sec { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+      .help-sec h3 { margin: 0 0 6px; font-size: 1.05rem; }
+      .help-sec p, .help-sec li { color: var(--ink-soft); line-height: 1.6; font-size: .93rem; }
+      .help-sec ul { margin: 6px 0 0; padding-left: 20px; }
+      .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .switch { position: relative; width: 52px; height: 30px; flex: none; }
+      .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+      .switch .tr { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: background .2s; pointer-events: none; }
+      .switch .tr::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+      .switch input:checked + .tr { background: var(--green); }
+      .switch input:checked + .tr::after { left: 25px; }
+    </style>
+    <style id="polish">
+      /* ============ POLISH PASS — premium look & motion ============ */
+      :root {
+        --gold-2: #f6c453;
+        --emerald: #0e7a3e;
+        --emerald-2: #17a35a;
+        --ring: rgba(21,146,74,.35);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --ring: rgba(47,191,113,.4); }
+      }
+      body {
+        background:
+          radial-gradient(700px 420px at 12% -6%, rgba(21,146,74,.20), transparent 60%),
+          radial-gradient(640px 420px at 96% 4%, rgba(217,147,13,.16), transparent 60%),
+          var(--bg-deep);
+      }
+      #app {
+        background:
+          radial-gradient(520px 300px at 100% 0%, rgba(217,147,13,.07), transparent 55%),
+          var(--bg);
+      }
+
+      /* Top bar */
+      .topbar {
+        padding: 13px 16px;
+        box-shadow: 0 6px 22px rgba(16,42,28,.08);
+      }
+      .topbar .me .nm { font-size: 1.06rem; letter-spacing: .01em; }
+      .topbar .me .lv {
+        display: inline-flex; align-items: center; gap: 4px;
+        background: var(--green-soft); color: var(--green-deep);
+        border-radius: 999px; padding: 1px 9px; margin-top: 3px;
+        font-size: .74rem;
+      }
+      @media (prefers-color-scheme: dark) { .topbar .me .lv { color: var(--green); } }
+      .coin-pill {
+        box-shadow: 0 4px 14px rgba(217,147,13,.35), inset 0 1px 0 rgba(255,255,255,.5);
+        padding: 5px 6px 5px 12px;
+      }
+      .coin-pill .plus {
+        background: linear-gradient(145deg, var(--gold-2), var(--gold));
+        box-shadow: 0 3px 8px rgba(217,147,13,.5);
+        transition: transform .15s ease;
+      }
+      .coin-pill .plus:active { transform: scale(.88) rotate(90deg); }
+      .coin-ic { box-shadow: inset 0 -2px 4px rgba(120,72,0,.35), 0 1px 3px rgba(0,0,0,.18); }
+
+      /* Avatars */
+      .avatar { box-shadow: 0 3px 10px rgba(16,42,28,.22), inset 0 0 0 2px rgba(255,255,255,.25); }
+      .avatar .lvl-badge { box-shadow: 0 2px 6px rgba(217,147,13,.55); }
+      .online-dot { box-shadow: 0 0 0 3px rgba(47,191,113,.25); }
+
+      /* Welcome banner */
+      .welcome {
+        position: relative; overflow: hidden;
+        border-radius: 22px; padding: 13px 18px; margin-bottom: 14px;
+        background: linear-gradient(120deg, #0a5c2e 0%, var(--emerald) 48%, var(--emerald-2) 100%);
+        color: #fff; display: flex; align-items: center; gap: 14px;
+        box-shadow: 0 14px 30px rgba(13,110,56,.32);
+      }
+      .welcome::before, .welcome::after {
+        content: ""; position: absolute; border-radius: 50%;
+        border: 26px solid rgba(255,255,255,.07); pointer-events: none;
+      }
+      .welcome::before { width: 170px; height: 170px; right: -56px; top: -84px; }
+      .welcome::after { width: 110px; height: 110px; right: 64px; bottom: -72px; border-width: 18px; }
+      .welcome .w-txt { flex: 1; min-width: 0; position: relative; z-index: 1; }
+      .welcome .w-hi { font-size: .86rem; font-weight: 600; color: rgba(255,255,255,.82); }
+      .welcome .w-name {
+        font-size: 1.38rem; font-weight: 700; line-height: 1.15; margin: 1px 0 2px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .welcome .w-sub { font-size: .9rem; color: rgba(255,255,255,.85); line-height: 1.45; }
+      .welcome .w-level {
+        position: relative; z-index: 1; flex: none; text-align: center;
+        background: rgba(255,255,255,.13); border: 1.5px solid rgba(255,255,255,.28);
+        border-radius: 16px; padding: 10px 13px 11px; min-width: 86px;
+        backdrop-filter: blur(3px);
+      }
+      .welcome .w-lv-num { font-size: 1.7rem; font-weight: 800; line-height: 1; }
+      .welcome .w-lv-label { font-size: .62rem; font-weight: 800; letter-spacing: .16em; color: rgba(255,255,255,.75); margin: 3px 0 7px; font-family: "Archivo", sans-serif; }
+      .welcome .w-xp { height: 6px; border-radius: 999px; background: rgba(0,0,0,.28); overflow: hidden; }
+      .welcome .w-xp-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--gold-2), #ffe9a8); transition: width .5s ease; }
+
+      /* Section heading on home */
+      .games-label {
+        display: flex; align-items: center; gap: 10px;
+        font-weight: 700; font-size: 1.08rem; margin: 2px 2px 10px;
+      }
+      .games-label::after { content: ""; flex: 1; height: 1.5px; background: var(--line); border-radius: 2px; }
+
+      /* Game cards */
+      .game-card {
+        border-radius: 24px; padding: 18px 20px; min-height: 172px; margin-bottom: 14px;
+        border: 1.5px solid rgba(255,255,255,.22);
+        box-shadow: 0 16px 34px rgba(16,42,28,.28);
+      }
+      .game-card.ludo { background: linear-gradient(130deg, #6d150d 0%, #b3372a 46%, #d95f33 105%); }
+      .game-card.carrom { background: linear-gradient(130deg, #4a2c0c 0%, #96661f 50%, #c08a2d 110%); }
+      .game-card .shine {
+        position: absolute; top: -60%; left: -30%; width: 45%; height: 230%;
+        background: linear-gradient(100deg, transparent, rgba(255,255,255,.20), transparent);
+        transform: rotate(18deg); pointer-events: none;
+        animation: cardshine 5.5s ease-in-out infinite;
+      }
+      .game-card.carrom .shine { animation-delay: 2.6s; }
+      @keyframes cardshine { 0%, 55% { left: -35%; } 85%, 100% { left: 115%; } }
+      .game-card .g-title { font-size: 2rem; letter-spacing: .01em; }
+      .game-card .fee {
+        align-self: flex-start; position: relative;
+        background: rgba(0,0,0,.26); border: 1px solid rgba(255,255,255,.22);
+        border-radius: 999px; padding: 5px 12px 5px 7px; font-size: .86rem;
+        backdrop-filter: blur(2px);
+      }
+      .game-card .btn {
+        border-radius: 14px; padding: 12px 22px; font-size: 1.02rem;
+        background: linear-gradient(145deg, #ffd97a, var(--gold) 60%, #c47f06);
+        box-shadow: 0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.55);
+      }
+      .game-card .btn::after { content: "→"; font-weight: 800; }
+
+      /* Buttons */
+      .btn { border-radius: 14px; letter-spacing: .01em; }
+      .btn-green {
+        background: linear-gradient(145deg, var(--emerald-2), var(--green-deep));
+        box-shadow: 0 8px 18px rgba(13,110,56,.32), inset 0 1px 0 rgba(255,255,255,.25);
+      }
+      .btn-gold {
+        background: linear-gradient(145deg, #ffd97a, var(--gold) 62%, #c47f06); color: #231a02;
+        box-shadow: 0 8px 18px rgba(217,147,13,.35), inset 0 1px 0 rgba(255,255,255,.55);
+      }
+      .btn-ghost { box-shadow: 0 2px 8px rgba(16,42,28,.05); }
+      .btn-ghost:hover { border-color: var(--green); color: var(--green-deep); }
+      @media (prefers-color-scheme: dark) { .btn-ghost:hover { color: var(--green); } }
+
+      /* Download card */
+      .dl-card {
+        border-radius: 20px; padding: 18px;
+        box-shadow: 0 8px 22px rgba(16,42,28,.07);
+        transition: transform .15s ease, box-shadow .15s ease;
+      }
+      .dl-card:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(16,42,28,.12); }
+      .dl-card .ic {
+        background: linear-gradient(145deg, var(--green-soft), #cdeeda);
+        box-shadow: inset 0 0 0 1.5px rgba(21,146,74,.25);
+      }
+      @media (prefers-color-scheme: dark) { .dl-card .ic { background: var(--green-soft); } }
+
+      /* Bottom nav */
+      .bottomnav {
+        padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+        box-shadow: 0 -8px 26px rgba(16,42,28,.10);
+      }
+      .bottomnav button { border-radius: 14px; position: relative; transition: color .2s, background .2s; }
+      .bottomnav button.on { background: var(--green-soft); }
+      .bottomnav button.on::after {
+        content: ""; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+        width: 5px; height: 5px; border-radius: 50%; background: var(--green);
+      }
+
+      /* Rows */
+      .row-item { border-radius: 17px; padding: 14px 16px; box-shadow: 0 3px 10px rgba(16,42,28,.04); transition: transform .13s ease, border-color .13s ease; }
+      .row-item:hover { transform: translateX(3px); border-color: var(--green); }
+      .row-item .ric { box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.05); }
+      .sec-label { color: var(--green-deep); }
+      @media (prefers-color-scheme: dark) { .sec-label { color: var(--green); } }
+
+      /* Profile */
+      .profile-card { border-radius: 24px; padding: 0 18px 20px; overflow: hidden; }
+      .profile-cover {
+        margin: 0 -18px 0; height: 86px;
+        background:
+          radial-gradient(220px 90px at 18% 0%, rgba(255,255,255,.25), transparent 60%),
+          linear-gradient(120deg, #0a5c2e, var(--emerald-2) 70%, var(--gold));
+      }
+      .profile-card .avatar { margin: -46px auto 14px; }
+      .profile-card .avatar .avatar { box-shadow: 0 8px 22px rgba(16,42,28,.3), 0 0 0 5px var(--surface); }
+      .profile-card h3 { font-size: 1.42rem; }
+      .xp-track { height: 12px; box-shadow: inset 0 1px 3px rgba(0,0,0,.12); }
+      .xp-fill { background: linear-gradient(90deg, var(--emerald-2), var(--gold-2)); }
+
+      /* History */
+      .hist-item { border-radius: 17px; box-shadow: 0 3px 10px rgba(16,42,28,.04); }
+      .hist-item .delta { font-size: 1.05rem; }
+      .empty-box { border-radius: 20px; padding: 38px 18px; background: var(--surface-2); }
+      .empty-box .big { font-size: 2.6rem; }
+
+      /* Headings */
+      .view h2 { font-size: 1.5rem; letter-spacing: .01em; }
+      .view h2::after {
+        content: ""; display: block; width: 42px; height: 4px; border-radius: 4px;
+        background: linear-gradient(90deg, var(--green), var(--gold)); margin-top: 6px;
+      }
+      .view.game h2::after, #view-profile h2::after { display: none; }
+      #view-profile .profile-card h3::after { content: none; }
+
+      /* Scoreboard */
+      .scoreboard { gap: 10px; }
+      .sb-player { border-radius: 20px; padding: 12px 8px 14px; box-shadow: 0 6px 16px rgba(16,42,28,.07); }
+      .sb-player .sc { font-size: 1.45rem; }
+      .sb-player.active {
+        border-color: var(--green);
+        box-shadow: 0 0 0 3px var(--ring), 0 0 26px rgba(47,191,113,.45);
+        animation: sbpulse 1.6s ease-in-out infinite;
+      }
+      @keyframes sbpulse {
+        0%, 100% { box-shadow: 0 0 0 3px var(--ring), 0 0 18px rgba(47,191,113,.35); }
+        50% { box-shadow: 0 0 0 4px var(--ring), 0 0 32px rgba(47,191,113,.55); }
+      }
+      .sb-player .turn-tag {
+        background: var(--green-soft); border-radius: 999px; padding: 3px 10px;
+      }
+      .sb-vs {
+        background: linear-gradient(145deg, #ffd97a, var(--gold)); color: #231a02;
+        width: 42px; height: 42px; border-radius: 50%; flex: none;
+        display: grid; place-items: center; font-size: .92rem;
+        box-shadow: 0 6px 16px rgba(217,147,13,.45); border: 2.5px solid var(--surface);
+      }
+
+      /* Boards & game chrome */
+      canvas.board { border-radius: 18px; }
+      #ludoCanvas, #carromCanvas { box-shadow: 0 18px 38px rgba(16,42,28,.30); outline: 1.5px solid rgba(0,0,0,.08); }
+      .turn-banner {
+        display: inline-block; width: 100%;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px;
+        padding: 8px 14px; box-shadow: 0 4px 12px rgba(16,42,28,.06);
+      }
+      .dice {
+        border-radius: 18px; border-width: 2.5px;
+        background: linear-gradient(150deg, var(--surface), var(--surface-2));
+        box-shadow: 0 12px 24px rgba(16,42,28,.18);
+      }
+      .dice .pip { background: var(--green-deep); }
+      @media (prefers-color-scheme: dark) { .dice .pip { background: var(--ink); } }
+      .power-track { height: 14px; }
+      .hint { background: var(--surface-2); border-radius: 12px; padding: 9px 12px; }
+
+      /* Overlays & sheets */
+      .overlay { background: rgba(4, 12, 7, .78); backdrop-filter: blur(6px); }
+      .overlay.show .sheet { animation: sheetup .32s cubic-bezier(.2,.9,.3,1.2); }
+      @keyframes sheetup { from { opacity: 0; transform: translateY(26px) scale(.96); } to { opacity: 1; transform: none; } }
+      .sheet { border-radius: 26px; padding: 28px 22px; border: 1.5px solid var(--line); }
+      .sheet h3 { font-size: 1.42rem; }
+      .radar { box-shadow: 0 0 0 6px rgba(47,191,113,.12), 0 10px 24px rgba(13,110,56,.25); }
+      .vs-mid {
+        background: linear-gradient(145deg, #ffd97a, var(--gold)); color: #231a02;
+        width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+        font-size: 1rem; box-shadow: 0 6px 16px rgba(217,147,13,.45); flex: none;
+      }
+      .result-amt { font-size: 2.3rem; }
+      .toast { box-shadow: 0 12px 28px rgba(0,0,0,.3); border: 1.5px solid rgba(255,255,255,.15); }
+
+      /* Rewards / info / help */
+      .reward-card {
+        border-radius: 22px; padding: 22px 18px;
+        box-shadow: 0 8px 22px rgba(16,42,28,.07);
+        background: linear-gradient(170deg, var(--surface), var(--surface-2));
+      }
+      .reward-card .amt {
+        font-size: 1.9rem;
+        background: linear-gradient(120deg, var(--gold), #c47f06);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      }
+      .info-box { border-radius: 18px; }
+      .help-sec { border-radius: 18px; box-shadow: 0 3px 10px rgba(16,42,28,.04); }
+      .help-sec h3 { color: var(--green-deep); }
+      @media (prefers-color-scheme: dark) { .help-sec h3 { color: var(--green); } }
+
+      /* Fields */
+      .field input[type="text"], .field select { border-radius: 14px; transition: border-color .15s, box-shadow .15s; }
+      .field input[type="text"]:focus, .field select:focus {
+        outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--ring);
+      }
+      .avatar-choices button { transition: transform .13s ease; box-shadow: 0 4px 10px rgba(16,42,28,.18); }
+      .avatar-choices button:hover { transform: scale(1.08); }
+
+      /* Keep end-of-page controls clear of the fixed bottom nav */
+      #app { padding-bottom: 128px; }
+      .view .btn, .view .row-item, .dl-card { scroll-margin-bottom: 128px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .game-card .shine, .sb-player.active, .overlay.show .sheet { animation: none; }
+        .dl-card:hover, .row-item:hover, .avatar-choices button:hover { transform: none; }
+      }
+    </style>
+    <style id="addcoins-redesign">
+      /* ============ ADD COINS — TOPUP CARD ONLY ============ */
+      .topup-card {
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 22px;
+        padding: 20px 18px 18px; box-shadow: 0 12px 28px rgba(16,42,28,.09);
+      }
+      .topup-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+      .topup-head h3 { margin: 0; font-size: 1.28rem; line-height: 1.2; }
+      .topup-head p { margin: 4px 0 0; color: var(--ink-soft); font-size: .9rem; line-height: 1.5; }
+      .topup-badge { flex: none; font-family: "Archivo", sans-serif; font-size: .64rem; font-weight: 800; letter-spacing: .12em; background: var(--gold-soft); color: var(--gold); border: 1.5px solid var(--gold); border-radius: 999px; padding: 6px 10px; margin-top: 2px; }
+      .topup-balance {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 18px;
+      }
+      .topup-balance span { font-size: .86rem; font-weight: 600; color: var(--ink-soft); }
+      .topup-balance b { display: inline-flex; align-items: center; gap: 7px; font-size: 1.12rem; }
+      .topup-label { display: block; font-weight: 700; font-size: .96rem; margin-bottom: 8px; }
+      .topup-label small { font-weight: 600; color: var(--ink-faint); }
+      .topup-input-wrap {
+        display: flex; align-items: center; gap: 10px;
+        border: 2px solid var(--line); border-radius: 14px; background: var(--surface);
+        padding: 6px 8px 6px 14px; transition: border-color .15s, box-shadow .15s;
+      }
+      .topup-input-wrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--ring, rgba(21,146,74,.25)); }
+      .topup-input-wrap.is-error { border-color: var(--red); box-shadow: 0 0 0 3px rgba(217,58,43,.16); }
+      .topup-input-wrap input {
+        flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--ink);
+        font-family: "Archivo", sans-serif; font-size: 1.45rem; font-weight: 800; padding: 8px 0; min-height: 48px;
+      }
+      .topup-input-wrap input::placeholder { color: var(--ink-faint); font-weight: 600; }
+      .topup-unit { flex: none; font-weight: 700; font-size: .9rem; color: var(--ink-soft); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; }
+      .topup-hint { margin: 8px 2px 0; font-size: .86rem; line-height: 1.5; color: var(--ink-soft); min-height: 22px; }
+      .topup-hint.error { color: var(--red); font-weight: 600; }
+      .topup-hint.ok { color: var(--green-deep); font-weight: 600; }
+      @media (prefers-color-scheme: dark) { .topup-hint.ok { color: var(--green); } }
+      .topup-summary {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        background: var(--gold-soft); border: 1.5px dashed var(--gold); border-radius: 14px; padding: 12px 14px; margin: 14px 0 16px;
+        font-size: .92rem;
+      }
+      .topup-summary span { color: var(--ink-soft); font-weight: 600; }
+      .topup-summary b { font-family: "Archivo", sans-serif; font-size: 1.05rem; text-align: right; }
+      .topup-note { margin: 12px 2px 0; font-size: .84rem; line-height: 1.55; color: var(--ink-faint); text-align: center; }
+
+      /* Top-up confirm popup — payment method picker (bKash / Nagad) */
+      .topup-pop-amt { font-family: "Archivo", sans-serif; font-size: 2.1rem; font-weight: 800; color: var(--gold); margin: 2px 0 4px; }
+      .topup-pop-amt small { font-size: 1rem; font-weight: 700; color: var(--ink-soft); }
+      .pay-opts { display: flex; gap: 10px; margin: 4px 0 16px; }
+      .pay-opt {
+        flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+        background: var(--surface-2); border: 2px solid var(--line); border-radius: 16px;
+        padding: 14px 10px 12px; cursor: pointer; font-family: inherit; color: var(--ink);
+        min-height: 84px; transition: border-color .15s, background .15s, box-shadow .15s;
+      }
+      .pay-opt .pay-av {
+        width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+        color: #fff; font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.05rem;
+        box-shadow: 0 4px 10px rgba(16,42,28,.25);
+      }
+      .pay-opt b { font-size: 1.02rem; line-height: 1.2; }
+      .pay-opt span { font-size: .76rem; font-weight: 600; color: var(--ink-faint); }
+      .pay-opt.sel { border-color: var(--green); background: var(--green-soft); box-shadow: 0 0 0 3px var(--ring, rgba(21,146,74,.25)); }
+      .pay-opt.sel span { color: var(--green-deep); }
+      @media (prefers-color-scheme: dark) { .pay-opt.sel span { color: var(--green); } }
+
+      /* Nagad send-money popup (opens after Nagad is chosen) */
+      .nagad-num-box {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        background: #fff4ef; border: 2px dashed #ee4023; border-radius: 16px;
+        padding: 13px 15px; margin: 4px 0 16px; text-align: left;
+      }
+      @media (prefers-color-scheme: dark) { .nagad-num-box { background: #2c1710; } }
+      .nagad-num-box span { font-size: .82rem; font-weight: 600; color: var(--ink-soft); display: block; }
+      .nagad-num-box b { font-family: "Archivo", sans-serif; font-size: 1.3rem; letter-spacing: .04em; color: #ee4023; }
+      .sheet .field input[type="tel"], .sheet .field input[type="text"] {
+        width: 100%; padding: 11px 13px; border-radius: 12px; font-family: inherit; font-size: 1rem;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); min-height: 48px;
+      }
+      .sheet .field input:focus { outline: none; border-color: #ee4023; box-shadow: 0 0 0 3px rgba(238,64,35,.18); }
+      .sheet .field input.is-error { border-color: var(--red); box-shadow: 0 0 0 3px rgba(217,58,43,.16); }
+      .nagad-err { display: none; margin: -6px 2px 12px; font-size: .86rem; font-weight: 600; color: var(--red); text-align: left; }
+      .nagad-err.show { display: block; }
+      .nagad-steps { text-align: left; margin: 0 0 16px; padding: 12px 14px 12px 32px; background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 14px; color: var(--ink-soft); font-size: .9rem; line-height: 1.65; }
+    </style>
+    <style id="auth">
+      /* ============ AUTH — LOGIN / CREATE ACCOUNT GATE ============ */
+      .auth-gate {
+        position: fixed; inset: 0; z-index: 100; display: none;
+        overflow-y: auto; background: var(--bg-deep);
+      }
+      .auth-gate.show { display: block; }
+      .auth-wrap {
+        max-width: 520px; margin: 0 auto; min-height: 100%;
+        background:
+          radial-gradient(520px 300px at 100% 0%, rgba(217,147,13,.07), transparent 55%),
+          var(--bg);
+        padding: 30px 16px 44px; box-shadow: var(--shadow);
+      }
+      .auth-brand { text-align: center; margin: 6px 0 20px; }
+      .auth-mark {
+        width: 76px; height: 76px; margin: 0 auto 12px; border-radius: 24px;
+        background: linear-gradient(145deg, var(--emerald-2, #17a35a), var(--green-deep));
+        display: grid; place-items: center; font-size: 2.3rem;
+        box-shadow: 0 14px 28px rgba(13,110,56,.35), inset 0 1px 0 rgba(255,255,255,.35);
+      }
+      .auth-brand h1 { margin: 0 0 4px; font-size: 1.75rem; font-weight: 700; letter-spacing: .01em; }
+      .auth-brand p { margin: 0; color: var(--ink-soft); font-size: .95rem; line-height: 1.5; }
+      .auth-card {
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 22px;
+        padding: 20px 18px; box-shadow: 0 12px 28px rgba(16,42,28,.09);
+      }
+      .auth-tabs {
+        display: flex; gap: 4px; background: var(--surface-2);
+        border: 1.5px solid var(--line); border-radius: 999px; padding: 4px; margin-bottom: 18px;
+      }
+      .auth-tabs button {
+        flex: 1; border: none; background: transparent; cursor: pointer;
+        font-family: inherit; font-weight: 700; font-size: .98rem; color: var(--ink-soft);
+        padding: 9px 6px; border-radius: 999px; min-height: 42px; transition: background .15s, color .15s;
+      }
+      .auth-tabs button.on { background: var(--green); color: #fff; box-shadow: 0 4px 12px rgba(21,146,74,.35); }
+      .auth-panel { display: none; }
+      .auth-panel.on { display: block; animation: fadein .25s ease; }
+      .auth-panel h3 { margin: 0 0 6px; font-size: 1.22rem; }
+      .auth-desc { color: var(--ink-soft); margin: 0 0 16px; line-height: 1.55; font-size: .94rem; }
+      .auth-card .field input {
+        width: 100%; padding: 11px 13px; border-radius: 12px; font-family: inherit; font-size: 1rem;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); min-height: 48px;
+      }
+      .auth-card .field input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(21,146,74,.25); }
+      .auth-card .field input.is-error { border-color: var(--red); box-shadow: 0 0 0 3px rgba(217,58,43,.16); }
+      .pass-wrap { position: relative; }
+      .pass-wrap input { padding-right: 54px !important; }
+      .pass-eye {
+        position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+        width: 42px; height: 36px; min-height: 36px; border: none; border-radius: 10px;
+        background: var(--surface-2); cursor: pointer; font-size: 1.02rem; line-height: 1;
+        display: grid; place-items: center;
+      }
+      .auth-err {
+        display: none; margin: 0 0 12px; padding: 10px 13px; border-radius: 12px;
+        background: var(--red-soft); color: var(--red); font-size: .9rem; font-weight: 600; line-height: 1.5;
+      }
+      .auth-err.show { display: block; }
+      .auth-link {
+        background: none; border: none; cursor: pointer; font-family: inherit;
+        color: var(--green-deep); font-weight: 700; font-size: .93rem; padding: 6px 2px; min-height: 36px;
+      }
+      @media (prefers-color-scheme: dark) { .auth-link { color: var(--green); } }
+      .auth-forgot-row { display: flex; justify-content: flex-end; margin-top: 2px; }
+      .auth-switch { text-align: center; margin: 14px 0 0; color: var(--ink-soft); font-size: .93rem; }
+      .auth-note { text-align: center; color: var(--ink-faint); font-size: .84rem; margin: 14px 2px 0; line-height: 1.55; }
+    </style>
+    <style id="referral">
+      /* ============ REFER & EARN ============ */
+      .ref-code-box {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        background: var(--gold-soft); border: 2px dashed var(--gold); border-radius: 16px;
+        padding: 14px 16px; margin: 4px 0 14px;
+      }
+      .ref-code-box span { font-size: .82rem; font-weight: 600; color: var(--ink-soft); display: block; }
+      .ref-code-box b { font-family: "Archivo", sans-serif; font-size: 1.5rem; letter-spacing: .12em; color: var(--gold); }
+      .ref-copy { flex: none; }
+      .ref-stats { display: flex; gap: 10px; margin-bottom: 14px; }
+      .ref-stat {
+        flex: 1; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+        padding: 12px 6px; text-align: center;
+      }
+      .ref-stat b { display: block; font-family: "Archivo", sans-serif; font-size: 1.3rem; }
+      .ref-stat span { font-size: .76rem; color: var(--ink-soft); font-weight: 600; line-height: 1.35; display: block; margin-top: 2px; }
+      .ref-steps {
+        text-align: left; margin: 0 0 6px; padding: 12px 14px 12px 32px;
+        background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 14px;
+        color: var(--ink-soft); font-size: .9rem; line-height: 1.65;
+      }
+      .ref-friend {
+        display: flex; align-items: center; gap: 12px;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 15px;
+        padding: 11px 14px; margin-bottom: 10px;
+      }
+      .ref-friend .rf-t { flex: 1; min-width: 0; }
+      .ref-friend .rf-t b { display: block; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ref-friend .rf-t span { font-size: .82rem; color: var(--ink-faint); }
+      .ref-badge { flex: none; font-size: .74rem; font-weight: 800; border-radius: 999px; padding: 4px 10px; font-family: "Archivo", sans-serif; }
+      .ref-badge.done { background: var(--green-soft); color: var(--green-deep); }
+      .ref-badge.wait { background: var(--gold-soft); color: var(--gold); }
+      @media (prefers-color-scheme: dark) { .ref-badge.done { color: var(--green); } }
+      .profile-ref { margin: 2px 0 12px; font-size: .9rem; color: var(--ink-soft); }
+      .profile-ref b { font-family: "Archivo", sans-serif; letter-spacing: .1em; color: var(--gold); }
+    </style>
+    <style id="withdraw">
+      /* ============ WITHDRAW — BANK CARD → SAVE NUMBER → WITHDRAW ============ */
+      .bank-card {
+        display: block; width: 100%; text-align: left; cursor: pointer; font-family: inherit;
+        border: none; border-radius: 22px; padding: 20px 20px 16px; color: #fff; position: relative; overflow: hidden;
+        background: linear-gradient(130deg, #0b2417 0%, #0d6e38 52%, #15924a 78%, #d9930d 135%);
+        box-shadow: 0 16px 32px rgba(13,110,56,.32), inset 0 1px 0 rgba(255,255,255,.25);
+        min-height: 178px;
+      }
+      .bank-card::after {
+        content: ""; position: absolute; width: 190px; height: 190px; border-radius: 50%;
+        border: 26px solid rgba(255,255,255,.07); right: -58px; top: -88px; pointer-events: none;
+      }
+      .bank-card:active { transform: scale(.985); }
+      .bc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; position: relative; z-index: 1; }
+      .bc-brand { font-family: "Archivo", sans-serif; font-size: .68rem; font-weight: 800; letter-spacing: .22em; color: rgba(255,255,255,.85); margin-top: 4px; }
+      .bc-chip {
+        width: 44px; height: 32px; border-radius: 7px; flex: none;
+        background: linear-gradient(145deg, #ffe9a8, #f2b33d 55%, #c47f06);
+        box-shadow: inset 0 0 0 1.5px rgba(120,72,0,.45), inset 0 -9px 0 rgba(120,72,0,.18), 0 2px 6px rgba(0,0,0,.25);
+      }
+      .bc-num { display: block; font-size: 1.42rem; font-weight: 800; letter-spacing: .14em; margin: 20px 0 16px; text-shadow: 0 2px 8px rgba(0,0,0,.3); position: relative; z-index: 1; }
+      .bc-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; position: relative; z-index: 1; }
+      .bc-holder small { display: block; font-size: .6rem; font-weight: 700; letter-spacing: .18em; color: rgba(255,255,255,.65); font-family: "Archivo", sans-serif; }
+      .bc-holder b { font-size: 1.02rem; letter-spacing: .04em; }
+      .bc-method {
+        flex: none; font-weight: 800; font-size: .85rem; border-radius: 999px; padding: 5px 12px;
+        background: rgba(255,255,255,.16); border: 1.5px solid rgba(255,255,255,.35); color: #fff;
+      }
+      .bc-method.bkash { background: #e2136e; border-color: #e2136e; }
+      .bc-method.nagad { background: #ee4023; border-color: #ee4023; }
+      .bc-tap { display: block; margin-top: 12px; font-size: .84rem; font-weight: 600; color: rgba(255,255,255,.85); position: relative; z-index: 1; }
+      .wd-panel {
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 20px;
+        padding: 18px; margin-top: 14px; box-shadow: 0 10px 24px rgba(16,42,28,.08);
+        animation: fadein .25s ease;
+      }
+      .wd-panel-head b { display: block; font-size: 1.08rem; margin-bottom: 2px; }
+      .wd-panel-head span { font-size: .88rem; color: var(--ink-soft); line-height: 1.5; display: block; margin-bottom: 14px; }
+      .wd-opts { display: flex; gap: 10px; margin: 0 0 16px; }
+      .wd-opt {
+        flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+        background: var(--surface-2); border: 2px solid var(--line); border-radius: 16px;
+        padding: 14px 10px 12px; cursor: pointer; font-family: inherit; color: var(--ink);
+        min-height: 84px; transition: border-color .15s, background .15s, box-shadow .15s;
+      }
+      .wd-opt .pay-av {
+        width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+        color: #fff; font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.05rem;
+        box-shadow: 0 4px 10px rgba(16,42,28,.25);
+      }
+      .wd-opt b { font-size: 1.02rem; line-height: 1.2; }
+      .wd-opt span { font-size: .76rem; font-weight: 600; color: var(--ink-faint); }
+      .wd-opt.sel { border-color: var(--green); background: var(--green-soft); box-shadow: 0 0 0 3px rgba(21,146,74,.25); }
+      .wd-opt.sel span { color: var(--green-deep); }
+      @media (prefers-color-scheme: dark) { .wd-opt.sel span { color: var(--green); } }
+      .wd-panel .field input[type="tel"] {
+        width: 100%; padding: 11px 13px; border-radius: 12px; font-family: inherit; font-size: 1rem;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); min-height: 48px;
+      }
+      .wd-panel .field input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(21,146,74,.25); }
+      .wd-panel .field input.is-error { border-color: var(--red); box-shadow: 0 0 0 3px rgba(217,58,43,.16); }
+      .wd-err { display: none; margin: 0 2px 12px; font-size: .88rem; font-weight: 600; color: var(--red); }
+      .wd-err.show { display: block; }
+      .wd-saved-note {
+        display: none; align-items: center; gap: 8px; margin-top: 12px;
+        background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px;
+        padding: 11px 14px; font-size: .92rem; font-weight: 600; color: var(--green-deep); line-height: 1.5;
+      }
+      .wd-saved-note.show { display: flex; }
+      @media (prefers-color-scheme: dark) { .wd-saved-note { color: var(--green); } }
+    </style>
+  </head>
   <body>
-    <div
-      data-generated-space-root=""
-      data-generated-space-slug="ludo-carrom-real-platform"
-    ></div>
+    <div id="app">
+      <!-- Top bar -->
+      <header class="topbar">
+        <div class="me">
+          <span id="topAvatar"></span>
+          <div>
+            <div class="nm" id="topName">Tawhid</div>
+            <div class="lv">Level <span class="num" id="topLevel">1</span> · <span id="topFlag">🇧🇩</span></div>
+          </div>
+        </div>
+        <div class="coin-pill" aria-label="Coin balance">
+          <span class="coin-ic">C</span>
+          <span class="num" id="coinCount">500</span>
+          <button class="plus" id="coinPlus" aria-label="Add coins">+</button>
+        </div>
+      </header>
+
+      <!-- HOME -->
+      <section class="view active" id="view-home">
+        <div class="welcome">
+          <div class="w-txt">
+            <div class="w-hi">আসসালামু আলাইকুম,</div>
+            <div class="w-name" id="welcomeName">Tawhid</div>
+            <div class="w-sub">আজ কোনটা খেলবে — Ludo নাকি Carrom?</div>
+          </div>
+          <div class="w-level">
+            <div class="w-lv-num num" id="welcomeLevel">1</div>
+            <div class="w-lv-label">LEVEL</div>
+            <div class="w-xp"><div class="w-xp-fill" id="welcomeXpFill"></div></div>
+          </div>
+        </div>
+
+        <div class="games-label">🎮 Games</div>
+
+        <div class="game-card ludo">
+          <span class="shine" aria-hidden="true"></span>
+          <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g opacity="0.28" fill="#ffffff">
+              <rect x="286" y="18" width="86" height="86" rx="14" transform="rotate(14 329 61)"/>
+            </g>
+            <g opacity="0.9">
+              <rect x="300" y="30" width="72" height="72" rx="13" fill="#fdfdf8" transform="rotate(14 336 66)"/>
+              <circle cx="318" cy="52" r="8" fill="#d93a2b" transform="rotate(14 336 66)"/>
+              <circle cx="336" cy="66" r="8" fill="#14201a" transform="rotate(14 336 66)"/>
+              <circle cx="318" cy="84" r="8" fill="#14201a" transform="rotate(14 336 66)" opacity="0"/>
+              <circle cx="354" cy="52" r="8" fill="#14201a" opacity="0"/>
+              <circle cx="354" cy="84" r="8" fill="#d93a2b" transform="rotate(14 336 66)"/>
+              <circle cx="322" cy="48" r="7" fill="#d93a2b"/>
+              <circle cx="350" cy="62" r="7" fill="#14201a"/>
+              <circle cx="336" cy="80" r="7" fill="#d93a2b"/>
+            </g>
+            <g opacity="0.85">
+              <circle cx="262" cy="118" r="17" fill="#f4b400" stroke="#fff" stroke-width="4"/>
+              <circle cx="306" cy="140" r="17" fill="#2563eb" stroke="#fff" stroke-width="4"/>
+              <circle cx="238" cy="152" r="17" fill="#2fbf71" stroke="#fff" stroke-width="4"/>
+            </g>
+          </svg>
+          <h3 class="g-title">Ludo</h3>
+          <div class="fee"><span class="coin-ic">C</span> Entry ফ্রি · Winner gets +30 XP</div>
+          <button class="btn btn-gold" data-find="ludo">Find a match</button>
+        </div>
+
+        <div class="game-card carrom">
+          <span class="shine" aria-hidden="true"></span>
+          <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g opacity="0.9">
+              <circle cx="330" cy="42" r="21" fill="#191410"/>
+              <circle cx="52" cy="168" r="21" fill="#191410" opacity="0.55"/>
+              <circle cx="300" cy="86" r="15" fill="#f7ead2" stroke="#b98a44" stroke-width="2.5"/>
+              <circle cx="334" cy="104" r="15" fill="#2b2b2b" stroke="#000" stroke-width="2.5"/>
+              <circle cx="316" cy="118" r="15" fill="#d93a2b" stroke="#8f1d12" stroke-width="2.5"/>
+              <circle cx="282" cy="112" r="15" fill="#f7ead2" stroke="#b98a44" stroke-width="2.5"/>
+              <circle cx="330" cy="140" r="16" fill="#fdf6e3" stroke="#c0392b" stroke-width="3"/>
+            </g>
+          </svg>
+          <h3 class="g-title">Carrom</h3>
+          <div class="fee"><span class="coin-ic">C</span> Entry ফ্রি · Winner gets +30 XP</div>
+          <button class="btn btn-gold" data-find="carrom">Find a match</button>
+        </div>
+
+      </section>
+
+      <!-- HISTORY -->
+      <section class="view" id="view-history">
+        <h2>History</h2>
+        <p class="sub">তোমার খেলা ম্যাচগুলোর ফলাফল এখানে থাকবে।</p>
+        <div id="historyList"></div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="view" id="view-profile">
+        <div id="profileMain">
+          <div class="profile-card">
+            <div class="profile-cover" aria-hidden="true"></div>
+            <span id="profileAvatar"></span>
+            <h3 id="profileName">Tawhid</h3>
+            <div class="meta">
+              <span id="profileFlag">🇧🇩 Bangladesh</span>
+              <span>Level <b class="num" id="profileLevel">1</b></span>
+              <span><span class="coin-ic">C</span> <b class="num" id="profileCoins">500</b></span>
+            </div>
+            <div class="profile-ref">তোমার রেফার কোড: <b id="profileRefCode">—</b></div>
+            <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+            <div class="xp-row"><span>XP <span class="num" id="xpNow">0</span></span><span>Next level <span class="num" id="xpNext">100</span></span></div>
+            <button class="btn btn-green btn-block" id="editProfileBtn" style="margin-top:16px;">Edit profile</button>
+          </div>
+
+          <div class="sec-label">More</div>
+          <button class="row-item" data-goto="rewards">
+            <span class="ric" style="background:var(--gold-soft); color:var(--gold);">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span class="rt"><b>Add coins</b><span>কয়েন টপআপ করো — সর্বনিম্ন 300</span></span>
+            <span class="chev">›</span>
+          </button>
+          <button class="row-item" data-goto="refer">
+            <span class="ric" style="background:var(--green-soft); color:var(--green);">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+            </span>
+            <span class="rt"><b>Refer &amp; Earn</b><span id="refRowSub">বন্ধুকে রেফার করে 150 কয়েন বোনাস পাও</span></span>
+            <span class="chev">›</span>
+          </button>
+          <button class="row-item" data-goto="withdraw">
+            <span class="ric" style="background:var(--green-soft); color:var(--green);">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+            </span>
+            <span class="rt"><b>Withdraw</b><span id="wdRowSub">Payout নম্বর সেভ করে withdraw — সর্বনিম্ন 500</span></span>
+            <span class="chev">›</span>
+          </button>
+          <button class="row-item" data-goto="settings">
+            <span class="ric" style="background:var(--surface-2); color:var(--ink-soft);">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span class="rt"><b>Settings</b><span>গেমের সাউন্ড</span></span>
+            <span class="chev">›</span>
+          </button>
+          <button class="row-item" data-goto="help">
+            <span class="ric" style="background:var(--surface-2); color:var(--ink-soft);">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.4 9a2.7 2.7 0 0 1 5.3.8c0 1.8-2.7 2.1-2.7 3.7"/><circle cx="12" cy="17.4" r="0.6" fill="currentColor"/></svg>
+            </span>
+            <span class="rt"><b>Help &amp; Support</b><span>কীভাবে খেলতে হয়</span></span>
+            <span class="chev">›</span>
+          </button>
+          <button class="row-item" id="logoutBtn">
+            <span class="ric" style="background:var(--red-soft); color:var(--red);">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            </span>
+            <span class="rt"><b>Log out</b><span id="logoutSub">লগইন করা আছে</span></span>
+            <span class="chev">›</span>
+          </button>
+        </div>
+
+        <!-- EDIT PROFILE (gated) -->
+        <div id="profileEdit" style="display:none;">
+          <h2>Edit profile</h2>
+          <p class="sub">নাম, অ্যাভাটার, ছবি আর পতাকা বদলাও।</p>
+          <div class="field">
+            <label for="editName">Username</label>
+            <input type="text" id="editName" maxlength="18" />
+          </div>
+          <div class="field">
+            <label>Avatar</label>
+            <div class="avatar-choices" id="avatarChoices"></div>
+          </div>
+          <div class="field">
+            <label>Photo</label>
+            <div class="photo-row">
+              <span id="editPhotoPreview"></span>
+              <input type="file" id="editPhoto" accept="image/*" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="editFlag">Country flag</label>
+            <select id="editFlag"></select>
+          </div>
+          <div style="display:flex; gap:10px; margin-top:18px;">
+            <button class="btn btn-ghost" id="editCancel" style="flex:1;">Cancel</button>
+            <button class="btn btn-green" id="editSave" style="flex:1;">Save</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- REWARDS / ADD COINS — TOPUP ONLY -->
+      <section class="view" id="view-rewards">
+        <button class="btn btn-ghost" data-back style="margin-bottom:14px;">‹ Back</button>
+        <h2>Add Coins</h2>
+        <p class="sub">কত কয়েন টপআপ করতে চাও, নিজে টাইপ করে লিখো।</p>
+
+        <div class="topup-card">
+          <div class="topup-head">
+            <div>
+              <h3>Coin Top Up</h3>
+              <p>পরিমাণ লিখে Add Coins চাপলে একটা পপআপ খুলবে — সেখানে bKash বা Nagad দিয়ে টপআপের অপশন দেখাবে।</p>
+            </div>
+            <span class="topup-badge">TOP UP</span>
+          </div>
+
+          <div class="topup-balance">
+            <span>তোমার বর্তমান ব্যালেন্স</span>
+            <b><span class="coin-ic">C</span> <span class="num" id="addCoinBalance">500</span></b>
+          </div>
+
+          <label class="topup-label" for="topupInput">কত কয়েন টপআপ করবে? <small>(সর্বনিম্ন 300)</small></label>
+          <div class="topup-input-wrap" id="topupWrap">
+            <span class="coin-ic" aria-hidden="true">C</span>
+            <input type="number" id="topupInput" class="num" inputmode="numeric" min="300" step="1" placeholder="300" aria-describedby="topupHint" autocomplete="off" />
+            <span class="topup-unit">coins</span>
+          </div>
+          <p class="topup-hint" id="topupHint">সর্বনিম্ন 300 কয়েন টপআপ করতে হবে।</p>
+
+          <div class="topup-summary" aria-live="polite">
+            <span>টপআপের পরিমাণ</span>
+            <b class="num" id="topupNewBalance">—</b>
+          </div>
+
+          <button class="btn btn-gold btn-block" id="topupBtn" style="min-height:50px; font-size:1.05rem;">Add Coins</button>
+          <p class="topup-note">সব কয়েন সম্পূর্ণ ভার্চুয়াল — শুধু এই গেমের ভেতরে খেলার জন্য।</p>
+        </div>
+
+        <div class="sec-label">তোমার Topup Request</div>
+        <div id="myTopupList"></div>
+      </section>
+
+      <!-- REFER & EARN -->
+      <section class="view" id="view-refer">
+        <button class="btn btn-ghost" data-back style="margin-bottom:14px;">‹ Back</button>
+        <h2>Refer &amp; Earn</h2>
+        <p class="sub">প্রতিটা প্রোফাইলের নিজের আলাদা রেফার কোড থাকে। তোমার কোড দিয়ে বন্ধু অ্যাকাউন্ট খুলে টপআপ করলেই তুমি বোনাস পাবে।</p>
+
+        <div class="ref-code-box">
+          <div>
+            <span>তোমার রেফার কোড</span>
+            <b id="refMyCode">—</b>
+          </div>
+          <button class="btn btn-gold ref-copy" id="refCopyBtn" type="button">Copy</button>
+        </div>
+
+        <div class="ref-stats">
+          <div class="ref-stat"><b class="num" id="refStatJoined">0</b><span>বন্ধু জয়েন করেছে</span></div>
+          <div class="ref-stat"><b class="num" id="refStatEarned">0</b><span>বোনাস পেয়েছো (কয়েন)</span></div>
+          <div class="ref-stat"><b class="num" id="refStatPending">0</b><span>অপেক্ষমাণ বন্ধু</span></div>
+        </div>
+
+        <div class="sec-label" style="margin-top:6px;">কীভাবে কাজ করে</div>
+        <ol class="ref-steps">
+          <li>বন্ধুকে তোমার রেফার কোডটা পাঠিয়ে দাও।</li>
+          <li>বন্ধু Create account করার সময় "রেফার কোড" ঘরে তোমার কোডটা বসিয়ে অ্যাকাউন্ট খুলবে।</li>
+          <li>বন্ধু কমপক্ষে <b>300 কয়েন</b> টপআপ (deposit) করলেই তুমি <b>150 কয়েন</b> বোনাস পাবে।</li>
+          <li>শর্ত: বোনাস পেতে তোমার অ্যাকাউন্ট <b>active</b> থাকতে হবে — মানে তুমি নিজে আগে অন্তত একবার টপআপ করে থাকতে হবে। তুমি active না থাকলে বোনাসটা অপেক্ষমাণ থাকবে, তুমি টপআপ করলেই পেয়ে যাবে।</li>
+        </ol>
+
+        <div class="sec-label">তোমার রেফার করা বন্ধুরা</div>
+        <div id="refFriendList"></div>
+      </section>
+
+      <!-- WITHDRAW — bank card → save bKash/Nagad number → withdraw (min 500) -->
+      <section class="view" id="view-withdraw">
+        <button class="btn btn-ghost" data-back style="margin-bottom:14px;">‹ Back</button>
+        <h2>Withdraw</h2>
+        <p class="sub">আগে payout নম্বর সেভ করো — নম্বর সেভ হলেই withdraw করার অপশন পাবে। সর্বনিম্ন withdraw 500 কয়েন।</p>
+
+        <div class="topup-balance">
+          <span>তোমার বর্তমান ব্যালেন্স</span>
+          <b><span class="coin-ic">C</span> <span class="num" id="wdBalance">500</span></b>
+        </div>
+
+        <!-- STEP 1 · Bank-card style payout card — tap to open bKash / Nagad -->
+        <button class="bank-card" id="wdBankCard" type="button" aria-label="Payout card — bKash বা Nagad নম্বর সেভ করো">
+          <span class="bc-top">
+            <span class="bc-brand">PAYOUT CARD</span>
+            <span class="bc-chip" aria-hidden="true"></span>
+          </span>
+          <span class="bc-num num" id="wdCardNumber">•••• •••• ••••</span>
+          <span class="bc-bottom">
+            <span class="bc-holder"><small>CARD HOLDER</small><b id="wdCardName">Tawhid</b></span>
+            <span class="bc-method" id="wdCardMethod">নম্বর যোগ করো</span>
+          </span>
+          <span class="bc-tap" id="wdCardTap">কার্ডে ট্যাপ করলে bKash / Nagad অপশন খুলবে ›</span>
+        </button>
+
+        <div class="wd-saved-note" id="wdSavedNote">✓ Payout নম্বর সেভ করা আছে — নিচে withdraw করতে পারবে। নম্বর বদলাতে কার্ডে আবার ট্যাপ করো।</div>
+
+        <!-- STEP 2 · Method + number panel (opens from the card) -->
+        <div class="wd-panel" id="wdPanel" style="display:none;">
+          <div class="wd-panel-head">
+            <b>Payout নম্বর সেভ করো</b>
+            <span>কোন মাধ্যমে টাকা নেবে বেছে নাও — bKash বা Nagad, তারপর ওই নম্বরটা লিখে সেভ করো।</span>
+          </div>
+          <div class="wd-opts" role="group" aria-label="Payout method">
+            <button type="button" class="wd-opt" id="wdOptBkash" data-method="bKash">
+              <span class="pay-av" style="background:#e2136e;">bK</span>
+              <b>bKash</b>
+              <span>bKash নম্বরে নাও</span>
+            </button>
+            <button type="button" class="wd-opt" id="wdOptNagad" data-method="Nagad">
+              <span class="pay-av" style="background:#ee4023;">N</span>
+              <b>Nagad</b>
+              <span>Nagad নম্বরে নাও</span>
+            </button>
+          </div>
+          <div class="field">
+            <label for="wdNumber" id="wdNumberLabel">তোমার নম্বর</label>
+            <input type="tel" id="wdNumber" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="tel" />
+          </div>
+          <p class="wd-err" id="wdSaveErr" role="alert"></p>
+          <button class="btn btn-green btn-block" id="wdSaveBtn" style="min-height:50px;">নম্বর সেভ করো</button>
+          <button class="btn btn-ghost btn-block" id="wdPanelCancel" style="margin-top:8px;">বন্ধ করো</button>
+        </div>
+
+        <!-- Locked until a number is saved -->
+        <div class="info-box" id="wdLocked" style="margin-top:14px;">
+          <b>Withdraw অপশন এখনো খোলেনি</b>
+          আগে উপরের কার্ডে ট্যাপ করে bKash / Nagad নম্বরটা সেভ করো — নম্বর সেভ হলেই এখানে withdraw করার অপশন আসবে।
+        </div>
+
+        <!-- STEP 3 · Withdraw form (only after the number is saved) -->
+        <div id="wdFormWrap" style="display:none; margin-top:14px;">
+          <div class="topup-card">
+            <div class="topup-head">
+              <div>
+                <h3>Withdraw করো</h3>
+                <p>সেভ করা <b id="wdDestText">নম্বরে</b> পাঠানো হবে।</p>
+              </div>
+              <span class="topup-badge">MIN 500</span>
+            </div>
+
+            <label class="topup-label" for="wdAmount">কত কয়েন withdraw করবে? <small>(সর্বনিম্ন 500)</small></label>
+            <div class="topup-input-wrap" id="wdAmtWrap">
+              <span class="coin-ic" aria-hidden="true">C</span>
+              <input type="number" id="wdAmount" class="num" inputmode="numeric" min="500" step="1" placeholder="500" aria-describedby="wdHint" autocomplete="off" />
+              <span class="topup-unit">coins</span>
+            </div>
+            <p class="topup-hint" id="wdHint">সর্বনিম্ন 500 কয়েন withdraw করতে হবে।</p>
+
+            <div class="topup-summary" aria-live="polite">
+              <span>Withdraw-এর পর ব্যালেন্স</span>
+              <b class="num" id="wdAfter">—</b>
+            </div>
+
+            <button class="btn btn-gold btn-block" id="wdSubmitBtn" style="min-height:50px; font-size:1.05rem;">Withdraw করো</button>
+            <p class="topup-note">Submit করলে কয়েনগুলো ব্যালেন্স থেকে কেটে request টা Pending থাকবে — যাচাইয়ের পর সেভ করা নম্বরে পাঠানো হবে।</p>
+          </div>
+
+          <div class="sec-label">তোমার Withdraw Request</div>
+          <div id="wdReqList"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <button class="btn btn-ghost" data-back style="margin-bottom:14px;">‹ Back</button>
+        <h2>Settings</h2>
+        <p class="sub">অ্যাপের পছন্দগুলো।</p>
+        <div class="row-item" style="cursor:default;">
+          <span class="rt"><b>Sound</b><span>গেমের সাউন্ড ইফেক্ট</span></span>
+          <label class="switch"><input type="checkbox" id="soundToggle" checked /><span class="tr"></span></label>
+        </div>
+      </section>
+
+      <!-- HELP -->
+      <section class="view" id="view-help">
+        <button class="btn btn-ghost" data-back style="margin-bottom:14px;">‹ Back</button>
+        <h2>Help &amp; Support</h2>
+        <p class="sub">খেলার নিয়ম আর কন্ট্রোল।</p>
+        <div class="help-sec">
+          <h3>🎲 Ludo — কীভাবে খেলবে</h3>
+          <ul>
+            <li>নিজের পালায় ডাইসে ট্যাপ করে রোল করো।</li>
+            <li>ঘর থেকে গুটি বের করতে ৬ লাগবে।</li>
+            <li>যে গুটি চালানো যাবে সেটা জ্বলজ্বল করবে — ট্যাপ করলেই চলবে।</li>
+            <li>প্রতিপক্ষের গুটির ওপর পড়লে সেটা ঘরে ফেরত যাবে। স্টার ঘরগুলো সেফ।</li>
+            <li>৬ পড়লে, গুটি মারলে বা গুটি ফিনিশে পৌঁছালে আবার পালা পাবে।</li>
+            <li>চারটা গুটিই ফিনিশে পৌঁছালে জিতবে।</li>
+          </ul>
+        </div>
+        <div class="help-sec">
+          <h3>🎯 Carrom — কন্ট্রোল</h3>
+          <ul>
+            <li><b>স্লাইড:</b> স্ট্রাইকারটাকে বেসলাইন ধরে বামে-ডানে টেনে জায়গা ঠিক করো।</li>
+            <li><b>লক্ষ্য (Aim):</b> স্ট্রাইকার ধরে পেছনে টানো (pull back) — গাইড লাইন আর ট্র্যাজেক্টরি প্রিভিউ দেখাবে কোন দিকে যাবে। পুরো ৩৬০° ঘুরিয়ে শট নেওয়া যায়, পেছনের দিকেও।</li>
+            <li><b>শট:</b> যত বেশি টানবে তত পাওয়ার বাড়বে। ছেড়ে দিলেই শট হবে। লক্ষ্য করার সময় স্ট্রাইকারের জায়গা লক থাকে।</li>
+            <li>নিজের রঙের কয়েন পকেটে ফেললে ১০ পয়েন্ট আর আবার শট। লাল কয়েনও সাধারণ কয়েন — ১০ পয়েন্ট আর আবার শট।</li>
+            <li>স্ট্রাইকার পকেটে পড়লে ফাউল — নিজের একটা কয়েন বোর্ডে ফিরে আসবে আর পালা চলে যাবে।</li>
+            <li>নিজের সব কয়েন আগে শেষ করলেই ম্যাচ শেষ; বেশি পয়েন্ট পেলেই জয়।</li>
+          </ul>
+        </div>
+        <div class="help-sec">
+          <h3>🪙 Coins</h3>
+          <p>সব কয়েন ভার্চুয়াল — শুধু খেলার জন্য, কোনো আসল টাকার লেনদেন নেই। ম্যাচ খেলতে কোনো এন্ট্রি লাগে না — জিতলে +30 XP, হারলে +12 XP পাবে।</p>
+        </div>
+        <div class="help-sec">
+          <h3>👥 Refer &amp; Earn</h3>
+          <ul>
+            <li>প্রতিটা প্রোফাইলের নিজের আলাদা রেফার কোড আছে — Profile-এ গেলেই কোডটা দেখতে পাবে।</li>
+            <li>বন্ধু অ্যাকাউন্ট খোলার সময় তোমার কোডটা বসালে সে তোমার রেফার করা বন্ধু হিসেবে যোগ হবে।</li>
+            <li>বন্ধু কমপক্ষে ৩০০ কয়েন টপআপ করলেই তুমি ১৫০ কয়েন বোনাস পাবে — শর্ত হলো তোমার অ্যাকাউন্ট active থাকা, মানে তুমি নিজে আগে টপআপ করে থাকতে হবে।</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- LUDO GAME -->
+      <section class="view game" id="view-ludo">
+        <div class="scoreboard" id="ludoScoreboard"></div>
+        <div class="board-wrap">
+          <canvas class="board" id="ludoCanvas" width="750" height="750"></canvas>
+        </div>
+        <div class="turn-banner" id="ludoBanner"></div>
+        <div class="dice-zone">
+          <div class="dice disabled" id="dice" role="button" aria-label="Roll dice">
+            <span class="pip" data-p="0"></span><span class="pip" data-p="1"></span><span class="pip" data-p="2"></span>
+            <span class="pip" data-p="3"></span><span class="pip" data-p="4"></span><span class="pip" data-p="5"></span>
+            <span class="pip" data-p="6"></span><span class="pip" data-p="7"></span><span class="pip" data-p="8"></span>
+          </div>
+          <div>
+            <div style="font-weight:700;" id="diceHint">ডাইস রোল করো</div>
+            <div style="color:var(--ink-faint); font-size:.85rem;" id="diceValue">—</div>
+          </div>
+        </div>
+        <div class="game-actions">
+          <button class="btn btn-ghost" data-quit="ludo">Leave match</button>
+        </div>
+      </section>
+
+      <!-- CARROM GAME -->
+      <section class="view game" id="view-carrom">
+        <div class="scoreboard" id="carromScoreboard"></div>
+        <div class="board-wrap">
+          <canvas class="board" id="carromCanvas" width="760" height="760"></canvas>
+        </div>
+        <div class="turn-banner" id="carromBanner"></div>
+        <div class="power-wrap" id="powerWrap">
+          <div class="pl"><span>POWER</span><span class="num" id="powerPct">0%</span></div>
+          <div class="power-track"><div class="power-fill" id="powerFill"></div></div>
+        </div>
+        <p class="hint">স্ট্রাইকার বামে-ডানে টেনে জায়গা ঠিক করো · পেছনে টেনে ধরে ছেড়ে দিলে শট — পেছনের দিকসহ পুরো ৩৬০°</p>
+        <div class="game-actions">
+          <button class="btn btn-ghost" data-quit="carrom">Leave match</button>
+        </div>
+      </section>
+
+      <!-- Bottom nav -->
+      <nav class="bottomnav" id="bottomNav">
+        <button data-nav="home" class="on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z"/><path d="M9 21v-8h6v8"/></svg>
+          Home
+        </button>
+        <button data-nav="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+          History
+        </button>
+        <button data-nav="profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>
+          Profile
+        </button>
+      </nav>
+    </div>
+
+    <!-- AUTH GATE — Login / Create account (shown until logged in) -->
+    <div class="auth-gate show" id="authGate" role="dialog" aria-label="Login">
+      <div class="auth-wrap">
+        <div class="auth-brand">
+          <div class="auth-mark" aria-hidden="true">🎲</div>
+          <h1>Ludo &amp; Carrom</h1>
+          <p>খেলা শুরু করতে লগইন করো — অ্যাকাউন্ট না থাকলে তৈরি করে নাও।</p>
+        </div>
+
+        <div class="auth-card">
+          <div class="auth-tabs" id="authTabs">
+            <button type="button" id="tabLogin" class="on">Login</button>
+            <button type="button" id="tabSignup">Create account</button>
+          </div>
+
+          <!-- LOGIN — just number + password, no code -->
+          <div class="auth-panel on" id="panelLogin">
+            <div class="field">
+              <label for="loginPhone">মোবাইল নম্বর</label>
+              <input type="tel" id="loginPhone" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel" />
+            </div>
+            <div class="field">
+              <label for="loginPass">পাসওয়ার্ড</label>
+              <div class="pass-wrap">
+                <input type="password" id="loginPass" placeholder="তোমার পাসওয়ার্ড" autocomplete="current-password" />
+                <button type="button" class="pass-eye" data-eye="loginPass" aria-label="পাসওয়ার্ড দেখাও / লুকাও">👁</button>
+              </div>
+            </div>
+            <p class="auth-err" id="loginErr" role="alert"></p>
+            <button class="btn btn-green btn-block" id="loginBtn" style="min-height:50px; font-size:1.05rem;">Login</button>
+            <div class="auth-forgot-row">
+              <button type="button" class="auth-link" id="forgotLink">পাসওয়ার্ড ভুলে গেছো?</button>
+            </div>
+            <p class="auth-switch">অ্যাকাউন্ট নেই? <button type="button" class="auth-link" id="toSignup">Create account</button></p>
+          </div>
+
+          <!-- CREATE ACCOUNT — no verification code -->
+          <div class="auth-panel" id="panelSignup">
+            <div class="field">
+              <label for="suName">তোমার নাম</label>
+              <input type="text" id="suName" maxlength="18" placeholder="যেমন: Tawhid" autocomplete="name" />
+            </div>
+            <div class="field">
+              <label for="suPhone">মোবাইল নম্বর</label>
+              <input type="tel" id="suPhone" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel" />
+            </div>
+            <div class="field">
+              <label for="suEmail">ইমেইল <small style="color:var(--ink-faint); font-weight:600;">(ঐচ্ছিক — পাসওয়ার্ড ভুলে গেলে কাজে লাগবে)</small></label>
+              <input type="email" id="suEmail" placeholder="name@email.com" autocomplete="email" />
+            </div>
+            <div class="field">
+              <label for="suRef">রেফার কোড <small style="color:var(--ink-faint); font-weight:600;">(ঐচ্ছিক — কেউ রেফার করে থাকলে তার কোডটা বসাও)</small></label>
+              <input type="text" id="suRef" placeholder="যেমন: LCAB12CD" maxlength="12" autocomplete="off" style="text-transform:uppercase;" />
+            </div>
+            <div class="field">
+              <label for="suPass">পাসওয়ার্ড</label>
+              <div class="pass-wrap">
+                <input type="password" id="suPass" placeholder="কমপক্ষে ৬ অক্ষর" autocomplete="new-password" />
+                <button type="button" class="pass-eye" data-eye="suPass" aria-label="পাসওয়ার্ড দেখাও / লুকাও">👁</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="suPass2">পাসওয়ার্ড আবার দাও</label>
+              <input type="password" id="suPass2" placeholder="একই পাসওয়ার্ড আবার" autocomplete="new-password" />
+            </div>
+            <p class="auth-err" id="suErr" role="alert"></p>
+            <button class="btn btn-gold btn-block" id="signupBtn" style="min-height:50px; font-size:1.05rem;">Create account</button>
+            <p class="auth-note">কোনো কোড বা ভেরিফিকেশন লাগবে না — নম্বর আর পাসওয়ার্ড দিলেই অ্যাকাউন্ট তৈরি হয়ে যাবে।</p>
+            <p class="auth-switch">আগেই অ্যাকাউন্ট আছে? <button type="button" class="auth-link" id="toLogin">Login</button></p>
+          </div>
+
+          <!-- FORGOT PASSWORD — step 1: number or email -->
+          <div class="auth-panel" id="panelForgot1">
+            <h3>পাসওয়ার্ড ভুলে গেছো?</h3>
+            <p class="auth-desc">তোমার অ্যাকাউন্টের মোবাইল নম্বর বা ইমেইলটা দাও — ওই নম্বরে / ইমেইলে ৬ ডিজিটের একটা কোড যাবে, ওই কোড দিয়ে নতুন পাসওয়ার্ড বসাতে পারবে।</p>
+            <div class="field">
+              <label for="fgId">মোবাইল নম্বর বা ইমেইল</label>
+              <input type="text" id="fgId" placeholder="01XXXXXXXXX বা name@email.com" autocomplete="username" />
+            </div>
+            <p class="auth-err" id="fgErr" role="alert"></p>
+            <button class="btn btn-green btn-block" id="fgSend" style="min-height:50px;">কোড পাঠাও</button>
+            <p class="auth-switch"><button type="button" class="auth-link" data-backlogin>← Login-এ ফিরে যাও</button></p>
+          </div>
+
+          <!-- FORGOT PASSWORD — step 2: code + new password -->
+          <div class="auth-panel" id="panelForgot2">
+            <h3>কোড দিয়ে নতুন পাসওয়ার্ড</h3>
+            <p class="auth-desc"><b id="fgTarget"></b>-তে ৬ ডিজিটের কোড পাঠানো হয়েছে। কোডটা বসিয়ে নতুন পাসওয়ার্ড দাও।</p>
+            <div class="field">
+              <label for="fgCode">৬ ডিজিটের কোড</label>
+              <input type="text" id="fgCode" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code" />
+            </div>
+            <div class="field">
+              <label for="fgPass">নতুন পাসওয়ার্ড</label>
+              <div class="pass-wrap">
+                <input type="password" id="fgPass" placeholder="কমপক্ষে ৬ অক্ষর" autocomplete="new-password" />
+                <button type="button" class="pass-eye" data-eye="fgPass" aria-label="পাসওয়ার্ড দেখাও / লুকাও">👁</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="fgPass2">নতুন পাসওয়ার্ড আবার দাও</label>
+              <input type="password" id="fgPass2" placeholder="একই পাসওয়ার্ড আবার" autocomplete="new-password" />
+            </div>
+            <p class="auth-err" id="fg2Err" role="alert"></p>
+            <button class="btn btn-green btn-block" id="fgReset" style="min-height:50px;">পাসওয়ার্ড বদলাও</button>
+            <p class="auth-switch"><button type="button" class="auth-link" data-backlogin>← Login-এ ফিরে যাও</button></p>
+          </div>
+        </div>
+
+        <p class="auth-note">সব কয়েন সম্পূর্ণ ভার্চুয়াল — শুধু এই গেমের ভেতরে খেলার জন্য।</p>
+      </div>
+    </div>
+
+    <!-- Matchmaking overlay -->
+    <div class="overlay" id="mmOverlay">
+      <div class="sheet">
+        <div id="mmSearching">
+          <div class="radar"></div>
+          <h3>Finding a match…</h3>
+          <p>তোমার জন্য একজন খেলোয়াড় খোঁজা হচ্ছে।</p>
+          <button class="btn btn-ghost btn-block" id="mmCancel">Cancel</button>
+        </div>
+        <div id="mmFound" style="display:none;">
+          <h3>Match found!</h3>
+          <div class="vs-row">
+            <div class="who"><span id="mmMeAvatar"></span><div class="nm" id="mmMeName"></div><div class="meta" id="mmMeMeta"></div></div>
+            <div class="vs-mid">VS</div>
+            <div class="who"><span id="mmOppAvatar"></span><div class="nm" id="mmOppName"></div><div class="meta" id="mmOppMeta"></div></div>
+          </div>
+          <p>Entry ফ্রি · জিতলে <b>+30 XP</b></p>
+          <button class="btn btn-green btn-block" id="mmStart">Start match</button>
+          <button class="btn btn-ghost btn-block" id="mmCancel2" style="margin-top:8px;">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result overlay -->
+    <div class="overlay" id="resultOverlay">
+      <div class="sheet">
+        <div style="font-size:2.6rem;" id="resultEmoji">🏆</div>
+        <h3 id="resultTitle">You won!</h3>
+        <div class="result-amt num" id="resultAmt">+40</div>
+        <p id="resultText"></p>
+        <button class="btn btn-gold btn-block" id="resultAgain">Play again</button>
+        <button class="btn btn-ghost btn-block" id="resultHome" style="margin-top:8px;">Back to home</button>
+      </div>
+    </div>
+
+    <!-- Top Up confirm popup — pick bKash or Nagad, then Confirm -->
+    <div class="overlay" id="topupOverlay">
+      <div class="sheet">
+        <div style="font-size:2.4rem;" aria-hidden="true">🪙</div>
+        <h3>Top Up Confirm</h3>
+        <div class="topup-pop-amt num"><span id="topupPopAmt">300</span> <small>coins</small></div>
+        <p>কোন মাধ্যমে টপআপ করবে বেছে নাও — bKash বা Nagad, একটা অপশন সিলেক্ট করো। এই পপআপ থেকে অ্যাপের ব্যালেন্সে কোনো কয়েন যোগ হয় না।</p>
+        <div class="pay-opts" role="group" aria-label="Top up option">
+          <button type="button" class="pay-opt" id="payOptBkash" data-receiver="bKash">
+            <span class="pay-av" style="background:#e2136e;">bK</span>
+            <b>bKash</b>
+            <span>bKash দিয়ে টপআপ</span>
+          </button>
+          <button type="button" class="pay-opt" id="payOptNagad" data-receiver="Nagad">
+            <span class="pay-av" style="background:#ee4023;">N</span>
+            <b>Nagad</b>
+            <span>Nagad দিয়ে টপআপ</span>
+          </button>
+        </div>
+        <button class="btn btn-gold btn-block" id="topupConfirm" style="min-height:50px;" disabled>Confirm</button>
+        <button class="btn btn-ghost btn-block" id="topupCancel" style="margin-top:8px;">Cancel</button>
+        <p style="margin:12px 0 0; font-size:.82rem; color:var(--ink-faint);">সব কয়েন সম্পূর্ণ ভার্চুয়াল — কোনো আসল টাকা বা পেমেন্ট তথ্য নেওয়া হয় না।</p>
+      </div>
+    </div>
+
+    <!-- Nagad send-money popup — opens after Nagad is selected & confirmed -->
+    <div class="overlay" id="nagadOverlay">
+      <div class="sheet">
+        <span class="pay-av" style="background:#ee4023; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; color:#fff; font-family:Archivo,sans-serif; font-weight:800; font-size:1.3rem; margin:0 auto 8px; box-shadow:0 6px 14px rgba(238,64,35,.4);" aria-hidden="true">N</span>
+        <h3>Nagad Send Money</h3>
+        <p style="margin-bottom:10px;"><b class="num" id="nagadAmt">300</b> coins টপআপের জন্য নিচের Nagad নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
+
+        <div class="nagad-num-box" id="nagadNumBox">
+          <div>
+            <span>Nagad নম্বর (Send Money করো)</span>
+            <b class="num" id="nagadRecvNum">লোড হচ্ছে…</b>
+          </div>
+        </div>
+        <p id="nagadRecvNote" style="display:none; margin:10px 0 0; font-size:.9rem; line-height:1.5; color:var(--ink-soft);">এই নম্বর এখনো সেট করা হয়নি — অ্যাডমিনকে জানাও।</p>
+
+        <ol class="nagad-steps">
+          <li>Nagad অ্যাপ বা *167# থেকে উপরের নম্বরে send money করো।</li>
+          <li>Send money হয়ে গেলে SMS-এ পাওয়া Transaction ID টা রাখো।</li>
+          <li>নিচে তোমার নম্বর আর Transaction ID লিখে Submit করো।</li>
+        </ol>
+
+        <div class="field">
+          <label for="nagadSender">তোমার Nagad নম্বর</label>
+          <input type="tel" id="nagadSender" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="nagadTrx">Transaction ID</label>
+          <input type="text" id="nagadTrx" placeholder="যেমন: 9HX7K2LM" maxlength="20" autocomplete="off" style="text-transform:uppercase;" />
+        </div>
+        <p class="nagad-err" id="nagadErr" role="alert"></p>
+
+        <button class="btn btn-block" id="nagadSubmit" style="min-height:50px; background:#ee4023; color:#fff;">Submit</button>
+        <button class="btn btn-ghost btn-block" id="nagadCancel" style="margin-top:8px;">Cancel</button>
+        <p style="margin:12px 0 0; font-size:.82rem; color:var(--ink-faint);">Submit করলেই কয়েন যোগ হবে না — অ্যাডমিন যাচাই করে কয়েন যোগ করবেন।</p>
+      </div>
+    </div>
+
+    <!-- bKash send-money popup — opens after bKash is selected & confirmed -->
+    <div class="overlay" id="bkashOverlay">
+      <div class="sheet">
+        <span class="pay-av" style="background:#e2136e; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; color:#fff; font-family:Archivo,sans-serif; font-weight:800; font-size:1.3rem; margin:0 auto 8px; box-shadow:0 6px 14px rgba(226,19,110,.4);" aria-hidden="true">bK</span>
+        <h3>bKash Send Money</h3>
+        <p style="margin-bottom:10px;"><b class="num" id="bkashAmt">300</b> coins টপআপের জন্য নিচের bKash নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
+
+        <div class="nagad-num-box" id="bkashNumBox">
+          <div>
+            <span>bKash নম্বর (Send Money করো)</span>
+            <b class="num" id="bkashRecvNum">লোড হচ্ছে…</b>
+          </div>
+        </div>
+        <p id="bkashRecvNote" style="display:none; margin:10px 0 0; font-size:.9rem; line-height:1.5; color:var(--ink-soft);">এই নম্বর এখনো সেট করা হয়নি — অ্যাডমিনকে জানাও।</p>
+
+        <ol class="nagad-steps">
+          <li>bKash অ্যাপ বা *247# থেকে উপরের নম্বরে send money করো।</li>
+          <li>Send money হয়ে গেলে SMS-এ পাওয়া Transaction ID টা রাখো।</li>
+          <li>নিচে তোমার নম্বর আর Transaction ID লিখে Submit করো।</li>
+        </ol>
+
+        <div class="field">
+          <label for="bkashSender">তোমার bKash নম্বর</label>
+          <input type="tel" id="bkashSender" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="bkashTrx">Transaction ID</label>
+          <input type="text" id="bkashTrx" placeholder="যেমন: 9HX7K2LM" maxlength="20" autocomplete="off" style="text-transform:uppercase;" />
+        </div>
+        <p class="nagad-err" id="bkashErr" role="alert"></p>
+
+        <button class="btn btn-block" id="bkashSubmit" style="min-height:50px; background:#e2136e; color:#fff;">Submit</button>
+        <button class="btn btn-ghost btn-block" id="bkashCancel" style="margin-top:8px;">Cancel</button>
+        <p style="margin:12px 0 0; font-size:.82rem; color:var(--ink-faint);">Submit করলেই কয়েন যোগ হবে না — অ্যাডমিন যাচাই করে কয়েন যোগ করবেন।</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+    "use strict";
+    /* ================= Server API bridge (public server) =================
+       The player UI below is the user's v11 single-file app. Its data used
+       to live in this browser (localStorage accounts); it now lives on the
+       server. This bridge is the only place that talks to POST /actions.
+       Envelope: POST /actions {action, args, actionCallId} ->
+       success {data} / failure {error}. Business errors are the server's
+       exact Bangla strings and are shown verbatim; "invalid args:" (a
+       validation failure) is replaced with one short Bangla line. */
+    window.LC_API = (function () {
+      var TOKEN_KEY = "lc_token_v1";
+      function call(action, args) {
+        return fetch("/actions", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: action, args: args || {}, actionCallId: "lc-" + Math.random().toString(36).slice(2) + Date.now().toString(36) })
+        }).then(function (res) {
+          return res.json().then(function (body) {
+            if (res.ok && body && body.data !== undefined) return body.data;
+            var msg = (body && typeof body.error === "string") ? body.error : "কিছু একটা ভুল হয়েছে — আবার চেষ্টা করো";
+            if (msg.indexOf("invalid args:") === 0) msg = "তথ্যগুলো ঠিকমতো দাও — আবার দেখো";
+            throw new Error(msg);
+          });
+        });
+      }
+      function getToken() { try { return sessionStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
+      function setToken(t) { try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e) { /* no storage */ } }
+      function clearToken() { try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* no storage */ } }
+      return { call: call, getToken: getToken, setToken: setToken, clearToken: clearToken };
+    })();
+    /* Avatar colour / photo is a display preference only. The server stores
+       name, flag and an emoji avatar; the v11 look (colour + initials, or a
+       photo) is kept per device, keyed by the player's public code. */
+    window.LC_DISPLAY = {
+      load: function (code) { try { return JSON.parse(localStorage.getItem("lc_display_" + (code || ""))) || null; } catch (e) { return null; } },
+      save: function (code, d) { try { localStorage.setItem("lc_display_" + (code || ""), JSON.stringify(d)); } catch (e) { /* no storage */ } }
+    };
+    /* ---- server profile -> local state (S is defined in the next script) ---- */
+    function applyProfile(p) {
+      S.coins = p.coins; S.xp = p.xp; S.level = p.level;
+      S.xpInto = p.xpIntoLevel; S.xpNext = p.xpForNextLevel;
+      S.profile.name = p.name; S.profile.flag = p.flag; S.profile.avatar = p.avatar;
+      S.referCode = p.referCode;
+      S.profile.payoutMethod = p.payoutMethod; S.profile.payoutNumber = p.payoutNumber;
+      var disp = window.LC_DISPLAY.load(p.code);
+      if (disp) {
+        if (disp.color) S.profile.color = disp.color;
+        if (disp.photo !== undefined) S.profile.photo = disp.photo;
+      }
+    }
+    function refreshMe() {
+      var t = window.LC_API.getToken();
+      if (!t) return Promise.reject(new Error("no token"));
+      return window.LC_API.call("me", { token: t }).then(function (d) {
+        applyProfile(d.profile);
+        S.meStats = { invitedCount: d.invitedCount, referralEarned: d.referralEarned, referralPendingCount: d.referralPendingCount, pendingTopups: d.pendingTopups, pendingWithdraws: d.pendingWithdraws, referrerCode: d.referrerCode };
+        renderProfile();
+        if (typeof window.LC_renderRefer === "function") window.LC_renderRefer();
+        if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();
+        return d;
+      });
+    }
+    function refreshActivity() {
+      var t = window.LC_API.getToken();
+      if (!t) return Promise.resolve();
+      return window.LC_API.call("myActivity", { token: t }).then(function (d) {
+        S.myTopups = d.topups || []; S.myWithdraws = d.withdraws || []; S.ledger = d.history || [];
+        if (typeof renderMyTopups === "function") renderMyTopups();
+        if (typeof renderHistory === "function") renderHistory();
+        if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();
+      }).catch(function () { /* lists stay as-is on error */ });
+    }
+    /* ---- receiver numbers (the admin's real bKash/Nagad numbers) ----
+       Fetched once from getSettings (public) and shown in the topup
+       overlays. Never a fake number: if the admin hasn't set one yet,
+       the overlay shows a note instead — and Submit stays disabled. */
+    window.LC_SETTINGS = { data: null, promise: null };
+    function loadReceiverNumbers() {
+      if (window.LC_SETTINGS.promise) return window.LC_SETTINGS.promise;
+      window.LC_SETTINGS.promise = window.LC_API.call("getSettings", {}).then(function (d) {
+        window.LC_SETTINGS.data = d;
+        applyReceiverNumbers();
+        return d;
+      }).catch(function () { window.LC_SETTINGS.promise = null; });
+      return window.LC_SETTINGS.promise;
+    }
+    function applyReceiverNumbers() {
+      var d = window.LC_SETTINGS.data; if (!d) return;
+      applyOneReceiver("bkash", d.bkashNumber);
+      applyOneReceiver("nagad", d.nagadNumber);
+    }
+    function applyOneReceiver(method, num) {
+      var numEl = $(method + "RecvNum"), boxEl = $(method + "NumBox"),
+          noteEl = $(method + "RecvNote"), btnEl = $(method + "Submit");
+      if (!numEl || !boxEl || !noteEl) return;
+      if (num) {
+        numEl.textContent = num;
+        boxEl.style.display = "";
+        noteEl.style.display = "none";
+        if (btnEl) btnEl.disabled = false;
+      } else {
+        boxEl.style.display = "none";
+        noteEl.style.display = "block";
+        if (btnEl) btnEl.disabled = true;
+      }
+    }
+    </script>
+
+    <script>
+    "use strict";
+    /* ================= State ================= */
+    const FLAGS = [
+      ["🇧🇩", "Bangladesh"], ["🇮🇳", "India"], ["🇵🇰", "Pakistan"], ["🇱🇰", "Sri Lanka"],
+      ["🇳🇵", "Nepal"], ["🇦🇪", "UAE"], ["🇸🇦", "Saudi Arabia"], ["🇬🇧", "United Kingdom"],
+      ["🇺🇸", "USA"], ["🇲🇾", "Malaysia"], ["🇶🇦", "Qatar"], ["🇰🇼", "Kuwait"]
+    ];
+    const AVATAR_COLORS = ["#15924a", "#2563eb", "#d93a2b", "#d9930d", "#0e7490", "#7c3aed", "#be185d", "#374151"];
+    const S = {
+      coins: 0,
+      xp: 0,
+      level: 1,
+      xpInto: 0,
+      xpNext: 200,
+      referCode: null,
+      meStats: null,
+      myTopups: [],
+      myWithdraws: [],
+      ledger: [],
+      sound: true,
+      profile: { name: "Tawhid", flag: "🇧🇩", color: "#15924a", photo: null },
+      history: [],
+      dailyClaimed: false,
+      spins: 3,
+      inGame: null
+    };
+    const levelOf = xp => Math.floor(xp / 200) + 1; /* same as the server */
+    const flagName = f => (FLAGS.find(x => x[0] === f) || FLAGS[0])[1];
+    const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "P";
+
+    /* ================= Opponents (presented as regular players) ================= */
+    const OPPONENTS = [
+      { name: "Arif Hossain", flag: "🇧🇩", level: 14, color: "#2563eb" },
+      { name: "Sakib Rahman", flag: "🇧🇩", level: 21, color: "#d93a2b" },
+      { name: "Nusrat Jahan", flag: "🇧🇩", level: 9, color: "#be185d" },
+      { name: "Tanvir Ahmed", flag: "🇧🇩", level: 17, color: "#0e7490" },
+      { name: "Rahul Verma", flag: "🇮🇳", level: 19, color: "#d9930d" },
+      { name: "Priya Das", flag: "🇮🇳", level: 12, color: "#7c3aed" },
+      { name: "Imran Sheikh", flag: "🇵🇰", level: 16, color: "#15924a" },
+      { name: "Mehedi Hasan", flag: "🇧🇩", level: 24, color: "#374151" },
+      { name: "Farhan Akhtar", flag: "🇦🇪", level: 11, color: "#2563eb" },
+      { name: "Rina Khatun", flag: "🇧🇩", level: 8, color: "#d9930d" }
+    ];
+    const pickOpponent = () => OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)];
+
+    /* ================= Helpers ================= */
+    const $ = id => document.getElementById(id);
+    function avatarHTML(p, size, withBadges) {
+      const inner = p.photo
+        ? '<img src="' + p.photo + '" alt="" />'
+        : '<span style="font-size:' + Math.round(size * 0.38) + 'px;">' + initials(p.name) + '</span>';
+      const badges = withBadges
+        ? '<span class="flag-badge">' + p.flag + '</span><span class="lvl-badge">Lv ' + (p.level || levelOf(S.xp)) + '</span><span class="online-dot"></span>'
+        : '<span class="flag-badge">' + p.flag + '</span>';
+      return '<span class="avatar" style="width:' + size + 'px;height:' + size + 'px;background:' + (p.photo ? "var(--surface-2)" : p.color) + ';">' + inner + badges + '</span>';
+    }
+    let toastTimer = null;
+    function toast(msg) {
+      const t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+    /* Tiny sound blips */
+    let actx = null;
+    function blip(freq, dur, type) {
+      if (!S.sound) return;
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === "suspended") actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.12, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (dur || 0.12));
+        o.connect(g); g.connect(actx.destination);
+        o.start(); o.stop(actx.currentTime + (dur || 0.12));
+      } catch (e) { /* no audio */ }
+    }
+
+    /* ================= Rendering: profile ================= */
+    function renderProfile() {
+      const p = S.profile, lv = S.level || levelOf(S.xp);
+      $("topAvatar").innerHTML = avatarHTML(p, 42, false);
+      $("topName").textContent = p.name;
+      $("topLevel").textContent = lv;
+      $("topFlag").textContent = p.flag;
+      $("coinCount").textContent = S.coins;
+      $("profileAvatar").innerHTML = avatarHTML(p, 92, true);
+      $("profileName").textContent = p.name;
+      $("profileFlag").textContent = p.flag + " " + flagName(p.flag);
+      $("profileLevel").textContent = lv;
+      $("profileCoins").textContent = S.coins;
+      const into = (typeof S.xpInto === "number") ? S.xpInto : (S.xp % 200);
+      const next = S.xpNext || 200;
+      $("xpFill").style.width = (into / next * 100) + "%";
+      $("xpNow").textContent = into;
+      $("xpNext").textContent = next;
+    }
+    function renderHistory() {
+      const box = $("historyList");
+      let html = "";
+      if (!S.history.length) {
+        html += '<div class="empty-box"><div class="big">🎮</div>এখনো কোনো ম্যাচ খেলোনি।<br/>Home থেকে Find a match চাপ দিয়ে প্রথম ম্যাচটা খেলে ফেলো!</div>';
+      } else {
+        /* Match results are kept for this session only; the delta is the
+           XP the match earned (win +30, loss +12). */
+        html += S.history.map(h =>
+          '<div class="hist-item"><div class="hg" style="background:' + (h.game === "Ludo" ? "var(--red-soft)" : "var(--gold-soft)") + '">' + (h.game === "Ludo" ? "🎲" : "🎯") + '</div>' +
+          '<div class="ht"><b>' + h.game + ' vs ' + h.opp + '</b><span>' + h.when + ' · ' + h.score + '</span></div>' +
+          '<div class="delta ' + (h.delta >= 0 ? "win" : "lose") + '">' + (h.delta >= 0 ? "+" : "") + h.delta + ' XP</div></div>'
+        ).join("");
+      }
+      /* Coin ledger from the server (topups / withdraws / referral / manual) */
+      const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস" };
+      if (S.ledger && S.ledger.length) {
+        html += '<div class="sec-label" style="margin-top:18px;">কয়েন হিস্ট্রি</div>';
+        html += S.ledger.map(r =>
+          '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🪙</div>' +
+          '<div class="ht"><b>' + (KIND_BN[r.kind] || r.kind) + '</b><span>' + escHtml(r.note || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
+          '<div class="delta ' + (r.delta >= 0 ? "win" : "lose") + '">' + (r.delta >= 0 ? "+" : "") + r.delta + '</div></div>'
+        ).join("");
+      }
+      box.innerHTML = html;
+    }
+    function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function fmtWhen(iso) {
+      try {
+        const d = new Date(iso);
+        return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +
+          d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      } catch (e) { return ""; }
+    }
+    /* My topup requests (server) — shown in the Add Coins view */
+    function renderMyTopups() {
+      const box = $("myTopupList");
+      if (!box) return;
+      const reqs = S.myTopups || [];
+      if (!reqs.length) {
+        box.innerHTML = '<div class="empty-box"><div class="big">🪙</div>এখনো কোনো টপআপ request করোনি।</div>';
+        return;
+      }
+      const badge = s => s === "approved" ? '<span class="ref-badge done">Approved ✓</span>' : s === "rejected" ? '<span class="ref-badge wait">বাতিল</span>' : '<span class="ref-badge wait">Pending</span>';
+      box.innerHTML = reqs.map(r =>
+        '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🪙</div>' +
+        '<div class="ht"><b>' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b><span>' + escHtml(r.detail || "") + ' · ' + escHtml(r.txnId || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
+        badge(r.status) + '</div>'
+      ).join("");
+    }
+    function addHistory(game, opp, delta, scoreText) {
+      const now = new Date();
+      const when = now.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +
+        now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      S.history.unshift({ game, opp, delta, score: scoreText, when });
+      renderHistory();
+    }
+
+    /* ================= Navigation ================= */
+    const MAIN_VIEWS = ["home", "history", "profile"];
+    function showView(id) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      $("view-" + id).classList.add("active");
+      document.querySelectorAll("#bottomNav button").forEach(b =>
+        b.classList.toggle("on", b.dataset.nav === id));
+      $("bottomNav").style.display = MAIN_VIEWS.includes(id) || ["rewards", "withdraw", "settings", "help", "refer"].includes(id) ? "flex" : "none";
+      window.scrollTo(0, 0);
+      if ((id === "history" || id === "rewards" || id === "withdraw") && window.LC_API.getToken()) refreshActivity();
+    }
+    document.querySelectorAll("#bottomNav button").forEach(b =>
+      b.addEventListener("click", () => { if (!S.inGame) showView(b.dataset.nav); }));
+    document.querySelectorAll("[data-goto]").forEach(b =>
+      b.addEventListener("click", () => showView(b.dataset.goto)));
+    document.querySelectorAll("[data-back]").forEach(b =>
+      b.addEventListener("click", () => showView("profile")));
+    $("coinPlus").addEventListener("click", () => showView("rewards"));
+
+    /* ================= Edit profile ================= */
+    let editColor = S.profile.color, editPhoto = S.profile.photo;
+    function openEdit() {
+      $("profileMain").style.display = "none";
+      $("profileEdit").style.display = "block";
+      $("editName").value = S.profile.name;
+      editColor = S.profile.color; editPhoto = S.profile.photo;
+      $("avatarChoices").innerHTML = AVATAR_COLORS.map(c =>
+        '<button type="button" data-color="' + c + '" class="' + (c === editColor && !editPhoto ? "sel" : "") + '" style="background:' + c + '; color:#fff; font-weight:700; font-family:Archivo;" aria-label="Avatar colour">' + initials(S.profile.name) + '</button>'
+      ).join("");
+      document.querySelectorAll("#avatarChoices button").forEach(b =>
+        b.addEventListener("click", () => {
+          editColor = b.dataset.color; editPhoto = null; $("editPhoto").value = "";
+          document.querySelectorAll("#avatarChoices button").forEach(x => x.classList.toggle("sel", x === b));
+          renderEditPreview();
+        }));
+      $("editFlag").innerHTML = FLAGS.map(f =>
+        '<option value="' + f[0] + '"' + (f[0] === S.profile.flag ? " selected" : "") + '>' + f[0] + " " + f[1] + '</option>').join("");
+      renderEditPreview();
+    }
+    function renderEditPreview() {
+      $("editPhotoPreview").innerHTML = avatarHTML({ name: $("editName").value || S.profile.name, flag: S.profile.flag, color: editColor, photo: editPhoto }, 56, false);
+    }
+    $("editName").addEventListener("input", renderEditPreview);
+    $("editPhoto").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { editPhoto = r.result; renderEditPreview(); };
+      r.readAsDataURL(file);
+    });
+    $("editProfileBtn").addEventListener("click", openEdit);
+    $("editCancel").addEventListener("click", () => {
+      $("profileEdit").style.display = "none"; $("profileMain").style.display = "block";
+    });
+    $("editSave").addEventListener("click", () => {
+      const nm = $("editName").value.trim();
+      const token = window.LC_API.getToken();
+      if (!token) { toast("আগে লগইন করো"); return; }
+      /* Name + flag go to the server; avatar colour / photo stay a
+         per-device display preference (the server only stores an emoji). */
+      window.LC_API.call("updateProfile", {
+        token: token,
+        name: nm || S.profile.name,
+        avatar: S.profile.avatar || "😀",
+        flag: $("editFlag").value
+      }).then(function (d) {
+        applyProfile(d.profile);
+        S.profile.color = editColor; S.profile.photo = editPhoto;
+        window.LC_DISPLAY.save(d.profile.code, { color: editColor, photo: editPhoto });
+        $("profileEdit").style.display = "none"; $("profileMain").style.display = "block";
+        renderProfile(); blip(660, 0.12);
+        toast("প্রোফাইল সেভ হয়েছে ✓");
+      }).catch(function (e) { toast(e.message); blip(240, 0.15, "triangle"); });
+    });
+
+    /* ================= Top Up (Add Coins) — type amount, min 300 ================= */
+    const TOPUP_MIN = 300;
+    function topupAmount() {
+      const v = parseInt(($("topupInput").value || "").trim(), 10);
+      return Number.isFinite(v) ? v : NaN;
+    }
+    function updateTopupUI() {
+      const amt = topupAmount();
+      const wrap = $("topupWrap"), hint = $("topupHint"), btn = $("topupBtn"), nb = $("topupNewBalance");
+      if (!wrap) return;
+      if (isNaN(amt)) {
+        wrap.classList.remove("is-error");
+        hint.textContent = "সর্বনিম্ন 300 কয়েন টপআপ করতে হবে।";
+        hint.className = "topup-hint";
+        nb.textContent = "—";
+        btn.disabled = true; btn.style.opacity = ".55";
+        return;
+      }
+      if (amt < TOPUP_MIN) {
+        wrap.classList.add("is-error");
+        hint.textContent = "সর্বনিম্ন 300 কয়েন লাগবে — আরও " + (TOPUP_MIN - amt) + " কয়েন বেশি লিখো।";
+        hint.className = "topup-hint error";
+        nb.textContent = "—";
+        btn.disabled = true; btn.style.opacity = ".55";
+        return;
+      }
+      wrap.classList.remove("is-error");
+      hint.textContent = amt + " কয়েন সিলেক্ট হয়েছে — Add Coins চাপলে টপআপ পপআপ খুলবে।";
+      hint.className = "topup-hint ok";
+      nb.textContent = amt + " coins";
+      btn.disabled = false; btn.style.opacity = "1";
+    }
+    if ($("topupInput")) {
+      $("topupInput").addEventListener("input", updateTopupUI);
+      $("topupInput").addEventListener("change", updateTopupUI);
+    }
+    /* Add Coins button: NO auto add — it only opens the confirm popup.
+       Coins are credited solely by the popup's Confirm button. */
+    let pendingTopup = 0, topupReceiver = null;
+    function openTopupPopup() {
+      const amt = topupAmount();
+      if (isNaN(amt) || amt < TOPUP_MIN) {
+        updateTopupUI();
+        toast("সর্বনিম্ন 300 কয়েন টপআপ করতে হবে");
+        blip(240, 0.15, "triangle");
+        if ($("topupInput")) $("topupInput").focus();
+        return;
+      }
+      pendingTopup = amt;
+      topupReceiver = null;
+      $("topupPopAmt").textContent = amt;
+      document.querySelectorAll(".pay-opt").forEach(o => o.classList.remove("sel"));
+      $("topupConfirm").disabled = true; $("topupConfirm").style.opacity = ".55";
+      $("topupOverlay").classList.add("show");
+      blip(660, 0.1);
+    }
+    function closeTopupPopup() {
+      $("topupOverlay").classList.remove("show");
+      pendingTopup = 0; topupReceiver = null;
+    }
+    if ($("topupBtn")) $("topupBtn").addEventListener("click", openTopupPopup);
+    if ($("topupInput")) $("topupInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); openTopupPopup(); }
+    });
+    document.querySelectorAll(".pay-opt").forEach(o =>
+      o.addEventListener("click", () => {
+        topupReceiver = o.dataset.receiver;
+        document.querySelectorAll(".pay-opt").forEach(x => x.classList.toggle("sel", x === o));
+        $("topupConfirm").disabled = false; $("topupConfirm").style.opacity = "1";
+        blip(760, 0.08);
+      }));
+    if ($("topupCancel")) $("topupCancel").addEventListener("click", () => {
+      closeTopupPopup();
+      toast("টপআপ বাতিল — কোনো কয়েন যোগ হয়নি");
+    });
+    if ($("topupOverlay")) $("topupOverlay").addEventListener("click", e => {
+      if (e.target === $("topupOverlay")) closeTopupPopup();
+    });
+    if ($("topupConfirm")) $("topupConfirm").addEventListener("click", () => {
+      if (!pendingTopup || pendingTopup < TOPUP_MIN || !topupReceiver) return;
+      const via = topupReceiver;
+      const amt = pendingTopup;
+      /* Popup only shows/selects the option — it NEVER credits coins. */
+      closeTopupPopup();
+      if (via === "Nagad") {
+        /* Nagad chosen → open the send-money popup (number + TrxID submit). */
+        openNagadPopup(amt);
+        return;
+      }
+      /* bKash chosen → same send-money popup as Nagad. */
+      openBkashPopup(amt);
+    });
+
+    /* ================= Nagad send-money popup ================= */
+    let nagadAmount = 0;
+    function openNagadPopup(amt) {
+      nagadAmount = amt;
+      loadReceiverNumbers();
+      $("nagadAmt").textContent = amt;
+      $("nagadSender").value = "";
+      $("nagadTrx").value = "";
+      $("nagadSender").classList.remove("is-error");
+      $("nagadTrx").classList.remove("is-error");
+      $("nagadErr").textContent = "";
+      $("nagadErr").classList.remove("show");
+      $("nagadOverlay").classList.add("show");
+      blip(880, 0.12);
+    }
+    function closeNagadPopup() {
+      $("nagadOverlay").classList.remove("show");
+      nagadAmount = 0;
+    }
+    function nagadError(msg, field) {
+      const err = $("nagadErr");
+      err.textContent = msg;
+      err.classList.add("show");
+      $("nagadSender").classList.toggle("is-error", field === "sender");
+      $("nagadTrx").classList.toggle("is-error", field === "trx");
+      blip(240, 0.15, "triangle");
+      if (field === "sender") $("nagadSender").focus();
+      if (field === "trx") $("nagadTrx").focus();
+    }
+    if ($("nagadCancel")) $("nagadCancel").addEventListener("click", () => {
+      closeNagadPopup();
+      toast("Nagad টপআপ বাতিল — কোনো কয়েন যোগ হয়নি");
+    });
+    if ($("nagadOverlay")) $("nagadOverlay").addEventListener("click", e => {
+      if (e.target === $("nagadOverlay")) closeNagadPopup();
+    });
+    if ($("nagadSubmit")) $("nagadSubmit").addEventListener("click", () => {
+      const sender = ($("nagadSender").value || "").trim();
+      const trx = ($("nagadTrx").value || "").trim().toUpperCase();
+      if (!/^01\d{9}$/.test(sender)) {
+        nagadError("সঠিক 11 ডিজিটের Nagad নম্বর লিখো (01 দিয়ে শুরু)।", "sender");
+        return;
+      }
+      if (trx.length < 6) {
+        nagadError("সঠিক Transaction ID লিখো — send money-র SMS-এ পাওয়া ID টা।", "trx");
+        return;
+      }
+      /* Submit sends the request to the server — coins are NEVER
+         auto-credited; the admin approves them from the Admin Panel. */
+      const amt = nagadAmount;
+      const token = window.LC_API.getToken();
+      if (!token) { toast("আগে লগইন করো"); return; }
+      $("nagadSubmit").disabled = true;
+      window.LC_API.call("submitTopup", { token: token, amount: amt, method: "nagad", senderNumber: sender, txnId: trx })
+        .then(function () {
+          $("nagadSubmit").disabled = false;
+          closeNagadPopup();
+          blip(990, 0.14);
+          toast("Submit হয়েছে ✓ " + amt + " coins-এর Nagad টপআপ যাচাইয়ের অপেক্ষায় আছে");
+          refreshActivity();
+        })
+        .catch(function (e) { $("nagadSubmit").disabled = false; nagadError(e.message, null); });
+    });
+    /* ================= bKash send-money popup (same as Nagad) ================= */
+    let bkashAmount = 0;
+    function openBkashPopup(amt) {
+      bkashAmount = amt;
+      loadReceiverNumbers();
+      $("bkashAmt").textContent = amt;
+      $("bkashSender").value = "";
+      $("bkashTrx").value = "";
+      $("bkashSender").classList.remove("is-error");
+      $("bkashTrx").classList.remove("is-error");
+      $("bkashErr").textContent = "";
+      $("bkashErr").classList.remove("show");
+      $("bkashOverlay").classList.add("show");
+      blip(880, 0.12);
+    }
+    function closeBkashPopup() {
+      $("bkashOverlay").classList.remove("show");
+      bkashAmount = 0;
+    }
+    function bkashError(msg, field) {
+      const err = $("bkashErr");
+      err.textContent = msg;
+      err.classList.add("show");
+      $("bkashSender").classList.toggle("is-error", field === "sender");
+      $("bkashTrx").classList.toggle("is-error", field === "trx");
+      blip(240, 0.15, "triangle");
+      if (field === "sender") $("bkashSender").focus();
+      if (field === "trx") $("bkashTrx").focus();
+    }
+    if ($("bkashCancel")) $("bkashCancel").addEventListener("click", () => {
+      closeBkashPopup();
+      toast("bKash টপআপ বাতিল — কোনো কয়েন যোগ হয়নি");
+    });
+    if ($("bkashOverlay")) $("bkashOverlay").addEventListener("click", e => {
+      if (e.target === $("bkashOverlay")) closeBkashPopup();
+    });
+    if ($("bkashSubmit")) $("bkashSubmit").addEventListener("click", () => {
+      const sender = ($("bkashSender").value || "").trim();
+      const trx = ($("bkashTrx").value || "").trim().toUpperCase();
+      if (!/^01\d{9}$/.test(sender)) {
+        bkashError("সঠিক 11 ডিজিটের bKash নম্বর লিখো (01 দিয়ে শুরু)।", "sender");
+        return;
+      }
+      if (trx.length < 6) {
+        bkashError("সঠিক Transaction ID লিখো — send money-র SMS-এ পাওয়া ID টা।", "trx");
+        return;
+      }
+      const amt = bkashAmount;
+      const token = window.LC_API.getToken();
+      if (!token) { toast("আগে লগইন করো"); return; }
+      $("bkashSubmit").disabled = true;
+      window.LC_API.call("submitTopup", { token: token, amount: amt, method: "bkash", senderNumber: sender, txnId: trx })
+        .then(function () {
+          $("bkashSubmit").disabled = false;
+          closeBkashPopup();
+          blip(990, 0.14);
+          toast("Submit হয়েছে ✓ " + amt + " coins-এর bKash টপআপ যাচাইয়ের অপেক্ষায় আছে");
+          refreshActivity();
+        })
+        .catch(function (e) { $("bkashSubmit").disabled = false; bkashError(e.message, null); });
+    });
+    updateTopupUI();
+    $("soundToggle").addEventListener("change", e => { S.sound = e.target.checked; if (S.sound) blip(660, 0.1); });
+
+    /* ================= Matchmaking ================= */
+    /* Matches are free now — no entry fee, no coin prize. XP only:
+       win +30 XP, loss +12 XP (recordMatch on the server). */
+    let mmGame = null, mmOpp = null, mmTimer = null;
+    document.querySelectorAll("[data-find]").forEach(b =>
+      b.addEventListener("click", () => startMatchmaking(b.dataset.find)));
+    function startMatchmaking(game) {
+      mmGame = game; mmOpp = pickOpponent();
+      $("mmSearching").style.display = "block"; $("mmFound").style.display = "none";
+      $("mmOverlay").classList.add("show");
+      mmTimer = setTimeout(() => {
+        $("mmSearching").style.display = "none"; $("mmFound").style.display = "block";
+        $("mmMeAvatar").innerHTML = avatarHTML(S.profile, 64, false);
+        $("mmMeName").textContent = S.profile.name;
+        $("mmMeMeta").textContent = S.profile.flag + " · Level " + levelOf(S.xp);
+        $("mmOppAvatar").innerHTML = avatarHTML(mmOpp, 64, false);
+        $("mmOppName").textContent = mmOpp.name;
+        $("mmOppMeta").textContent = mmOpp.flag + " · Level " + mmOpp.level;
+        blip(760, 0.15);
+      }, 1700);
+    }
+    function cancelMM() { clearTimeout(mmTimer); $("mmOverlay").classList.remove("show"); }
+    $("mmCancel").addEventListener("click", cancelMM);
+    $("mmCancel2").addEventListener("click", cancelMM);
+    $("mmStart").addEventListener("click", () => {
+      $("mmOverlay").classList.remove("show");
+      if (mmGame === "ludo") startLudo(mmOpp); else startCarrom(mmOpp);
+    });
+
+    /* ================= Result ================= */
+    let lastGame = null, lastOpp = null;
+    function showResult(game, opp, won, draw, scoreText) {
+      lastGame = game; lastOpp = opp;
+      /* Matches give XP only — no entry fee, no coin prize (the server has
+         no win-coins action). Win +30 XP, loss +12 XP. A draw has no
+         server action, so it is recorded as a loss (+12 XP). */
+      const xpGain = won ? 30 : 12;
+      S.xp += xpGain;
+      const token = window.LC_API.getToken();
+      if (token) {
+        window.LC_API.call("recordMatch", { token: token, game: game, won: won })
+          .then(function (d) { S.xp = d.xp; S.level = d.level; renderProfile(); })
+          .catch(function () { /* XP stays as counted locally */ });
+      }
+      addHistory(game === "ludo" ? "Ludo" : "Carrom", opp.name, xpGain, scoreText);
+      renderProfile();
+      $("resultEmoji").textContent = won ? "🏆" : draw ? "🤝" : "😔";
+      $("resultTitle").textContent = won ? "You won!" : draw ? "Match drawn" : opp.name + " won";
+      const amt = $("resultAmt");
+      amt.textContent = "+" + xpGain + " XP";
+      amt.className = "result-amt num " + (won || draw ? "win" : "lose");
+      $("resultText").textContent = scoreText + " · XP +" + xpGain;
+      $("resultOverlay").classList.add("show");
+      blip(won ? 990 : 240, 0.3, won ? "sine" : "triangle");
+    }
+    $("resultHome").addEventListener("click", () => {
+      $("resultOverlay").classList.remove("show"); S.inGame = null; showView("home");
+    });
+    $("resultAgain").addEventListener("click", () => {
+      $("resultOverlay").classList.remove("show"); S.inGame = null;
+      startMatchmaking(lastGame);
+    });
+    document.querySelectorAll("[data-quit]").forEach(b =>
+      b.addEventListener("click", () => {
+        const g = b.dataset.quit;
+        if (g === "ludo") stopLudo(); else stopCarrom();
+        S.inGame = null;
+        addHistory(g === "ludo" ? "Ludo" : "Carrom", (g === "ludo" ? L.opp : C.opp).name, 0, "Left the match");
+        renderProfile(); showView("home");
+        toast("ম্যাচ ছেড়ে দিয়েছো");
+      }));
+
+    /* ================= Scoreboard builder ================= */
+    function scoreboardHTML(me, opp, myScore, oppScore, myTurn, myDot, oppDot, myTag, oppTag) {
+      const card = (p, score, active, dot, tag, isMe) =>
+        '<div class="sb-player' + (active ? " active" : "") + '">' +
+        avatarHTML(p, 54, true) +
+        '<div class="nm">' + p.name + '</div>' +
+        (dot ? '<div class="coin-dot"><span class="cdot" style="background:' + dot + '"></span>' + (isMe ? "Your coins" : "Opponent coins") + '</div>' : "") +
+        '<div class="sc num">' + score + '</div>' +
+        '<div class="turn-tag">' + tag + '</div></div>';
+      return card(me, myScore, myTurn, myDot, myTag, true) +
+        '<div class="sb-vs">VS</div>' +
+        card(opp, oppScore, !myTurn, oppDot, oppTag, false);
+    }
+
+    /* ============================================================
+       LUDO
+    ============================================================ */
+    const TRACK = [
+      [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+      [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+      [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
+      [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
+    ];
+    const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+    const LUDO_HOME = { you: [[7,1],[7,2],[7,3],[7,4],[7,5]], opp: [[7,13],[7,12],[7,11],[7,10],[7,9]] };
+    const LUDO_BASE = { you: [[2,2],[4,2],[2,4],[4,4]], opp: [[11,11],[13,11],[11,13],[13,13]] };
+    const LUDO_START = { you: 0, opp: 26 };
+    const LUDO_COLOR = { you: "#1da851", opp: "#2563eb" };
+    const L = {
+      opp: null, tokens: null, turn: "you", dice: 0, phase: "roll", busy: false, over: false, raf: 0, pulse: 0
+    };
+    function newTokens() { return { you: [-1, -1, -1, -1], opp: [-1, -1, -1, -1] }; }
+    function tokenCell(who, prog) {
+      if (prog === -1) return null;
+      if (prog <= 50) return TRACK[(LUDO_START[who] + prog) % 52];
+      if (prog <= 55) return LUDO_HOME[who][prog - 51];
+      return [7, 7];
+    }
+    function startLudo(opp) {
+      L.opp = opp; L.tokens = newTokens(); L.turn = "you"; L.dice = 0; L.phase = "roll"; L.busy = false; L.over = false;
+      S.inGame = "ludo";
+      showView("ludo");
+      updateLudoUI();
+      drawLudo();
+      cancelAnimationFrame(L.raf);
+      const loop = () => { if (S.inGame === "ludo" && !L.over) { L.pulse += 0.08; drawLudo(); L.raf = requestAnimationFrame(loop); } };
+      loop();
+    }
+    function stopLudo() { L.over = true; cancelAnimationFrame(L.raf); }
+    function ludoFinished(who) { return L.tokens[who].filter(t => t === 56).length; }
+    function updateLudoUI() {
+      $("ludoScoreboard").innerHTML = scoreboardHTML(
+        S.profile, L.opp, ludoFinished("you") + " / 4 home", ludoFinished("opp") + " / 4 home",
+        L.turn === "you", null, null, "YOUR TURN", "OPPONENT TURN");
+      const b = $("ludoBanner");
+      if (L.over) b.innerHTML = "";
+      else if (L.turn === "you") b.innerHTML = L.phase === "roll"
+        ? '<span class="mine">তোমার পালা — ডাইস রোল করো</span>'
+        : '<span class="mine">চাল দেওয়ার জন্য জ্বলজ্বল করা গুটিতে ট্যাপ করো</span>';
+      else b.innerHTML = '<span class="theirs">' + L.opp.name + ' খেলছে…</span>';
+      $("dice").classList.toggle("disabled", !(L.turn === "you" && L.phase === "roll" && !L.busy));
+      $("diceHint").textContent = L.turn === "you" ? (L.phase === "roll" ? "ডাইস রোল করো" : "গুটি বাছাই করো") : L.opp.name + "-এর পালা";
+      $("diceValue").textContent = L.dice ? "এসেছে: " + L.dice : "—";
+    }
+    function drawDiceFace(v) {
+      const map = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+      document.querySelectorAll("#dice .pip").forEach(p =>
+        p.classList.toggle("show", (map[v] || []).includes(+p.dataset.p)));
+    }
+    function movableTokens(who, dice) {
+      const out = [];
+      L.tokens[who].forEach((p, i) => {
+        if (p === -1 && dice === 6) out.push(i);
+        else if (p >= 0 && p < 56 && p + dice <= 56) out.push(i);
+      });
+      return out;
+    }
+    function rollDice() {
+      if (L.turn !== "you" || L.phase !== "roll" || L.busy || L.over) return;
+      doRoll("you");
+    }
+    function doRoll(who) {
+      L.busy = true;
+      const d = $("dice");
+      d.classList.add("shaking");
+      let ticks = 0;
+      const iv = setInterval(() => { drawDiceFace(1 + Math.floor(Math.random() * 6)); blip(300 + Math.random() * 200, 0.04, "square"); ticks++; }, 70);
+      setTimeout(() => {
+        clearInterval(iv); d.classList.remove("shaking");
+        L.dice = 1 + Math.floor(Math.random() * 6);
+        drawDiceFace(L.dice);
+        L.busy = false; L.phase = "move";
+        updateLudoUI(); drawLudo();
+        const moves = movableTokens(who, L.dice);
+        if (!moves.length) {
+          setTimeout(() => endLudoTurn(false), 800);
+        } else if (who === "opp") {
+          setTimeout(() => botLudoMove(moves), 750);
+        }
+      }, 480);
+    }
+    function applyLudoMove(who, idx) {
+      const dice = L.dice;
+      let p = L.tokens[who][idx];
+      p = (p === -1) ? 0 : p + dice;
+      L.tokens[who][idx] = p;
+      let captured = false, finished = false;
+      if (p === 56) finished = true;
+      if (p >= 0 && p <= 50) {
+        const cellIdx = (LUDO_START[who] + p) % 52;
+        if (!SAFE.has(cellIdx)) {
+          const other = who === "you" ? "opp" : "you";
+          L.tokens[other].forEach((op, oi) => {
+            if (op >= 0 && op <= 50 && (LUDO_START[other] + op) % 52 === cellIdx) {
+              L.tokens[other][oi] = -1; captured = true;
+            }
+          });
+        }
+      }
+      if (captured) blip(180, 0.2, "sawtooth");
+      if (finished) blip(920, 0.15);
+      drawLudo();
+      if (L.tokens[who].every(t => t === 56)) { endLudoGame(who); return; }
+      const extra = dice === 6 || captured || finished;
+      endLudoTurn(extra);
+    }
+    function endLudoTurn(extra) {
+      if (L.over) return;
+      L.dice = 0; L.phase = "roll";
+      if (!extra) L.turn = L.turn === "you" ? "opp" : "you";
+      updateLudoUI(); drawLudo();
+      if (L.turn === "opp" && !L.over) setTimeout(() => { if (!L.over && S.inGame === "ludo") doRoll("opp"); }, 850);
+    }
+    function botLudoMove(moves) {
+      if (L.over) return;
+      const dice = L.dice;
+      let best = moves[0], bestScore = -1e9;
+      moves.forEach(i => {
+        const p = L.tokens.opp[i];
+        let sc = Math.random() * 4;
+        if (p === -1) sc += 60;
+        const np = p === -1 ? 0 : p + dice;
+        if (np === 56) sc += 55;
+        if (np >= 0 && np <= 50) {
+          const ci = (LUDO_START.opp + np) % 52;
+          L.tokens.you.forEach(yp => {
+            if (yp >= 0 && yp <= 50 && (LUDO_START.you + yp) % 52 === ci && !SAFE.has(ci)) sc += 80;
+          });
+          if (SAFE.has(ci)) sc += 15;
+          L.tokens.you.forEach(yp => {
+            if (yp >= 0 && yp <= 50) {
+              const yi = (LUDO_START.you + yp) % 52;
+              let d = (ci - yi + 52) % 52;
+              if (d >= 1 && d <= 6 && !SAFE.has(ci)) sc -= 25;
+            }
+          });
+        }
+        sc += np * 0.6;
+        if (sc > bestScore) { bestScore = sc; best = i; }
+      });
+      applyLudoMove("opp", best);
+    }
+    function endLudoGame(winner) {
+      L.over = true;
+      updateLudoUI(); drawLudo();
+      const won = winner === "you";
+      setTimeout(() => {
+        S.inGame = null;
+        showResult("ludo", L.opp, won, false,
+          won ? "তুমি চারটা গুটিই ফিনিশে পৌঁছে দিয়েছো!" : L.opp.name + " চারটা গুটি ফিনিশ করে ফেলেছে।");
+      }, 700);
+    }
+    $("dice").addEventListener("click", rollDice);
+    $("ludoCanvas").addEventListener("click", e => {
+      if (L.turn !== "you" || L.phase !== "move" || L.busy || L.over) return;
+      const rect = e.target.getBoundingClientRect();
+      const gx = (e.clientX - rect.left) / rect.width * 15;
+      const gy = (e.clientY - rect.top) / rect.height * 15;
+      const moves = movableTokens("you", L.dice);
+      for (const i of moves) {
+        const p = L.tokens.you[i];
+        const cell = p === -1 ? LUDO_BASE.you[i] : tokenCell("you", p);
+        if (Math.abs(gx - (cell[0] + 0.5)) < 0.62 && Math.abs(gy - (cell[1] + 0.5)) < 0.62) {
+          applyLudoMove("you", i); return;
+        }
+      }
+    });
+    /* ----- Ludo board drawing ----- */
+    function drawLudo() {
+      const cv = $("ludoCanvas"); if (!cv) return;
+      const ctx = cv.getContext("2d");
+      const W = cv.width, cs = W / 15;
+      ctx.clearRect(0, 0, W, W);
+      ctx.fillStyle = "#fdfdf8"; ctx.fillRect(0, 0, W, W);
+      /* bases */
+      const baseDraw = (bx, by, color) => {
+        ctx.fillStyle = color; ctx.fillRect(bx * cs, by * cs, 6 * cs, 6 * cs);
+        ctx.fillStyle = "#fff";
+        roundRect(ctx, (bx + 1) * cs, (by + 1) * cs, 4 * cs, 4 * cs, 10); ctx.fill();
+      };
+      baseDraw(0, 0, LUDO_COLOR.you); baseDraw(9, 0, "#e8a13a");
+      baseDraw(0, 9, "#d93a2b"); baseDraw(9, 9, LUDO_COLOR.opp);
+      /* track cells */
+      const cellDraw = (x, y, fill) => {
+        ctx.fillStyle = fill; ctx.fillRect(x * cs, y * cs, cs, cs);
+        ctx.strokeStyle = "#c9cfc4"; ctx.lineWidth = 1.5; ctx.strokeRect(x * cs, y * cs, cs, cs);
+      };
+      TRACK.forEach((c, i) => {
+        let fill = "#ffffff";
+        if (i === LUDO_START.you) fill = LUDO_COLOR.you;
+        if (i === LUDO_START.opp) fill = LUDO_COLOR.opp;
+        cellDraw(c[0], c[1], fill);
+        if (SAFE.has(i) && i !== LUDO_START.you && i !== LUDO_START.opp) {
+          ctx.fillStyle = "#8a9384"; ctx.font = "bold " + (cs * 0.52) + "px sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("★", (c[0] + 0.5) * cs, (c[1] + 0.54) * cs);
+        }
+      });
+      /* home columns + mouths */
+      LUDO_HOME.you.forEach(c => cellDraw(c[0], c[1], "#8fd694"));
+      LUDO_HOME.opp.forEach(c => cellDraw(c[0], c[1], "#93b8f5"));
+      cellDraw(7, 0, "#e8f3e8"); cellDraw(7, 14, "#e8eefc");
+      cellDraw(0, 7, "#fdeaea"); cellDraw(14, 7, "#fdf3dd");
+      [[7,1],[7,2],[7,3],[7,4],[7,5]].forEach(() => {});
+      /* center */
+      const cx = 6 * cs, cy = 6 * cs, cz = 3 * cs;
+      const tri = (x1, y1, x2, y2, x3, y3, col) => {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill();
+      };
+      tri(cx, cy, cx + cz, cy, cx + cz / 2, cy + cz / 2, "#e8a13a");
+      tri(cx + cz, cy, cx + cz, cy + cz, cx + cz / 2, cy + cz / 2, LUDO_COLOR.opp);
+      tri(cx + cz, cy + cz, cx, cy + cz, cx + cz / 2, cy + cz / 2, "#d93a2b");
+      tri(cx, cy + cz, cx, cy, cx + cz / 2, cy + cz / 2, LUDO_COLOR.you);
+      /* base spots */
+      ["you", "opp"].forEach(who => {
+        LUDO_BASE[who].forEach(c => {
+          ctx.beginPath(); ctx.arc((c[0] + 0.5) * cs, (c[1] + 0.5) * cs, cs * 0.34, 0, 7);
+          ctx.fillStyle = "#fff"; ctx.fill();
+          ctx.strokeStyle = LUDO_COLOR[who]; ctx.lineWidth = 3; ctx.stroke();
+        });
+      });
+      /* tokens */
+      const moves = (L.turn === "you" && L.phase === "move" && !L.over) ? movableTokens("you", L.dice) : [];
+      const drawToken = (who, i) => {
+        const p = L.tokens[who][i];
+        const cell = p === -1 ? LUDO_BASE[who][i] : tokenCell(who, p);
+        if (!cell) return;
+        let ox = 0, oy = 0;
+        ["you", "opp"].forEach(w2 => L.tokens[w2].forEach((p2, i2) => {
+          if (!(w2 === who && i2 === i) && p2 !== -1 && p !== -1) {
+            const c2 = tokenCell(w2, p2);
+            if (c2 && c2[0] === cell[0] && c2[1] === cell[1]) { ox = (i % 2 ? 0.16 : -0.16); oy = (i < 2 ? -0.16 : 0.16); }
+          }
+        }));
+        const x = (cell[0] + 0.5 + ox) * cs, y = (cell[1] + 0.5 + oy) * cs;
+        const r = cs * (p === 56 ? 0.3 : 0.36);
+        const isMove = who === "you" && moves.includes(i);
+        if (isMove) {
+          ctx.beginPath(); ctx.arc(x, y, r + 5 + Math.sin(L.pulse) * 2.5, 0, 7);
+          ctx.strokeStyle = "#f2b33d"; ctx.lineWidth = 4; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
+        ctx.fillStyle = LUDO_COLOR[who]; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, 7);
+        ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
+      };
+      ["you", "opp"].forEach(who => L.tokens[who].forEach((_, i) => drawToken(who, i)));
+    }
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    </script>
+
+    <script>
+    "use strict";
+    /* ============================================================
+       CARROM
+    ============================================================ */
+    const CW = 760, PLAY = { l: 46, t: 46, r: 714, b: 714 };
+    const POCKETS = [[62, 62], [698, 62], [62, 698], [698, 698]];
+    const POCKET_R = 27, COIN_R = 16, STRIKER_R = 21;
+    const BASE_Y = { you: 622, opp: 138 }, BASE_X = [150, 610];
+    const C = {
+      opp: null, coins: [], striker: null, turn: "you",
+      score: { you: 0, opp: 0 }, moving: false, over: false,
+      aiming: false, aimDX: 0, aimDY: 0, power: 0, sliding: false,
+      shotPocketed: null, raf: 0, phase: "play"
+    };
+    function carromSetupCoins() {
+      const coins = [];
+      const cx = CW / 2, cy = CW / 2;
+      coins.push({ x: cx, y: cy, vx: 0, vy: 0, type: "R", active: true });
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        coins.push({ x: cx + Math.cos(a) * 34, y: cy + Math.sin(a) * 34, vx: 0, vy: 0, type: i % 2 ? "B" : "W", active: true });
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i + 0.5) / 12 * Math.PI * 2;
+        coins.push({ x: cx + Math.cos(a) * 68, y: cy + Math.sin(a) * 68, vx: 0, vy: 0, type: i % 2 ? "W" : "B", active: true });
+      }
+      return coins;
+    }
+    function resetStriker() {
+      C.striker = { x: CW / 2, y: BASE_Y[C.turn], vx: 0, vy: 0, active: true };
+    }
+    function startCarrom(opp) {
+      C.opp = opp; C.coins = carromSetupCoins();
+      C.turn = "you"; C.score = { you: 0, opp: 0 };
+      C.moving = false; C.over = false; C.aiming = false; C.power = 0; C.phase = "play";
+      S.inGame = "carrom";
+      resetStriker();
+      showView("carrom");
+      updateCarromUI(); drawCarrom();
+    }
+    function stopCarrom() { C.over = true; cancelAnimationFrame(C.raf); }
+    function coinsLeft(type) { return C.coins.filter(c => c.active && c.type === type).length; }
+    function updateCarromUI() {
+      $("carromScoreboard").innerHTML = scoreboardHTML(
+        S.profile, C.opp, C.score.you, C.score.opp, C.turn === "you",
+        "#f7ead2", "#2b2b2b", "YOUR TURN", "OPPONENT TURN");
+      const b = $("carromBanner");
+      if (C.over) b.innerHTML = "";
+      else if (C.turn === "you") b.innerHTML = '<span class="mine">তোমার পালা — স্ট্রাইকার সাজিয়ে শট নাও</span>';
+      else b.innerHTML = '<span class="theirs">' + C.opp.name + ' শট নিচ্ছে…</span>';
+    }
+    /* ----- physics ----- */
+    function carromShoot(vx, vy) {
+      C.striker.vx = vx; C.striker.vy = vy;
+      C.moving = true; C.shotPocketed = [];
+      blip(200, 0.08, "square");
+      carromLoop();
+    }
+    function carromLoop() {
+      const step = () => {
+        physicsStep();
+        drawCarrom();
+        if (ballsMoving()) { C.raf = requestAnimationFrame(step); }
+        else { C.moving = false; resolveCarromTurn(); }
+      };
+      C.raf = requestAnimationFrame(step);
+    }
+    function ballsMoving() {
+      const all = C.coins.filter(c => c.active).concat(C.striker && C.striker.active ? [C.striker] : []);
+      return all.some(b => Math.abs(b.vx) > 0.06 || Math.abs(b.vy) > 0.06);
+    }
+    function physicsStep() {
+      const balls = C.coins.filter(c => c.active).map(c => ({ b: c, r: COIN_R, isStriker: false }));
+      if (C.striker && C.striker.active) balls.push({ b: C.striker, r: STRIKER_R, isStriker: true });
+      balls.forEach(o => {
+        const b = o.b;
+        b.x += b.vx; b.y += b.vy;
+        b.vx *= 0.988; b.vy *= 0.988;
+        if (Math.abs(b.vx) < 0.05) b.vx = 0;
+        if (Math.abs(b.vy) < 0.05) b.vy = 0;
+        if (b.x < PLAY.l + o.r) { b.x = PLAY.l + o.r; b.vx = Math.abs(b.vx) * 0.82; }
+        if (b.x > PLAY.r - o.r) { b.x = PLAY.r - o.r; b.vx = -Math.abs(b.vx) * 0.82; }
+        if (b.y < PLAY.t + o.r) { b.y = PLAY.t + o.r; b.vy = Math.abs(b.vy) * 0.82; }
+        if (b.y > PLAY.b - o.r) { b.y = PLAY.b - o.r; b.vy = -Math.abs(b.vy) * 0.82; }
+        for (const pk of POCKETS) {
+          const d = Math.hypot(b.x - pk[0], b.y - pk[1]);
+          if (d < POCKET_R + 4) {
+            b.active = false; b.vx = 0; b.vy = 0;
+            if (o.isStriker) C.shotPocketed.push("STRIKER");
+            else { C.shotPocketed.push(b.type); blip(520, 0.1); }
+            break;
+          }
+        }
+      });
+      const act = balls.filter(o => o.b.active);
+      for (let i = 0; i < act.length; i++) {
+        for (let j = i + 1; j < act.length; j++) {
+          const A = act[i], B = act[j];
+          const dx = B.b.x - A.b.x, dy = B.b.y - A.b.y;
+          const dist = Math.hypot(dx, dy), min = A.r + B.r;
+          if (dist > 0 && dist < min) {
+            const nx = dx / dist, ny = dy / dist;
+            const overlap = (min - dist) / 2;
+            A.b.x -= nx * overlap; A.b.y -= ny * overlap;
+            B.b.x += nx * overlap; B.b.y += ny * overlap;
+            const mA = A.isStriker ? 2.2 : 1, mB = B.isStriker ? 2.2 : 1;
+            const rvx = B.b.vx - A.b.vx, rvy = B.b.vy - A.b.vy;
+            const vel = rvx * nx + rvy * ny;
+            if (vel < 0) {
+              const imp = -(1.92) * vel / (1 / mA + 1 / mB);
+              A.b.vx -= imp / mA * nx; A.b.vy -= imp / mA * ny;
+              B.b.vx += imp / mB * nx; B.b.vy += imp / mB * ny;
+              blip(340, 0.03, "square");
+            }
+          }
+        }
+      }
+    }
+    function resolveCarromTurn() {
+      if (C.over) return;
+      const me = C.turn, other = me === "you" ? "opp" : "you";
+      const mine = me === "you" ? "W" : "B";
+      const theirs = me === "you" ? "B" : "W";
+      const pk = C.shotPocketed || [];
+      const foul = pk.includes("STRIKER");
+      let again = false;
+      pk.forEach(t => {
+        if (t === mine) { C.score[me] += 10; again = true; }
+        else if (t === "R") { C.score[me] += 10; again = true; }
+        else if (t === theirs) { C.score[other] += 10; }
+      });
+      if (foul) {
+        again = false;
+        /* return one of shooter's pocketed coins to the centre */
+        const back = C.coins.find(c => !c.active && c.type === mine);
+        if (back) {
+          back.active = true; back.x = CW / 2 + (Math.random() * 30 - 15); back.y = CW / 2 + (Math.random() * 30 - 15);
+          back.vx = 0; back.vy = 0; C.score[me] = Math.max(0, C.score[me] - 10);
+        }
+        toast("ফাউল! স্ট্রাইকার পকেটে পড়েছে");
+      }
+      C.shotPocketed = null;
+      /* game end: a colour fully cleared */
+      if (coinsLeft("W") === 0 || coinsLeft("B") === 0) { endCarromGame(); return; }
+      if (!again) C.turn = other;
+      resetStriker();
+      updateCarromUI(); drawCarrom();
+      if (C.turn === "opp" && !C.over) setTimeout(botCarromShot, 1100);
+    }
+    function endCarromGame() {
+      C.over = true;
+      updateCarromUI(); drawCarrom();
+      const won = C.score.you > C.score.opp, draw = C.score.you === C.score.opp;
+      setTimeout(() => {
+        S.inGame = null;
+        showResult("carrom", C.opp, won, draw,
+          "Final score — You " + C.score.you + " : " + C.score.opp + " " + C.opp.name);
+      }, 700);
+    }
+    function botCarromShot() {
+      if (C.over || C.moving || S.inGame !== "carrom" || C.turn !== "opp") return;
+      const mine = "B";
+      const targets = C.coins.filter(c => c.active && (c.type === mine || c.type === "R"));
+      if (!targets.length) { resolveCarromTurn(); return; }
+      /* choose coin + pocket with the straightest line */
+      let best = null;
+      targets.forEach(coin => {
+        POCKETS.forEach(pk => {
+          const dx = pk[0] - coin.x, dy = pk[1] - coin.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const gx = coin.x - dx / d * (COIN_R + STRIKER_R - 2);
+          const gy = coin.y - dy / d * (COIN_R + STRIKER_R - 2);
+          if (gy < BASE_Y.opp - 30 || gy > BASE_Y.opp + 90) return;
+          const sx = Math.max(BASE_X[0], Math.min(BASE_X[1], gx));
+          const score = d + Math.abs(gx - sx) * 2 + (coin.type === "R" ? -20 : 0);
+          if (!best || score < best.score) best = { coin, pk, sx, gx, gy, score };
+        });
+      });
+      if (!best) { /* fallback: hit nearest coin */
+        const coin = targets[0];
+        best = { coin, sx: Math.max(BASE_X[0], Math.min(BASE_X[1], coin.x)), gx: coin.x, gy: coin.y };
+      }
+      C.striker.x = best.sx; C.striker.y = BASE_Y.opp;
+      drawCarrom();
+      setTimeout(() => {
+        if (C.over || S.inGame !== "carrom") return;
+        let ang = Math.atan2(best.gy - C.striker.y, best.gx - C.striker.x);
+        ang += (Math.random() - 0.5) * 0.055;
+        const dist = Math.hypot(best.gx - C.striker.x, best.gy - C.striker.y);
+        const speed = Math.min(30, 13 + dist * 0.028 + Math.random() * 3);
+        carromShoot(Math.cos(ang) * speed, Math.sin(ang) * speed);
+      }, 650);
+    }
+    /* ----- aiming controls ----- */
+    function canvasPos(e) {
+      const cv = $("carromCanvas"), rect = cv.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) / rect.width * CW, y: (e.clientY - rect.top) / rect.height * CW };
+    }
+    function trajectoryPreview() {
+      /* simulate striker path with wall bounces until it nears a coin */
+      let x = C.striker.x, y = C.striker.y;
+      let dx = C.aimDX, dy = C.aimDY;
+      const pts = [[x, y]];
+      let remaining = 620, hitCoin = null;
+      for (let bounce = 0; bounce < 3 && remaining > 0; bounce++) {
+        let tWall = remaining, wall = null;
+        if (dx > 0.001) { const t = (PLAY.r - STRIKER_R - x) / dx; if (t < tWall) { tWall = t; wall = "r"; } }
+        if (dx < -0.001) { const t = (PLAY.l + STRIKER_R - x) / dx; if (t < tWall) { tWall = t; wall = "l"; } }
+        if (dy > 0.001) { const t = (PLAY.b - STRIKER_R - y) / dy; if (t < tWall) { tWall = t; wall = "b"; } }
+        if (dy < -0.001) { const t = (PLAY.t + STRIKER_R - y) / dy; if (t < tWall) { tWall = t; wall = "t"; } }
+        let tCoin = Infinity, coinHit = null;
+        C.coins.filter(c => c.active).forEach(c => {
+          const rx = c.x - x, ry = c.y - y;
+          const proj = rx * dx + ry * dy;
+          if (proj <= 0) return;
+          const perp2 = rx * rx + ry * ry - proj * proj;
+          const rr = COIN_R + STRIKER_R;
+          if (perp2 < rr * rr) {
+            const t = proj - Math.sqrt(rr * rr - perp2);
+            if (t < tCoin) { tCoin = t; coinHit = c; }
+          }
+        });
+        if (coinHit && tCoin < tWall) {
+          pts.push([x + dx * tCoin, y + dy * tCoin]);
+          hitCoin = coinHit; remaining = 0; break;
+        }
+        x += dx * tWall; y += dy * tWall;
+        pts.push([x, y]);
+        remaining -= tWall;
+        if (wall === "l" || wall === "r") dx = -dx; else if (wall) dy = -dy;
+        if (!wall) break;
+      }
+      return { pts, hitCoin };
+    }
+    const ccv = $("carromCanvas");
+    ccv.addEventListener("pointerdown", e => {
+      if (C.turn !== "you" || C.moving || C.over || S.inGame !== "carrom") return;
+      const p = canvasPos(e);
+      ccv.setPointerCapture(e.pointerId);
+      const nearStriker = Math.hypot(p.x - C.striker.x, p.y - C.striker.y) < 78;
+      const nearBase = Math.abs(p.y - BASE_Y.you) < 60;
+      if (nearStriker || nearBase) { C.sliding = true; C.aiming = false; C.slideStartX = p.x; C.strikerStartX = C.striker.x; }
+      else { C.sliding = false; beginAim(p); }
+      e.preventDefault();
+    });
+    ccv.addEventListener("pointermove", e => {
+      if (C.turn !== "you" || C.moving || C.over) return;
+      const p = canvasPos(e);
+      if (C.sliding) {
+        const dx = p.x - C.slideStartX;
+        const dy = p.y - BASE_Y.you;
+        if (Math.abs(dy) < 34 && !C.aiming) {
+          C.striker.x = Math.max(BASE_X[0], Math.min(BASE_X[1], C.strikerStartX + dx));
+          drawCarrom();
+        } else {
+          C.aiming = true; /* pulled away from the line: striker position locks, aim begins */
+          updateAim(p);
+        }
+      } else if (C.aiming) updateAim(p);
+    });
+    function beginAim(p) {
+      C.aiming = true; updateAim(p);
+    }
+    function updateAim(p) {
+      const dx = C.striker.x - p.x, dy = C.striker.y - p.y; /* pull-back: shot goes opposite the drag */
+      const d = Math.hypot(dx, dy);
+      if (d < 8) { C.power = 0; return; }
+      C.aimDX = dx / d; C.aimDY = dy / d;
+      C.power = Math.min(1, d / 240);
+      $("powerWrap").classList.add("show");
+      $("powerFill").style.width = Math.round(C.power * 100) + "%";
+      $("powerPct").textContent = Math.round(C.power * 100) + "%";
+      drawCarrom();
+    }
+    function endPointer() {
+      if (C.aiming && C.power > 0.07 && C.turn === "you" && !C.moving && !C.over) {
+        const speed = 6 + C.power * 25;
+        const vx = C.aimDX * speed, vy = C.aimDY * speed;
+        C.aiming = false; C.sliding = false; C.power = 0;
+        $("powerWrap").classList.remove("show");
+        carromShoot(vx, vy);
+      } else {
+        C.aiming = false; C.sliding = false; C.power = 0;
+        $("powerWrap").classList.remove("show");
+        if (!C.moving) drawCarrom();
+      }
+    }
+    ccv.addEventListener("pointerup", endPointer);
+    ccv.addEventListener("pointercancel", endPointer);
+    /* ----- carrom drawing ----- */
+    function drawCarrom() {
+      const cv = $("carromCanvas"); if (!cv) return;
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, CW, CW);
+      /* frame */
+      ctx.fillStyle = "#7a4a21"; ctx.fillRect(0, 0, CW, CW);
+      ctx.fillStyle = "#96662c"; ctx.fillRect(10, 10, CW - 20, CW - 20);
+      ctx.fillStyle = "#f3e2bb"; ctx.fillRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
+      ctx.strokeStyle = "#8a6a34"; ctx.lineWidth = 2; ctx.strokeRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
+      /* centre art */
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 96, 0, 7); ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 30, 0, 7); ctx.fillStyle = "#e8b4a0"; ctx.fill(); ctx.strokeStyle = "#c0392b"; ctx.stroke();
+      /* baselines */
+      [["you", "#c0392b"], ["opp", "#274b9f"]].forEach(([who, col]) => {
+        const y = BASE_Y[who];
+        ctx.strokeStyle = "#3a3a3a"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(BASE_X[0], y); ctx.lineTo(BASE_X[1], y); ctx.stroke();
+        [BASE_X[0], BASE_X[1]].forEach(x => {
+          ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.fillStyle = col; ctx.fill();
+          ctx.strokeStyle = "#3a3a3a"; ctx.lineWidth = 2; ctx.stroke();
+        });
+        /* arrows */
+        ctx.fillStyle = "rgba(0,0,0,.35)";
+        const dir = who === "you" ? -1 : 1;
+        [[150, 70], [610, 70], [150, -70], [610, -70]].forEach(() => {});
+        ctx.beginPath();
+        ctx.moveTo(120, y + dir * 34); ctx.lineTo(150, y + dir * 8); ctx.lineTo(180, y + dir * 34); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(580, y + dir * 34); ctx.lineTo(610, y + dir * 8); ctx.lineTo(640, y + dir * 34); ctx.closePath(); ctx.fill();
+      });
+      /* pockets */
+      POCKETS.forEach(pk => {
+        ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R, 0, 7); ctx.fillStyle = "#191410"; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = "#5d3a12"; ctx.stroke();
+      });
+      /* aim guide + trajectory preview */
+      if (C.aiming && C.power > 0.02 && C.striker && C.striker.active) {
+        const { pts, hitCoin } = trajectoryPreview();
+        ctx.save();
+        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = "rgba(20,32,26,.75)"; ctx.lineWidth = 3;
+        ctx.beginPath();
+        pts.forEach((pt, i) => i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const last = pts[pts.length - 1];
+        ctx.beginPath(); ctx.arc(last[0], last[1], STRIKER_R, 0, 7);
+        ctx.strokeStyle = "rgba(20,32,26,.5)"; ctx.lineWidth = 2; ctx.stroke();
+        if (hitCoin) {
+          ctx.beginPath(); ctx.arc(hitCoin.x, hitCoin.y, COIN_R + 6, 0, 7);
+          ctx.strokeStyle = "#d93a2b"; ctx.lineWidth = 3; ctx.stroke();
+        }
+        ctx.restore();
+      }
+      /* coins */
+      C.coins.filter(c => c.active).forEach(c => {
+        ctx.beginPath(); ctx.arc(c.x, c.y, COIN_R, 0, 7);
+        ctx.fillStyle = c.type === "W" ? "#f7ead2" : c.type === "B" ? "#2b2b2b" : "#d93a2b";
+        ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = c.type === "W" ? "#b98a44" : c.type === "B" ? "#000" : "#8f1d12"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, 7);
+        ctx.fillStyle = c.type === "W" ? "#d9b878" : c.type === "B" ? "#555" : "#ffb3a7"; ctx.fill();
+      });
+      /* striker */
+      if (C.striker && C.striker.active) {
+        const st = C.striker;
+        ctx.beginPath(); ctx.arc(st.x, st.y, STRIKER_R, 0, 7);
+        ctx.fillStyle = "#fdf6e3"; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = "#c0392b"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(st.x, st.y, 8, 0, 7);
+        ctx.fillStyle = "#c0392b"; ctx.fill();
+        if (C.turn === "you" && !C.moving && !C.over) {
+          ctx.beginPath(); ctx.arc(st.x, st.y, STRIKER_R + 7 + Math.sin(Date.now() / 300) * 2, 0, 7);
+          ctx.strokeStyle = "rgba(21,146,74,.55)"; ctx.lineWidth = 3; ctx.stroke();
+        }
+      }
+    }
+
+    /* ================= Init ================= */
+    renderProfile();
+    renderHistory();
+    drawDiceFace(6);
+    </script>
+
+    <script>
+    "use strict";
+    /* Keep the home welcome banner in sync with the saved profile */
+    (function () {
+      function syncWelcome() {
+        try {
+          var wn = document.getElementById("welcomeName");
+          if (!wn) return;
+          wn.textContent = S.profile.name;
+          document.getElementById("welcomeLevel").textContent = S.level || levelOf(S.xp);
+          var _into = (typeof S.xpInto === "number") ? S.xpInto : (S.xp % 200);
+          document.getElementById("welcomeXpFill").style.width = ((_into / (S.xpNext || 200)) * 100) + "%";
+          var bal = document.getElementById("addCoinBalance");
+          if (bal) bal.textContent = S.coins;
+        } catch (e) { /* state not ready yet */ }
+      }
+      syncWelcome();
+      setInterval(syncWelcome, 600);
+    })();
+    </script>
+
+    <script>
+    "use strict";
+    /* ============================================================
+       AUTH — Login / Create account (server-backed)
+       Accounts live on the server now: register / login / logout /
+       password reset all go through POST /actions. The session token
+       is kept in sessionStorage (this tab only). Nothing about the
+       accounts is stored in this browser any more.
+       NOTE: the password-reset code is issued by the server but is
+       NOT shown on screen any more (the demo code box is gone) —
+       until SMS delivery exists, a player cannot complete a reset.
+    ============================================================ */
+    (function () {
+      var el = function (id) { return document.getElementById(id); };
+      var gate = el("authGate");
+      if (!gate) return;
+
+      function validPhone(ph) { return /^01\d{9}$/.test(ph); }
+      function err(id, msg) { var e = el(id); if (!e) return; e.textContent = msg || ""; e.classList.toggle("show", !!msg); }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+      /* ---------- Referral view — stats come from the server ---------- */
+      function renderRefer() {
+        var codeEl = el("refMyCode"), pc = el("profileRefCode"), sub = el("refRowSub");
+        var st = S.meStats || {};
+        if (codeEl) codeEl.textContent = S.referCode || "—";
+        if (pc) pc.textContent = S.referCode || "—";
+        if (sub && S.referCode) sub.textContent = "তোমার কোড: " + S.referCode + " · বন্ধু টপআপ করলেই 150 কয়েন";
+        if (el("refStatJoined")) el("refStatJoined").textContent = st.invitedCount || 0;
+        if (el("refStatEarned")) el("refStatEarned").textContent = st.referralEarned || 0;
+        if (el("refStatPending")) el("refStatPending").textContent = st.referralPendingCount || 0;
+        var list = el("refFriendList");
+        if (!list) return;
+        /* The server reports counts, not a per-friend list — show one
+           summary row instead of individual friends. */
+        if (!st.invitedCount) {
+          list.innerHTML = '<div class="empty-box"><div class="big">👥</div>এখনো কেউ তোমার কোড ব্যবহার করেনি।<br/>বন্ধুদের কোডটা পাঠিয়ে দাও!</div>';
+          return;
+        }
+        list.innerHTML = '<div class="ref-friend"><div class="rf-t"><b>' + st.invitedCount + ' জন বন্ধু</b><span>তোমার কোড ব্যবহার করে জয়েন করেছে</span></div>' +
+          '<span class="ref-badge ' + (st.referralEarned > 0 ? "done" : "wait") + '">' + (st.referralEarned > 0 ? "+" + st.referralEarned + " ✓" : "অপেক্ষমাণ") + '</span></div>';
+      }
+      window.LC_renderRefer = renderRefer;
+
+      function showPanel(name) {
+        ["Login", "Signup", "Forgot1", "Forgot2"].forEach(function (n) {
+          el("panel" + n).classList.toggle("on", n === name);
+        });
+        el("authTabs").style.display = (name === "Login" || name === "Signup") ? "flex" : "none";
+        el("tabLogin").classList.toggle("on", name === "Login");
+        el("tabSignup").classList.toggle("on", name === "Signup");
+        ["loginErr", "suErr", "fgErr", "fg2Err"].forEach(function (id) { err(id, ""); });
+        gate.scrollTop = 0;
+      }
+      function enterApp(profile) {
+        applyProfile(profile);
+        renderProfile();
+        renderRefer();
+        var ls = el("logoutSub");
+        if (ls) ls.textContent = "লগইন করা আছে · " + profile.phone;
+        gate.classList.remove("show");
+        document.body.style.overflow = "";
+        /* Fill in referral stats + activity lists from the server. */
+        refreshMe().catch(function () { /* stats stay empty */ });
+        refreshActivity();
+      }
+      function lockGate() {
+        gate.classList.add("show");
+        document.body.style.overflow = "hidden";
+      }
+
+      /* Tabs + panel switches */
+      el("tabLogin").addEventListener("click", function () { showPanel("Login"); });
+      el("tabSignup").addEventListener("click", function () { showPanel("Signup"); });
+      el("toSignup").addEventListener("click", function () { showPanel("Signup"); });
+      el("toLogin").addEventListener("click", function () { showPanel("Login"); });
+      document.querySelectorAll("[data-backlogin]").forEach(function (b) {
+        b.addEventListener("click", function () { showPanel("Login"); });
+      });
+
+      /* Show / hide password */
+      document.querySelectorAll(".pass-eye").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var inp = el(b.getAttribute("data-eye"));
+          if (!inp) return;
+          inp.type = inp.type === "password" ? "text" : "password";
+          b.textContent = inp.type === "password" ? "👁" : "🙈";
+          inp.focus();
+        });
+      });
+
+      /* ---------- LOGIN — number + password only ---------- */
+      function doLogin() {
+        var ph = el("loginPhone").value.trim(), pw = el("loginPass").value;
+        if (!validPhone(ph)) return err("loginErr", "সঠিক 11 ডিজিটের মোবাইল নম্বর দাও (01 দিয়ে শুরু)।");
+        if (!pw) return err("loginErr", "পাসওয়ার্ডটা লিখো।");
+        err("loginErr", "");
+        el("loginBtn").disabled = true;
+        window.LC_API.call("login", { phone: ph, password: pw }).then(function (d) {
+          el("loginBtn").disabled = false;
+          el("loginPass").value = "";
+          window.LC_API.setToken(d.token);
+          enterApp(d.profile);
+          toast("স্বাগতম, " + d.profile.name + "! 👋");
+          blip(880, 0.12);
+        }).catch(function (e) {
+          el("loginBtn").disabled = false;
+          err("loginErr", e.message);
+          blip(240, 0.15, "triangle");
+        });
+      }
+      el("loginBtn").addEventListener("click", doLogin);
+      el("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+      el("loginPhone").addEventListener("keydown", function (e) { if (e.key === "Enter") el("loginPass").focus(); });
+
+      /* ---------- CREATE ACCOUNT — no code / verification ---------- */
+      function doSignup() {
+        var name = el("suName").value.trim(), ph = el("suPhone").value.trim(),
+            em = el("suEmail").value.trim(), pw = el("suPass").value, pw2 = el("suPass2").value,
+            refIn = el("suRef").value.trim().toUpperCase();
+        if (name.length < 2) return err("suErr", "তোমার নামটা লিখো।");
+        if (!validPhone(ph)) return err("suErr", "সঠিক 11 ডিজিটের মোবাইল নম্বর দাও (01 দিয়ে শুরু)।");
+        if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err("suErr", "ইমেইলটা ঠিকমতো লিখো — অথবা খালি রেখে দাও।");
+        if (pw.length < 6) return err("suErr", "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+        if (pw !== pw2) return err("suErr", "দুইটা পাসওয়ার্ড মিলছে না।");
+        el("signupBtn").disabled = true;
+        /* Email is NOT sent to the server (it has no email field) — it is
+           only format-checked here. Referral code is optional. */
+        var args = { name: name, phone: ph, password: pw };
+        if (refIn) args.referCode = refIn;
+        window.LC_API.call("register", args).then(function (d) {
+          el("signupBtn").disabled = false;
+          el("suPass").value = ""; el("suPass2").value = ""; el("suRef").value = "";
+          window.LC_API.setToken(d.token);
+          enterApp(d.profile);
+          toast("অ্যাকাউন্ট তৈরি হয়েছে — স্বাগতম, " + name + "! তোমার রেফার কোড: " + d.profile.referCode + " 🎉");
+          blip(990, 0.14);
+        }).catch(function (e) {
+          el("signupBtn").disabled = false;
+          err("suErr", e.message);
+          blip(240, 0.15, "triangle");
+        });
+      }
+      el("signupBtn").addEventListener("click", doSignup);
+      el("suPass2").addEventListener("keydown", function (e) { if (e.key === "Enter") doSignup(); });
+
+      /* ---------- FORGOT PASSWORD — code comes by SMS (not shown here) ---------- */
+      var resetPhone = null;
+      el("forgotLink").addEventListener("click", function () {
+        var ph = el("loginPhone").value.trim();
+        if (ph) el("fgId").value = ph;
+        showPanel("Forgot1");
+      });
+      el("fgSend").addEventListener("click", function () {
+        var idv = el("fgId").value.trim();
+        if (!idv) return err("fgErr", "মোবাইল নম্বর বা ইমেইলটা লিখো।");
+        if (idv.indexOf("@") > -1) return err("fgErr", "ইমেইলে কোড পাঠানো যায় না — মোবাইল নম্বর দাও।");
+        if (!validPhone(idv)) return err("fgErr", "সঠিক 11 ডিজিটের মোবাইল নম্বর দাও (01 দিয়ে শুরু)।");
+        err("fgErr", "");
+        el("fgSend").disabled = true;
+        /* The server issues a 6-digit code, but it is NOT displayed on
+           screen any more. Until SMS delivery exists, the player cannot
+           complete the reset — the code only exists in the API response. */
+        window.LC_API.call("requestPasswordReset", { phone: idv }).then(function () {
+          el("fgSend").disabled = false;
+          resetPhone = idv;
+          el("fgTarget").textContent = idv;
+          el("fgCode").value = ""; el("fgPass").value = ""; el("fgPass2").value = "";
+          showPanel("Forgot2");
+          toast("কোড পাঠানো হয়েছে ✓");
+          blip(880, 0.12);
+        }).catch(function (e) {
+          el("fgSend").disabled = false;
+          err("fgErr", e.message);
+          blip(240, 0.15, "triangle");
+        });
+      });
+      el("fgReset").addEventListener("click", function () {
+        if (!resetPhone) { showPanel("Forgot1"); return; }
+        var code = el("fgCode").value.trim(), pw = el("fgPass").value, pw2 = el("fgPass2").value;
+        if (code.length !== 6) return err("fg2Err", "৬ ডিজিটের কোডটা লিখো।");
+        if (pw.length < 6) return err("fg2Err", "নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+        if (pw !== pw2) return err("fg2Err", "দুইটা পাসওয়ার্ড মিলছে না।");
+        el("fgReset").disabled = true;
+        window.LC_API.call("resetPassword", { phone: resetPhone, code: code, newPassword: pw }).then(function () {
+          el("fgReset").disabled = false;
+          el("loginPhone").value = resetPhone;
+          el("loginPass").value = "";
+          resetPhone = null;
+          showPanel("Login");
+          toast("পাসওয়ার্ড বদলে গেছে ✓ নতুন পাসওয়ার্ড দিয়ে লগইন করো");
+          blip(990, 0.14);
+        }).catch(function (e) {
+          el("fgReset").disabled = false;
+          err("fg2Err", e.message);
+          blip(240, 0.15, "triangle");
+        });
+      });
+
+      /* Copy my referral code */
+      var cpBtn = el("refCopyBtn");
+      if (cpBtn) cpBtn.addEventListener("click", function () {
+        var code = el("refMyCode").textContent;
+        if (!code || code === "—") return;
+        function done() { toast("রেফার কোড কপি হয়েছে ✓ " + code); blip(880, 0.1); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done, function () { toast("তোমার রেফার কোড: " + code); });
+        } else toast("তোমার রেফার কোড: " + code);
+      });
+      document.querySelectorAll('[data-goto="refer"]').forEach(function (b) {
+        b.addEventListener("click", function () {
+          refreshMe().then(renderRefer).catch(function () { renderRefer(); });
+        });
+      });
+
+      /* ---------- LOG OUT (Profile) ---------- */
+      var lo = el("logoutBtn");
+      if (lo) lo.addEventListener("click", function () {
+        var t = window.LC_API.getToken();
+        if (t) window.LC_API.call("logout", { token: t }).catch(function () { /* ignore */ });
+        window.LC_API.clearToken();
+        el("loginPass").value = "";
+        showPanel("Login");
+        showView("home");
+        lockGate();
+        toast("লগআউট হয়েছে — আবার দেখা হবে!");
+      });
+
+      /* ---------- Session restore — stay logged in on this device ---------- */
+      (function init() {
+        var t = window.LC_API.getToken();
+        if (!t) { showPanel("Login"); lockGate(); return; }
+        window.LC_API.call("me", { token: t }).then(function (d) {
+          enterApp(d.profile);
+        }).catch(function (e) {
+          window.LC_API.clearToken();
+          showPanel("Login");
+          lockGate();
+          if (e.message && e.message.indexOf("ব্যান") > -1) err("loginErr", e.message);
+        });
+      })();
+    })();
+    </script>
+
+    <script>
+    "use strict";
+    /* ============================================================
+       WITHDRAW — 3 steps (server-backed):
+       1) Tap the bank-card style payout card → bKash / Nagad options open.
+       2) Pick a method, type the number, Save — savePayout stores it on
+          the server account.
+       3) Only once a number is saved does the withdraw form appear.
+          Minimum withdraw is 500 coins; submitting deducts the coins
+          on the server and leaves the request Pending for the admin.
+    ============================================================ */
+    (function () {
+      var WD_MIN = 500;
+      var el = function (id) { return document.getElementById(id); };
+      if (!el("wdBankCard")) return;
+
+      function fmtNum(n) { return String(n).replace(/(\d{5})(\d{3})(\d{3})/, "$1 $2 $3"); }
+      function methodName(m) { return m === "nagad" ? "Nagad" : "bKash"; }
+      function wdAmount() {
+        var v = parseInt((el("wdAmount").value || "").trim(), 10);
+        return Number.isFinite(v) ? v : NaN;
+      }
+
+      var panelOpen = false, selMethod = null;
+
+      function savedInfo() {
+        var m = S.profile.payoutMethod, n = S.profile.payoutNumber;
+        if (m && n) return { method: m, number: n };
+        return null;
+      }
+
+      function renderWithdraw() {
+        var saved = savedInfo();
+        el("wdBalance").textContent = S.coins;
+        el("wdCardName").textContent = S.profile.name;
+        var numEl = el("wdCardNumber"), mEl = el("wdCardMethod"), tapEl = el("wdCardTap");
+        if (saved) {
+          numEl.textContent = fmtNum(saved.number);
+          mEl.textContent = methodName(saved.method);
+          mEl.className = "bc-method " + saved.method;
+          tapEl.textContent = "নম্বর বদলাতে কার্ডে ট্যাপ করো ›";
+        } else {
+          numEl.textContent = "•••• •••• ••••";
+          mEl.textContent = "নম্বর যোগ করো";
+          mEl.className = "bc-method";
+          tapEl.textContent = "কার্ডে ট্যাপ করলে bKash / Nagad অপশন খুলবে ›";
+        }
+        el("wdSavedNote").classList.toggle("show", !!saved && !panelOpen);
+        el("wdLocked").style.display = saved ? "none" : "block";
+        el("wdFormWrap").style.display = saved ? "block" : "none";
+        if (saved) el("wdDestText").textContent = methodName(saved.method) + " " + fmtNum(saved.number) + " নম্বরে";
+        var sub = el("wdRowSub");
+        if (sub) sub.textContent = saved
+          ? methodName(saved.method) + " · " + saved.number + " — withdraw করো"
+          : "Payout নম্বর সেভ করে withdraw — সর্বনিম্ন 500";
+        renderRequests();
+        updateWdUI();
+      }
+      window.LC_renderWithdraw = renderWithdraw;
+
+      function renderRequests() {
+        var list = el("wdReqList"); if (!list) return;
+        var reqs = S.myWithdraws || [];
+        if (!reqs.length) {
+          list.innerHTML = '<div class="empty-box"><div class="big">🏦</div>এখনো কোনো withdraw request করোনি।</div>';
+          return;
+        }
+        list.innerHTML = reqs.map(function (r) {
+          var badge = r.status === "paid" ? '<span class="ref-badge done">Paid ✓</span>'
+            : r.status === "rejected" ? '<span class="ref-badge wait">বাতিল</span>'
+            : '<span class="ref-badge wait">Pending</span>';
+          var delta = r.status === "rejected"
+            ? '<div class="delta win">↩ ফেরত</div>'
+            : '<div class="delta lose">-' + r.amount + '</div>';
+          return '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🏦</div>' +
+            '<div class="ht"><b>' + r.amount + ' coins · ' + methodName(r.method) + ' ' + escHtml(r.detail || "") + '</b><span>' + fmtWhen(r.createdAt) + '</span></div>' +
+            badge + delta + '</div>';
+        }).join("");
+      }
+
+      function updateWdUI() {
+        var amt = wdAmount(), wrap = el("wdAmtWrap"), hint = el("wdHint"),
+            btn = el("wdSubmitBtn"), after = el("wdAfter");
+        if (!wrap) return;
+        if (isNaN(amt)) {
+          wrap.classList.remove("is-error");
+          hint.textContent = "সর্বনিম্ন 500 কয়েন withdraw করতে হবে।";
+          hint.className = "topup-hint";
+          after.textContent = "—";
+          btn.disabled = true; btn.style.opacity = ".55";
+          return;
+        }
+        if (amt < WD_MIN) {
+          wrap.classList.add("is-error");
+          hint.textContent = "সর্বনিম্ন 500 কয়েন লাগবে — আরও " + (WD_MIN - amt) + " কয়েন বেশি লিখো।";
+          hint.className = "topup-hint error";
+          after.textContent = "—";
+          btn.disabled = true; btn.style.opacity = ".55";
+          return;
+        }
+        if (amt > S.coins) {
+          wrap.classList.add("is-error");
+          hint.textContent = "ব্যালেন্সে এত কয়েন নেই — তোমার ব্যালেন্স " + S.coins + " কয়েন।";
+          hint.className = "topup-hint error";
+          after.textContent = "—";
+          btn.disabled = true; btn.style.opacity = ".55";
+          return;
+        }
+        wrap.classList.remove("is-error");
+        hint.textContent = amt + " কয়েন withdraw হবে — সেভ করা নম্বরে পাঠানো হবে।";
+        hint.className = "topup-hint ok";
+        after.textContent = (S.coins - amt) + " coins";
+        btn.disabled = false; btn.style.opacity = "1";
+      }
+
+      function saveErr(msg) {
+        var e = el("wdSaveErr");
+        e.textContent = msg || "";
+        e.classList.toggle("show", !!msg);
+        el("wdNumber").classList.toggle("is-error", !!msg && msg.indexOf("নম্বর") > -1);
+      }
+      function markOpts() {
+        [el("wdOptBkash"), el("wdOptNagad")].forEach(function (o) {
+          if (o) o.classList.toggle("sel", o.getAttribute("data-method") === selMethod);
+        });
+        el("wdNumberLabel").textContent = selMethod ? ("তোমার " + selMethod + " নম্বর") : "তোমার নম্বর";
+      }
+      function openPanel() {
+        var saved = savedInfo();
+        selMethod = saved ? methodName(saved.method) : null;
+        el("wdNumber").value = saved ? saved.number : "";
+        saveErr("");
+        markOpts();
+        panelOpen = true;
+        el("wdPanel").style.display = "block";
+        el("wdSavedNote").classList.remove("show");
+        blip(660, 0.08);
+      }
+      function closePanel() {
+        panelOpen = false;
+        el("wdPanel").style.display = "none";
+        renderWithdraw();
+      }
+
+      el("wdBankCard").addEventListener("click", function () {
+        if (panelOpen) closePanel(); else openPanel();
+      });
+      [el("wdOptBkash"), el("wdOptNagad")].forEach(function (o) {
+        if (!o) return;
+        o.addEventListener("click", function () {
+          selMethod = o.getAttribute("data-method");
+          saveErr("");
+          markOpts();
+          blip(760, 0.08);
+          el("wdNumber").focus();
+        });
+      });
+      el("wdPanelCancel").addEventListener("click", closePanel);
+      el("wdNumber").addEventListener("input", function () { saveErr(""); });
+
+      el("wdSaveBtn").addEventListener("click", function () {
+        if (!selMethod) { saveErr("আগে bKash বা Nagad — একটা অপশন সিলেক্ট করো।"); blip(240, 0.15, "triangle"); return; }
+        var num = (el("wdNumber").value || "").trim();
+        if (!/^01\d{9}$/.test(num)) { saveErr("সঠিক 11 ডিজিটের " + selMethod + " নম্বর লিখো (01 দিয়ে শুরু)।"); blip(240, 0.15, "triangle"); el("wdNumber").focus(); return; }
+        var token = window.LC_API.getToken();
+        if (!token) { saveErr("আগে লগইন করো — তারপর নম্বর সেভ করা যাবে।"); return; }
+        el("wdSaveBtn").disabled = true;
+        window.LC_API.call("savePayout", { token: token, method: selMethod.toLowerCase(), number: num }).then(function (d) {
+          el("wdSaveBtn").disabled = false;
+          applyProfile(d.profile);
+          closePanel();
+          renderProfile();
+          blip(990, 0.14);
+          toast(selMethod + " নম্বর সেভ হয়েছে ✓ এখন withdraw করতে পারবে");
+        }).catch(function (e) {
+          el("wdSaveBtn").disabled = false;
+          saveErr(e.message);
+          blip(240, 0.15, "triangle");
+        });
+      });
+
+      el("wdAmount").addEventListener("input", updateWdUI);
+      el("wdAmount").addEventListener("change", updateWdUI);
+      el("wdSubmitBtn").addEventListener("click", function () {
+        var saved = savedInfo();
+        if (!saved) { toast("আগে payout নম্বর সেভ করো"); openPanel(); return; }
+        var amt = wdAmount();
+        if (isNaN(amt) || amt < WD_MIN || amt > S.coins) { updateWdUI(); blip(240, 0.15, "triangle"); return; }
+        var token = window.LC_API.getToken();
+        if (!token) { toast("আগে লগইন করো"); return; }
+        el("wdSubmitBtn").disabled = true;
+        window.LC_API.call("submitWithdraw", { token: token, amount: amt }).then(function (d) {
+          el("wdSubmitBtn").disabled = false;
+          S.coins = d.balance;
+          renderProfile();
+          el("wdAmount").value = "";
+          refreshActivity();
+          renderWithdraw();
+          blip(990, 0.14);
+          toast("Withdraw request হয়েছে ✓ " + amt + " coins · " + methodName(saved.method) + " " + saved.number + " — Pending");
+        }).catch(function (e) {
+          el("wdSubmitBtn").disabled = false;
+          toast(e.message);
+          blip(240, 0.15, "triangle");
+          refreshMe().catch(function () { /* balance stays as shown */ });
+        });
+      });
+
+      document.querySelectorAll('[data-goto="withdraw"]').forEach(function (b) {
+        b.addEventListener("click", function () { refreshMe().then(renderWithdraw).catch(function () { renderWithdraw(); }); });
+      });
+
+      renderWithdraw();
+      /* Keep the balance / saved card in sync with the rest of the app */
+      setInterval(function () {
+        if (el("view-withdraw").classList.contains("active") || el("wdRowSub")) renderWithdraw();
+      }, 900);
+    })();
+    </script>
   </body>
 </html>

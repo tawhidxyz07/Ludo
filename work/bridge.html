@@ -1,0 +1,108 @@
+    <script>
+    "use strict";
+    /* ================= Server API bridge (public server) =================
+       The player UI below is the user's v11 single-file app. Its data used
+       to live in this browser (localStorage accounts); it now lives on the
+       server. This bridge is the only place that talks to POST /actions.
+       Envelope: POST /actions {action, args, actionCallId} ->
+       success {data} / failure {error}. Business errors are the server's
+       exact Bangla strings and are shown verbatim; "invalid args:" (a
+       validation failure) is replaced with one short Bangla line. */
+    window.LC_API = (function () {
+      var TOKEN_KEY = "lc_token_v1";
+      function call(action, args) {
+        return fetch("/actions", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: action, args: args || {}, actionCallId: "lc-" + Math.random().toString(36).slice(2) + Date.now().toString(36) })
+        }).then(function (res) {
+          return res.json().then(function (body) {
+            if (res.ok && body && body.data !== undefined) return body.data;
+            var msg = (body && typeof body.error === "string") ? body.error : "কিছু একটা ভুল হয়েছে — আবার চেষ্টা করো";
+            if (msg.indexOf("invalid args:") === 0) msg = "তথ্যগুলো ঠিকমতো দাও — আবার দেখো";
+            throw new Error(msg);
+          });
+        });
+      }
+      function getToken() { try { return sessionStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
+      function setToken(t) { try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e) { /* no storage */ } }
+      function clearToken() { try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* no storage */ } }
+      return { call: call, getToken: getToken, setToken: setToken, clearToken: clearToken };
+    })();
+    /* Avatar colour / photo is a display preference only. The server stores
+       name, flag and an emoji avatar; the v11 look (colour + initials, or a
+       photo) is kept per device, keyed by the player's public code. */
+    window.LC_DISPLAY = {
+      load: function (code) { try { return JSON.parse(localStorage.getItem("lc_display_" + (code || ""))) || null; } catch (e) { return null; } },
+      save: function (code, d) { try { localStorage.setItem("lc_display_" + (code || ""), JSON.stringify(d)); } catch (e) { /* no storage */ } }
+    };
+    /* ---- server profile -> local state (S is defined in the next script) ---- */
+    function applyProfile(p) {
+      S.coins = p.coins; S.xp = p.xp; S.level = p.level;
+      S.xpInto = p.xpIntoLevel; S.xpNext = p.xpForNextLevel;
+      S.profile.name = p.name; S.profile.flag = p.flag; S.profile.avatar = p.avatar;
+      S.referCode = p.referCode;
+      S.profile.payoutMethod = p.payoutMethod; S.profile.payoutNumber = p.payoutNumber;
+      var disp = window.LC_DISPLAY.load(p.code);
+      if (disp) {
+        if (disp.color) S.profile.color = disp.color;
+        if (disp.photo !== undefined) S.profile.photo = disp.photo;
+      }
+    }
+    function refreshMe() {
+      var t = window.LC_API.getToken();
+      if (!t) return Promise.reject(new Error("no token"));
+      return window.LC_API.call("me", { token: t }).then(function (d) {
+        applyProfile(d.profile);
+        S.meStats = { invitedCount: d.invitedCount, referralEarned: d.referralEarned, referralPendingCount: d.referralPendingCount, pendingTopups: d.pendingTopups, pendingWithdraws: d.pendingWithdraws, referrerCode: d.referrerCode };
+        renderProfile();
+        if (typeof window.LC_renderRefer === "function") window.LC_renderRefer();
+        if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();
+        return d;
+      });
+    }
+    function refreshActivity() {
+      var t = window.LC_API.getToken();
+      if (!t) return Promise.resolve();
+      return window.LC_API.call("myActivity", { token: t }).then(function (d) {
+        S.myTopups = d.topups || []; S.myWithdraws = d.withdraws || []; S.ledger = d.history || [];
+        if (typeof renderMyTopups === "function") renderMyTopups();
+        if (typeof renderHistory === "function") renderHistory();
+        if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();
+      }).catch(function () { /* lists stay as-is on error */ });
+    }
+    /* ---- receiver numbers (the admin's real bKash/Nagad numbers) ----
+       Fetched once from getSettings (public) and shown in the topup
+       overlays. Never a fake number: if the admin hasn't set one yet,
+       the overlay shows a note instead — and Submit stays disabled. */
+    window.LC_SETTINGS = { data: null, promise: null };
+    function loadReceiverNumbers() {
+      if (window.LC_SETTINGS.promise) return window.LC_SETTINGS.promise;
+      window.LC_SETTINGS.promise = window.LC_API.call("getSettings", {}).then(function (d) {
+        window.LC_SETTINGS.data = d;
+        applyReceiverNumbers();
+        return d;
+      }).catch(function () { window.LC_SETTINGS.promise = null; });
+      return window.LC_SETTINGS.promise;
+    }
+    function applyReceiverNumbers() {
+      var d = window.LC_SETTINGS.data; if (!d) return;
+      applyOneReceiver("bkash", d.bkashNumber);
+      applyOneReceiver("nagad", d.nagadNumber);
+    }
+    function applyOneReceiver(method, num) {
+      var numEl = $(method + "RecvNum"), boxEl = $(method + "NumBox"),
+          noteEl = $(method + "RecvNote"), btnEl = $(method + "Submit");
+      if (!numEl || !boxEl || !noteEl) return;
+      if (num) {
+        numEl.textContent = num;
+        boxEl.style.display = "";
+        noteEl.style.display = "none";
+        if (btnEl) btnEl.disabled = false;
+      } else {
+        boxEl.style.display = "none";
+        noteEl.style.display = "block";
+        if (btnEl) btnEl.disabled = true;
+      }
+    }
+    </script>
