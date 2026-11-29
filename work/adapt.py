@@ -1472,6 +1472,29 @@ def main():
         "          S.matchId = d.matchId; S.entry = d.entry; S.coins = d.balance; if (typeof d.wagered === \"number\") S.wagered = d.wagered;",
         "mmStart wagered update",
     )
+    # ---- 22. Remove the false "coins are fully virtual" notes ----
+    # Real money now moves (topup + withdraw), so the v11 disclaimers
+    # are wrong. The user circled the auth footer twice in his preview
+    # screenshots. Remove all three lines, don't reword them.
+    html = replace_once(
+        html,
+        '        <p class="auth-note">সব কয়েন সম্পূর্ণ ভার্চুয়াল — শুধু এই গেমের ভেতরে খেলার জন্য।</p>\n',
+        "",
+        "remove auth virtual-coins note",
+    )
+    html = replace_once(
+        html,
+        '          <p class="topup-note">সব কয়েন সম্পূর্ণ ভার্চুয়াল — শুধু এই গেমের ভেতরে খেলার জন্য।</p>\n',
+        "",
+        "remove topup virtual-coins note",
+    )
+    html = replace_once(
+        html,
+        '        <p style="margin:12px 0 0; font-size:.82rem; color:var(--ink-faint);">সব কয়েন সম্পূর্ণ ভার্চুয়াল — কোনো আসল টাকা বা পেমেন্ট তথ্য নেওয়া হয় না।</p>\n',
+        "",
+        "remove no-real-money note",
+    )
+
     # Nothing with "ludo" may survive in the player UI (re-checked after
     # steps 19–21 added new code).
     if "ludo" in html.lower():
