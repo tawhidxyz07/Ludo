@@ -6,11 +6,17 @@ What changes (everything else stays byte-identical to v11):
   * Insert the LC_API bridge script before the first script block.
   * Script 1 (core): server state (coins/XP/level from the server profile),
     XP bar uses server xpIntoLevel/xpForNextLevel, renderHistory gains a
-    server coin-ledger section + renderMyTopups, edit profile saves to the
-    server, topup bKash/Nagad both submit to the server (new bKash
-    send-money popup), matches are free with XP only (no entry fee, no
-    coin prize; recordMatch win +30 / loss +12; a draw is recorded as a
-    loss server-side), result overlay shows XP, quit has no fee.
+    server coin-ledger section + renderMyTopups + a server match-history
+    section, edit profile saves to the server, topup bKash/Nagad both
+    submit to the server (new bKash send-money popup), matches have an
+    entry fee (20–5000 coins, picked before matchmaking, deducted by
+    startMatch and settled by recordMatch on the server: win → 2x entry,
+    draw → entry refunded, loss → entry lost; win +30 XP, loss/draw
+    +12 XP), result overlay shows the coin delta, quitting forfeits
+    the match (settled as a loss).
+  * Script 4 (auth) and script 5 (withdraw) are replaced wholesale with
+    the server-wired versions in work/auth-server.html and
+    work/withdraw-server.html.
   * Script 4 (auth) and script 5 (withdraw) are replaced wholesale with
     the server-wired versions in work/auth-server.html and
     work/withdraw-server.html.
@@ -22,6 +28,16 @@ What changes (everything else stays byte-identical to v11):
     getSettings (no DEMO tag, no masked demo number); when a number is
     not set yet, the overlay says so in Bangla and Submit stays
     disabled.
+  * Ludo is removed entirely — the app is Carrom-only. The Ludo home
+    card, the Ludo help section, the Ludo game view + canvas + engine,
+    the dice CSS and every visible "Ludo" label are gone. The server
+    still accepts recordMatch for both games (API compatibility), but
+    the UI only ever plays Carrom.
+  * The Carrom bot is a single advanced bot (no difficulty setting):
+    it evaluates every coin × pocket (direct + 1-cushion bank) by value,
+    make probability, foul risk and collateral, aims with the real cut
+    angle, and misses only when a hard shot's execution error beats it.
+    No scripted outcomes — a skilled player can win.
   * The original upload (~/workspace/user/files/...) is never touched;
     the pristine copy stays at work/v11-original.html.
 
@@ -57,6 +73,22 @@ def replace_all(text, old, new, label, expect=None):
     return text.replace(old, new)
 
 
+def remove_span(text, start, end, label):
+    """Delete the span from the (unique) start marker up to — but not
+    including — the first end marker after it. Used for whole blocks
+    (a game card, a help section, a game view, a CSS block)."""
+    n = text.count(start)
+    if n != 1:
+        print(f"FAIL: {label}: start marker expected exactly 1, found {n}")
+        sys.exit(1)
+    i = text.find(start)
+    j = text.find(end, i + len(start))
+    if j == -1:
+        print(f"FAIL: {label}: end marker not found")
+        sys.exit(1)
+    return text[:i] + text[j:]
+
+
 def main():
     html = SRC.read_text(encoding="utf-8")
     bridge = (WORK / "bridge.html").read_text(encoding="utf-8")
@@ -88,7 +120,10 @@ def main():
       meStats: null,
       myTopups: [],
       myWithdraws: [],
-      ledger: [],""",
+      ledger: [],
+      matchId: null,
+      entry: 0,
+      matches: [],""",
         "S initial state",
     )
     html = replace_once(
@@ -148,8 +183,8 @@ def main():
           '<div class="delta ' + (h.delta >= 0 ? "win" : "lose") + '">' + (h.delta >= 0 ? "+" : "") + h.delta + ' XP</div></div>'
         ).join("");
       }
-      /* Coin ledger from the server (topups / withdraws / referral / manual) */
-      const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস" };
+      /* Coin ledger from the server (topups / withdraws / referral / manual / match) */
+      const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস", match: "ম্যাচ" };
       if (S.ledger && S.ledger.length) {
         html += '<div class="sec-label" style="margin-top:18px;">কয়েন হিস্ট্রি</div>';
         html += S.ledger.map(r =>
@@ -157,6 +192,18 @@ def main():
           '<div class="ht"><b>' + (KIND_BN[r.kind] || r.kind) + '</b><span>' + escHtml(r.note || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
           '<div class="delta ' + (r.delta >= 0 ? "win" : "lose") + '">' + (r.delta >= 0 ? "+" : "") + r.delta + '</div></div>'
         ).join("");
+      }
+      /* Match history from the server (entry fee + result) */
+      if (S.matches && S.matches.length) {
+        html += '<div class="sec-label" style="margin-top:18px;">ম্যাচ হিস্ট্রি</div>';
+        var RES_BN = { win: "জয়", loss: "হার", draw: "ড্র" };
+        html += S.matches.map(function (m) {
+          var res = m.status === "pending" ? "চলছে" : (RES_BN[m.result] || m.result || "");
+          var delta = m.status === "pending" ? 0 : m.result === "win" ? m.entry : m.result === "loss" ? -m.entry : 0;
+          return '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🎯</div>' +
+            '<div class="ht"><b>Carrom · Entry ' + m.entry + '</b><span>' + res + ' · ' + fmtWhen(m.createdAt) + '</span></div>' +
+            '<div class="delta ' + (delta >= 0 ? "win" : "lose") + '">' + (delta > 0 ? "+" : "") + delta + '</div></div>';
+        }).join("");
       }
       box.innerHTML = html;
     }
@@ -583,6 +630,856 @@ def main():
         wd_new,
         "withdraw script splice",
     )
+
+    # ---- 18. Remove Ludo entirely — the app is Carrom-only ----
+    # Runs LAST so every pattern below matches the already-adapted text
+    # (e.g. the Ludo card's fee line already reads "Entry ফ্রি").
+    # Title + auth brand.
+    html = replace_once(
+        html,
+        "<title>Ludo &amp; Carrom — Full HTML File</title>",
+        "<title>Carrom — Full HTML File</title>",
+        "title Carrom-only",
+    )
+    html = replace_once(
+        html,
+        "<h1>Ludo &amp; Carrom</h1>",
+        "<h1>Carrom</h1>",
+        "auth brand Carrom-only",
+    )
+    html = replace_once(
+        html,
+        '<div class="auth-mark" aria-hidden="true">🎲</div>',
+        '<div class="auth-mark" aria-hidden="true">🎯</div>',
+        "auth mark dice -> target",
+    )
+    # Welcome line.
+    html = replace_once(
+        html,
+        "আজ কোনটা খেলবে — Ludo নাকি Carrom?",
+        "আজ Carrom খেলবে?",
+        "welcome line Carrom-only",
+    )
+    # CSS: Ludo card rules + Ludo canvas rules (both colour schemes).
+    html = replace_once(
+        html,
+        "      .game-card.ludo { background: linear-gradient(135deg, #7a1f16 0%, #b3372a 52%, #8f4a12 130%); }\n",
+        "",
+        "ludo card CSS (light)",
+    )
+    html = replace_once(
+        html,
+        "      .game-card.ludo { background: linear-gradient(130deg, #6d150d 0%, #b3372a 46%, #d95f33 105%); }\n",
+        "",
+        "ludo card CSS (dark)",
+    )
+    html = replace_once(
+        html,
+        "      #ludoCanvas { background: #fdfdf8; box-shadow: var(--shadow); }\n",
+        "",
+        "ludoCanvas CSS",
+    )
+    html = replace_once(
+        html,
+        "      #ludoCanvas, #carromCanvas { box-shadow: 0 18px 38px rgba(16,42,28,.30); outline: 1.5px solid rgba(0,0,0,.08); }",
+        "      #carromCanvas { box-shadow: 0 18px 38px rgba(16,42,28,.30); outline: 1.5px solid rgba(0,0,0,.08); }",
+        "shared canvas CSS",
+    )
+    # CSS: dice block (light scheme) up to the power-wrap rule, and the
+    # dice overrides in the dark scheme up to the power-track rule.
+    html = remove_span(
+        html,
+        "      .dice-zone { display: flex;",
+        "      .power-wrap { margin: 10px 2px 2px; display: none; }",
+        "dice CSS (light)",
+    )
+    html = remove_span(
+        html,
+        "      .dice {\n        border-radius: 18px; border-width: 2.5px;",
+        "      .power-track { height: 14px; }",
+        "dice CSS (dark)",
+    )
+    # Home: the whole Ludo game card (up to the Carrom card).
+    html = remove_span(
+        html,
+        '        <div class="game-card ludo">',
+        '        <div class="game-card carrom">',
+        "ludo home card",
+    )
+    # Help: the whole Ludo how-to section (up to the Carrom section).
+    html = remove_span(
+        html,
+        '        <div class="help-sec">\n          <h3>🎲 Ludo',
+        '        <div class="help-sec">\n          <h3>🎯 Carrom',
+        "ludo help section",
+    )
+    # The whole Ludo game view (up to the Carrom game view).
+    html = remove_span(
+        html,
+        "      <!-- LUDO GAME -->",
+        "      <!-- CARROM GAME -->",
+        "ludo game view",
+    )
+    # Matchmaking: always start Carrom (the Ludo branch is gone).
+    html = replace_once(
+        html,
+        '      if (mmGame === "ludo") startLudo(mmOpp); else startCarrom(mmOpp);',
+        "      startCarrom(mmOpp);",
+        "mmStart Carrom-only",
+    )
+    # Result + quit: history is always Carrom now (the server still
+    # accepts recordMatch for "ludo" from old clients, but this UI
+    # never sends it — see README).
+    html = replace_once(
+        html,
+        '      addHistory(game === "ludo" ? "Ludo" : "Carrom", opp.name, xpGain, scoreText);',
+        '      addHistory("Carrom", opp.name, xpGain, scoreText);',
+        "showResult history Carrom",
+    )
+    html = replace_once(
+        html,
+        """        if (g === "ludo") stopLudo(); else stopCarrom();
+        S.inGame = null;
+        addHistory(g === "ludo" ? "Ludo" : "Carrom", (g === "ludo" ? L.opp : C.opp).name, 0, "Left the match");""",
+        """        stopCarrom();
+        S.inGame = null;
+        addHistory("Carrom", C.opp.name, 0, "Left the match");""",
+        "quit handler Carrom-only",
+    )
+    # renderHistory (adapted version): always the Carrom icon/label.
+    html = replace_once(
+        html,
+        """          '<div class="hist-item"><div class="hg" style="background:' + (h.game === "Ludo" ? "var(--red-soft)" : "var(--gold-soft)") + '">' + (h.game === "Ludo" ? "🎲" : "🎯") + '</div>' +
+          '<div class="ht"><b>' + h.game + ' vs ' + h.opp + '</b><span>' + h.when + ' · ' + h.score + '</span></div>' +""",
+        """          '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🎯</div>' +
+          '<div class="ht"><b>Carrom vs ' + h.opp + '</b><span>' + h.when + ' · ' + h.score + '</span></div>' +""",
+        "renderHistory Carrom-only",
+    )
+    # The whole Ludo engine: from the LUDO banner comment to the close
+    # of the core script block (the next <script> opens the Carrom one).
+    # Covers TRACK/SAFE/LUDO_*, L state, start/stopLudo, drawLudo, dice
+    # rolling, bot moves, endLudoGame and roundRect (Ludo-only: its only
+    # use is inside drawLudo). scoreboardHTML stays — Carrom uses it too.
+    m = re.search(r"    /\* =+\n       LUDO\n    =+ \*/", html)
+    if not m:
+        print("FAIL: ludo engine: LUDO banner comment not found")
+        sys.exit(1)
+    j = html.find("    </script>", m.end())
+    if j == -1:
+        print("FAIL: ludo engine: </script> close not found")
+        sys.exit(1)
+    html = html[: m.start()] + html[j:]
+    # Nothing with "ludo" may survive in the player UI.
+    if "ludo" in html.lower():
+        print("FAIL: ludo removal: 'ludo' still present after step 18")
+        for i, line in enumerate(html.split("\n"), 1):
+            if "ludo" in line.lower():
+                print(f"  line {i}: {line.strip()[:120]}")
+        sys.exit(1)
+
+    # ---- 19. Entry-fee Carrom matches ----
+    # Every match now costs an entry (20–5000 coins), picked BEFORE
+    # matchmaking. The entry is deducted server-side by startMatch when
+    # the match starts; recordMatch settles it (win → 2x entry, draw →
+    # entry refunded, loss → entry lost). The client never decides coins.
+    # CSS for the entry picker.
+    html = replace_once(
+        html,
+        '      .sheet p { color: var(--ink-soft); margin: 0 0 14px; line-height: 1.55; }',
+        """      .sheet p { color: var(--ink-soft); margin: 0 0 14px; line-height: 1.55; }
+      .entry-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 14px; }
+      .entry-opt { min-height: 46px; font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.02rem; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+      .entry-opt.sel { background: var(--green); border-color: var(--green); color: #fff; }
+      .entry-opt:disabled { opacity: .38; cursor: not-allowed; }
+      .entry-balance { font-size: .95rem; color: var(--ink-soft); margin-bottom: 4px; }
+      .entry-balance b { color: var(--ink); }""",
+        "entry picker CSS",
+    )
+    # Game card fee line.
+    html = replace_once(
+        html,
+        '<div class="fee"><span class="coin-ic">C</span> Entry ফ্রি · Winner gets +30 XP</div>',
+        '<div class="fee"><span class="coin-ic">C</span> Entry 20–5000 · জিতলে দ্বিগুণ কয়েন</div>',
+        "game card entry fee line",
+    )
+    # Entry picker overlay HTML (before the matchmaking overlay).
+    entry_overlay = """    <!-- Entry picker overlay -->
+    <div class="overlay" id="entryOverlay">
+      <div class="sheet">
+        <h3>Entry বাছো</h3>
+        <p class="entry-balance">তোমার ব্যালেন্স: <b class="num" id="entryBalance">0</b> কয়েন</p>
+        <p>জিতলে এন্ট্রির দ্বিগুণ কয়েন পাবে — ড্র হলে এন্ট্রি ফেরত।</p>
+        <div class="entry-grid" id="entryGrid">
+          <button type="button" class="entry-opt" data-entry="20">20</button>
+          <button type="button" class="entry-opt" data-entry="40">40</button>
+          <button type="button" class="entry-opt" data-entry="100">100</button>
+          <button type="button" class="entry-opt" data-entry="200">200</button>
+          <button type="button" class="entry-opt" data-entry="500">500</button>
+          <button type="button" class="entry-opt" data-entry="1000">1000</button>
+          <button type="button" class="entry-opt" data-entry="5000">5000</button>
+        </div>
+        <p id="entryLowNote" style="display:none; color:var(--red);">কয়েন কম! Add coins থেকে টপআপ করো 🪙</p>
+        <button class="btn btn-ghost btn-block" id="entryCancel">Cancel</button>
+      </div>
+    </div>
+
+"""
+    html = replace_once(
+        html,
+        "    <!-- Matchmaking overlay -->",
+        entry_overlay + "    <!-- Matchmaking overlay -->",
+        "entry picker overlay HTML",
+    )
+    # Matchmaking "found" line becomes dynamic (entry amount).
+    html = replace_once(
+        html,
+        '          <p>Entry ফ্রি · জিতলে <b>+30 XP</b></p>',
+        '          <p id="mmEntryLine">Entry —</p>',
+        "mmFound entry line",
+    )
+    # Help coins paragraph: entry rules.
+    html = replace_once(
+        html,
+        "<p>সব কয়েন ভার্চুয়াল — শুধু খেলার জন্য, কোনো আসল টাকার লেনদেন নেই। ম্যাচ খেলতে কোনো এন্ট্রি লাগে না — জিতলে +30 XP, হারলে +12 XP পাবে।</p>",
+        "<p>ম্যাচ খেলতে এন্ট্রি লাগে — 20, 40, 100, 200, 500, 1000 বা 5000 কয়েন। জিতলে এন্ট্রির দ্বিগুণ কয়েন পাবে (নিজের এন্ট্রি ফেরত + সমান লাভ), ড্র হলে এন্ট্রি ফেরত পাবে। জিতলে +30 XP, হারলে/ড্র হলে +12 XP।</p>",
+        "help entry rules",
+    )
+    # Matchmaking JS: entry picker first, startMatch on "Start match".
+    old_mm = """    /* ================= Matchmaking ================= */
+    /* Matches are free now — no entry fee, no coin prize. XP only:
+       win +30 XP, loss +12 XP (recordMatch on the server). */
+    let mmGame = null, mmOpp = null, mmTimer = null;
+    document.querySelectorAll("[data-find]").forEach(b =>
+      b.addEventListener("click", () => startMatchmaking(b.dataset.find)));
+    function startMatchmaking(game) {
+      mmGame = game; mmOpp = pickOpponent();
+      $("mmSearching").style.display = "block"; $("mmFound").style.display = "none";
+      $("mmOverlay").classList.add("show");
+      mmTimer = setTimeout(() => {
+        $("mmSearching").style.display = "none"; $("mmFound").style.display = "block";
+        $("mmMeAvatar").innerHTML = avatarHTML(S.profile, 64, false);
+        $("mmMeName").textContent = S.profile.name;
+        $("mmMeMeta").textContent = S.profile.flag + " · Level " + levelOf(S.xp);
+        $("mmOppAvatar").innerHTML = avatarHTML(mmOpp, 64, false);
+        $("mmOppName").textContent = mmOpp.name;
+        $("mmOppMeta").textContent = mmOpp.flag + " · Level " + mmOpp.level;
+        blip(760, 0.15);
+      }, 1700);
+    }
+    function cancelMM() { clearTimeout(mmTimer); $("mmOverlay").classList.remove("show"); }
+    $("mmCancel").addEventListener("click", cancelMM);
+    $("mmCancel2").addEventListener("click", cancelMM);
+    $("mmStart").addEventListener("click", () => {
+      $("mmOverlay").classList.remove("show");
+      startCarrom(mmOpp);
+    });"""
+    new_mm = """    /* ================= Matchmaking (entry-fee Carrom) ================= */
+    /* Every match has an entry fee (20–5000 coins). The entry is
+       deducted server-side by startMatch when the match starts;
+       recordMatch settles it: win → 2x entry back, draw → entry
+       refunded, loss → entry stays lost. XP: win +30, loss/draw +12. */
+    const ENTRY_OPTIONS = [20, 40, 100, 200, 500, 1000, 5000];
+    let mmGame = null, mmOpp = null, mmTimer = null;
+    document.querySelectorAll("[data-find]").forEach(b =>
+      b.addEventListener("click", () => openEntryPicker(b.dataset.find)));
+    function openEntryPicker(game) {
+      mmGame = game;
+      const token = window.LC_API.getToken();
+      if (!token) { toast("আগে লগইন করো"); return; }
+      /* Fresh balance so an option you can't afford is disabled. */
+      if (typeof refreshMe === "function") refreshMe().then(function () { renderEntryPicker(); }).catch(function () { renderEntryPicker(); });
+      renderEntryPicker();
+      $("entryOverlay").classList.add("show");
+    }
+    function renderEntryPicker() {
+      $("entryBalance").textContent = S.coins;
+      document.querySelectorAll("#entryGrid .entry-opt").forEach(function (b) {
+        var amt = parseInt(b.dataset.entry, 10);
+        b.disabled = S.coins < amt;
+        b.classList.toggle("sel", S.entry === amt);
+      });
+      $("entryLowNote").style.display = S.coins < 20 ? "block" : "none";
+    }
+    document.querySelectorAll("#entryGrid .entry-opt").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.disabled) return;
+        S.entry = parseInt(b.dataset.entry, 10);
+        renderEntryPicker();
+        $("entryOverlay").classList.remove("show");
+        startMatchmaking(mmGame);
+      });
+    });
+    $("entryCancel").addEventListener("click", () => {
+      $("entryOverlay").classList.remove("show");
+    });
+    function startMatchmaking(game) {
+      mmGame = game; mmOpp = pickOpponent();
+      $("mmSearching").style.display = "block"; $("mmFound").style.display = "none";
+      $("mmOverlay").classList.add("show");
+      mmTimer = setTimeout(() => {
+        $("mmSearching").style.display = "none"; $("mmFound").style.display = "block";
+        $("mmMeAvatar").innerHTML = avatarHTML(S.profile, 64, false);
+        $("mmMeName").textContent = S.profile.name;
+        $("mmMeMeta").textContent = S.profile.flag + " · Level " + levelOf(S.xp);
+        $("mmOppAvatar").innerHTML = avatarHTML(mmOpp, 64, false);
+        $("mmOppName").textContent = mmOpp.name;
+        $("mmOppMeta").textContent = mmOpp.flag + " · Level " + mmOpp.level;
+        $("mmEntryLine").textContent = "Entry " + S.entry + " · জিতলে +" + (S.entry * 2) + " কয়েন";
+        blip(760, 0.15);
+      }, 1700);
+    }
+    function cancelMM() { clearTimeout(mmTimer); $("mmOverlay").classList.remove("show"); }
+    $("mmCancel").addEventListener("click", cancelMM);
+    $("mmCancel2").addEventListener("click", cancelMM);
+    $("mmStart").addEventListener("click", () => {
+      const token = window.LC_API.getToken();
+      if (!token) { toast("আগে লগইন করো"); return; }
+      $("mmStart").disabled = true;
+      /* The server deducts the entry and opens the match. Never trust
+         the client-side balance — the server is the source of truth. */
+      window.LC_API.call("startMatch", { token: token, entry: S.entry })
+        .then(function (d) {
+          $("mmStart").disabled = false;
+          S.matchId = d.matchId; S.entry = d.entry; S.coins = d.balance;
+          renderProfile();
+          $("mmOverlay").classList.remove("show");
+          startCarrom(mmOpp);
+        })
+        .catch(function (e) {
+          $("mmStart").disabled = false;
+          $("mmOverlay").classList.remove("show");
+          toast(e.message);
+          if (typeof refreshMe === "function") refreshMe().catch(function () {});
+        });
+    });"""
+    html = replace_once(html, old_mm, new_mm, "matchmaking entry fees")
+    # showResult: settle the server match, show the COIN delta.
+    old_result = """    function showResult(game, opp, won, draw, scoreText) {
+      lastGame = game; lastOpp = opp;
+      /* Matches give XP only — no entry fee, no coin prize (the server has
+         no win-coins action). Win +30 XP, loss +12 XP. A draw has no
+         server action, so it is recorded as a loss (+12 XP). */
+      const xpGain = won ? 30 : 12;
+      S.xp += xpGain;
+      const token = window.LC_API.getToken();
+      if (token) {
+        window.LC_API.call("recordMatch", { token: token, game: game, won: won })
+          .then(function (d) { S.xp = d.xp; S.level = d.level; renderProfile(); })
+          .catch(function () { /* XP stays as counted locally */ });
+      }
+      addHistory("Carrom", opp.name, xpGain, scoreText);
+      renderProfile();
+      $("resultEmoji").textContent = won ? "🏆" : draw ? "🤝" : "😔";
+      $("resultTitle").textContent = won ? "You won!" : draw ? "Match drawn" : opp.name + " won";
+      const amt = $("resultAmt");
+      amt.textContent = "+" + xpGain + " XP";
+      amt.className = "result-amt num " + (won || draw ? "win" : "lose");
+      $("resultText").textContent = scoreText + " · XP +" + xpGain;
+      $("resultOverlay").classList.add("show");
+      blip(won ? 990 : 240, 0.3, won ? "sine" : "triangle");
+    }"""
+    new_result = """    function showResult(game, opp, won, draw, scoreText) {
+      lastGame = game; lastOpp = opp;
+      /* Entry-fee settlement is server-side: win → 2x entry back,
+         draw → entry refunded, loss → entry stays lost. XP: win +30,
+         loss/draw +12. The result overlay shows the COIN delta. */
+      const result = won ? "win" : draw ? "draw" : "loss";
+      const xpGain = won ? 30 : 12;
+      const entry = S.entry || 0;
+      /* settle = coins the server credits back now; netDelta = what this
+         match cost/won overall (the entry was already deducted). */
+      const settle = won ? entry * 2 : draw ? entry : 0;
+      const netDelta = won ? entry : draw ? 0 : -entry;
+      S.xp += xpGain;
+      if (entry > 0) S.coins += settle; /* optimistic; the server reply corrects it */
+      const token = window.LC_API.getToken();
+      if (token && S.matchId) {
+        window.LC_API.call("recordMatch", { token: token, game: game, won: won, matchId: S.matchId, result: result })
+          .then(function (d) { S.xp = d.xp; S.level = d.level; if (typeof d.coins === "number") S.coins = d.coins; renderProfile(); refreshActivity(); })
+          .catch(function () { /* coins/XP stay as counted locally */ });
+      } else if (token) {
+        /* No server match — XP only (should not happen with entry fees). */
+        window.LC_API.call("recordMatch", { token: token, game: game, won: won })
+          .then(function (d) { S.xp = d.xp; S.level = d.level; renderProfile(); })
+          .catch(function () { /* XP stays as counted locally */ });
+      }
+      S.matchId = null; S.entry = 0;
+      addHistory("Carrom", opp.name, netDelta, scoreText);
+      renderProfile();
+      $("resultEmoji").textContent = won ? "🏆" : draw ? "🤝" : "😔";
+      $("resultTitle").textContent = won ? "You won!" : draw ? "Match drawn" : opp.name + " won";
+      const amt = $("resultAmt");
+      amt.textContent = netDelta > 0 ? "+" + netDelta + " কয়েন" : netDelta < 0 ? "−" + (-netDelta) + " কয়েন" : "এন্ট্রি ফেরত";
+      amt.className = "result-amt num " + (won || draw ? "win" : "lose");
+      $("resultText").textContent = scoreText + " · XP +" + xpGain + (entry > 0 ? " · Entry " + entry : "");
+      $("resultOverlay").classList.add("show");
+      blip(won ? 990 : 240, 0.3, won ? "sine" : "triangle");
+    }"""
+    html = replace_once(html, old_result, new_result, "showResult entry settlement")
+    # "Play again" goes back through the entry picker.
+    html = replace_once(
+        html,
+        """    $("resultAgain").addEventListener("click", () => {
+      $("resultOverlay").classList.remove("show"); S.inGame = null;
+      startMatchmaking(lastGame);
+    });""",
+        """    $("resultAgain").addEventListener("click", () => {
+      $("resultOverlay").classList.remove("show"); S.inGame = null;
+      openEntryPicker(lastGame);
+    });""",
+        "resultAgain entry picker",
+    )
+    # Quit forfeits the match: entry stays lost, server settles a loss.
+    old_quit = """    document.querySelectorAll("[data-quit]").forEach(b =>
+      b.addEventListener("click", () => {
+        const g = b.dataset.quit;
+        stopCarrom();
+        S.inGame = null;
+        addHistory("Carrom", C.opp.name, 0, "Left the match");
+        renderProfile(); showView("home");
+        toast("ম্যাচ ছেড়ে দিয়েছো");
+      }));"""
+    new_quit = """    document.querySelectorAll("[data-quit]").forEach(b =>
+      b.addEventListener("click", () => {
+        const g = b.dataset.quit;
+        /* Quitting forfeits the match: the entry stays lost and the
+           server match is settled as a loss (+12 XP). */
+        const entry = S.entry || 0, matchId = S.matchId;
+        const token = window.LC_API.getToken();
+        if (token && matchId) {
+          window.LC_API.call("recordMatch", { token: token, game: "carrom", won: false, matchId: matchId, result: "loss" })
+            .then(function (d) { S.xp = d.xp; S.level = d.level; if (typeof d.coins === "number") S.coins = d.coins; renderProfile(); refreshActivity(); })
+            .catch(function () { /* entry already deducted at start */ });
+        }
+        S.matchId = null; S.entry = 0;
+        stopCarrom();
+        S.inGame = null;
+        addHistory("Carrom", C.opp.name, -entry, "Left the match");
+        renderProfile(); showView("home");
+        toast("ম্যাচ ছেড়ে দিয়েছো — এন্ট্রি হারালে");
+      }));"""
+    html = replace_once(html, old_quit, new_quit, "quit forfeits match")
+    # Latent bug left by the Ludo removal: the Carrom script's Init block
+    # still calls drawDiceFace(), which no longer exists (it throws a
+    # ReferenceError on every page load, after renderProfile/renderHistory
+    # have already run). Drop the dead call.
+    html = replace_once(
+        html,
+        """    renderProfile();
+    renderHistory();
+    drawDiceFace(6);""",
+        """    renderProfile();
+    renderHistory();""",
+        "drop dead drawDiceFace call",
+    )
+
+    # ---- 20. Advanced Carrom bot (single bot, no difficulty setting) ----
+    # Replaces botCarromShot wholesale. The new bot evaluates every
+    # pocketable coin × every pocket (direct + 1-cushion bank), scoring
+    # each shot by value, make probability, foul risk and collateral,
+    # then plays the best one with the real cut angle and power.
+    # Execution error is Gaussian, scaled by the shot's difficulty —
+    # hard shots miss sometimes, easy shots almost never. Nothing is
+    # scripted: no forced wins/losses, no outcome control, and a
+    # skilled player using the aim guide can beat it.
+    bot_start = html.find("    function botCarromShot() {")
+    if bot_start == -1:
+        print("FAIL: step 20: old botCarromShot not found")
+        sys.exit(1)
+    bot_end = html.find("    /* ----- aiming controls ----- */", bot_start)
+    if bot_end == -1:
+        print("FAIL: step 20: aiming-controls marker not found")
+        sys.exit(1)
+    new_bot = """    /* ==== ADVANCED BOT (start) ====
+       One advanced bot — no difficulty setting, no scripted outcomes.
+       Every turn it evaluates every pocketable coin for every pocket
+       (direct shots + 1-cushion banks), scoring each by value, make
+       probability, foul risk and what it might gift the player, then
+       plays the best shot with the real cut angle and power. Execution
+       error is Gaussian with a spread that grows with the shot's
+       difficulty — so the bot misses hard shots sometimes, exactly
+       like a strong human. It never misses on purpose and never
+       forces a result. */
+    function botRandn() {
+      var u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+    function botNormCdf(x) {
+      var t = 1 / (1 + 0.2316419 * Math.abs(x));
+      var d = 0.3989423 * Math.exp(-x * x / 2);
+      var p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+      return x > 0 ? 1 - p : p;
+    }
+    /* True if any active coin (except `ignore`) comes within `r` of the
+       segment (x1,y1)-(x2,y2). Used for clear-path checks. */
+    function botSegBlocked(x1, y1, x2, y2, r, ignore) {
+      var dx = x2 - x1, dy = y2 - y1;
+      var len2 = dx * dx + dy * dy || 1;
+      for (var i = 0; i < C.coins.length; i++) {
+        var c = C.coins[i];
+        if (!c.active || c === ignore) continue;
+        var t = ((c.x - x1) * dx + (c.y - y1) * dy) / len2;
+        t = Math.max(0, Math.min(1, t));
+        var px = x1 + dx * t, py = y1 + dy * t;
+        if (Math.hypot(c.x - px, c.y - py) < r) return true;
+      }
+      return false;
+    }
+    /* Simulate the striker sliding with the page's own friction
+       (0.988/step) and cushion bounce (0.82) from (x,y) with velocity
+       (vx,vy). Returns the rest point, whether a pocket would swallow
+       it, and the closest it ever comes to a pocket. */
+    function botStrikerPath(x, y, vx, vy) {
+      var pts = [[x, y]];
+      var closest = Infinity, pocketed = false, steps = 0;
+      while ((Math.abs(vx) > 0.06 || Math.abs(vy) > 0.06) && steps < 3000) {
+        x += vx; y += vy; vx *= 0.988; vy *= 0.988;
+        if (Math.abs(vx) < 0.05) vx = 0;
+        if (Math.abs(vy) < 0.05) vy = 0;
+        if (x < PLAY.l + STRIKER_R) { x = PLAY.l + STRIKER_R; vx = Math.abs(vx) * 0.82; }
+        if (x > PLAY.r - STRIKER_R) { x = PLAY.r - STRIKER_R; vx = -Math.abs(vx) * 0.82; }
+        if (y < PLAY.t + STRIKER_R) { y = PLAY.t + STRIKER_R; vy = Math.abs(vy) * 0.82; }
+        if (y > PLAY.b - STRIKER_R) { y = PLAY.b - STRIKER_R; vy = -Math.abs(vy) * 0.82; }
+        for (var i = 0; i < POCKETS.length; i++) {
+          var d = Math.hypot(x - POCKETS[i][0], y - POCKETS[i][1]);
+          if (d < closest) closest = d;
+          if (d < POCKET_R + 4) pocketed = true;
+        }
+        if (pts.length < 60) pts.push([x, y]);
+        steps++;
+      }
+      return { pts: pts, pocketed: pocketed, closest: closest, rest: [x, y] };
+    }
+    /* Baseline x for the striker so it travels to the ghost ball (gx,gy)
+       and pushes the coin along (ux,uy). Returns the collinear spot when
+       it lies on the baseline, otherwise the closest baseline spot (the
+       shot becomes a cut). */
+    function botStrikerX(gx, gy, ux, uy) {
+      var baseY = BASE_Y.opp;
+      if (Math.abs(uy) > 0.05) {
+        var t = (gy - baseY) / uy;
+        if (t > 0) {
+          var sx = gx - t * ux;
+          return Math.max(BASE_X[0], Math.min(BASE_X[1], sx));
+        }
+      }
+      return Math.max(BASE_X[0], Math.min(BASE_X[1], gx));
+    }
+    /* Score one fully-specified shot. dirX/dirY is the striker's travel
+       direction just before contact; aimX/aimY is where to point (the
+       ghost ball, or its mirror for a bank). Returns null if the cut is
+       physically impossible (> ~83° the striker would clip the coin). */
+    function botScoreShot(o) {
+      var coin = o.coin, pk = o.pocket;
+      if (o.cut > 1.45) return null;
+      /* Make probability: the pocket's angular width vs the coin's
+         direction error, which grows with the execution error, the cut
+         and the striker's travel distance. (POCKET_R + 4 is the real
+         capture radius from the page's physics.) */
+      var sigmaAim = 0.0022 + 0.016 * o.cut + 0.0000022 * o.d1;
+      var sigmaCoin = (o.d1 * sigmaAim / (COIN_R + STRIKER_R)) * (1 + 0.5 * Math.sin(o.cut));
+      var alpha = Math.asin(Math.min(1, (POCKET_R + 4) / o.d2));
+      var pMake = 2 * botNormCdf(alpha / Math.max(0.001, sigmaCoin)) - 1;
+      pMake = Math.max(0.02, Math.min(0.99, pMake));
+      if (o.kind === "bank") pMake *= 0.55;
+      /* Power: just enough for the coin to reach the pocket, with a
+         margin. The coin leaves at ~1.2 * contact speed * cos(cut)
+         (page impulse model: striker mass 2.2, coin 1, factor 1.92)
+         and stops after ~83x its speed (friction 0.988/step), so it
+         travels ~100 * contact speed * cos(cut). The striker itself
+         loses exactly 0.012 * distance to friction on the way in
+         (v_contact = v0 - 0.012 * d1). On a bank the cushion also
+         eats the normal velocity component (x0.82), which is a
+         multiplicative loss — so the release speed is solved from
+         the required contact speed backwards through the cushion
+         and both legs of the path. */
+      var cosCut = Math.max(0.45, Math.cos(o.cut));
+      var vc = (o.d2 * 1.15) / (100 * cosCut);
+      var rawSpeed;
+      if (o.kind === "bank") {
+        rawSpeed = (vc + 0.012 * o.dAfter) / o.cushion + 0.012 * o.dBefore;
+      } else {
+        rawSpeed = vc + 0.012 * o.d1;
+      }
+      if (rawSpeed > 26) pMake *= 0.5;
+      var speed = Math.min(26, Math.max(8, rawSpeed));
+      /* Foul risk: the striker's velocity after contact (same impulse
+         model: it keeps v_contact * (dir - 0.55 * cos(cut) * u)) —
+         where does it end up? */
+      var vContact = o.kind === "bank"
+        ? Math.max(0, (speed - 0.012 * o.dBefore) * o.cushion - 0.012 * o.dAfter)
+        : Math.max(0, speed - 0.012 * o.d1);
+      var vx = vContact * (o.dirX - 0.55 * cosCut * o.ux);
+      var vy = vContact * (o.dirY - 0.55 * cosCut * o.uy);
+      var path = botStrikerPath(o.gx, o.gy, vx, vy);
+      var foul = path.pocketed ? 1 : Math.max(0, Math.min(0.6, 1 - (path.closest - POCKET_R) / 60));
+      /* Collateral: could this shot knock one of the player's coins
+         into a pocket (they would score) — via the struck coin's path
+         or the striker's follow-through? */
+      var collateral = 0;
+      var whites = C.coins.filter(function (c) { return c.active && c.type === "W"; });
+      whites.forEach(function (w) {
+        var nearPocket = POCKETS.some(function (p) { return Math.hypot(w.x - p[0], w.y - p[1]) < 170; });
+        if (!nearPocket) return;
+        /* struck coin's path to the pocket */
+        var dx = pk[0] - coin.x, dy = pk[1] - coin.y, len2 = dx * dx + dy * dy || 1;
+        var t = Math.max(0, Math.min(1, ((w.x - coin.x) * dx + (w.y - coin.y) * dy) / len2));
+        if (Math.hypot(w.x - (coin.x + dx * t), w.y - (coin.y + dy * t)) < COIN_R * 2) collateral += 1;
+        /* striker follow-through */
+        for (var i = 0; i < path.pts.length; i++) {
+          if (Math.hypot(w.x - path.pts[i][0], w.y - path.pts[i][1]) < STRIKER_R + COIN_R) { collateral += 0.7; break; }
+        }
+      });
+      /* Game end: clearing the last black coin ends the game on score —
+         good when ahead, bad when behind. */
+      var myLeft = C.coins.filter(function (c) { return c.active && c.type === "B"; }).length;
+      var endBonus = 0;
+      if (coin.type === "B" && myLeft === 1) {
+        endBonus = (C.score.opp + 10 > C.score.you) ? 8 : -8;
+      }
+      var value = (coin.type === "R" ? 13 : 10) + 4; /* +4: pocketing earns another turn */
+      var ev = pMake * value - foul * 25 - collateral * 12 + endBonus;
+      return {
+        coin: coin, pocket: pk, sx: o.sx, gx: o.gx, gy: o.gy,
+        aimX: o.aimX, aimY: o.aimY, cut: o.cut, d1: o.d1, d2: o.d2,
+        sigma: sigmaAim, pMake: pMake, speed: speed, foul: foul,
+        collateral: collateral, ev: ev, kind: o.kind,
+        reason: (coin.type === "R" ? "red" : "black") + " → pocket (" + pk[0] + "," + pk[1] + "), " + o.kind + ", cut " + Math.round(o.cut * 57.3) + "°, P=" + pMake.toFixed(2) + ", foul=" + foul.toFixed(2) + ", EV=" + ev.toFixed(1)
+      };
+    }
+    function botEvalDirect(coin, pk) {
+      var ux = pk[0] - coin.x, uy = pk[1] - coin.y;
+      var d2 = Math.hypot(ux, uy) || 1;
+      ux /= d2; uy /= d2;
+      var gx = coin.x - ux * (COIN_R + STRIKER_R);
+      var gy = coin.y - uy * (COIN_R + STRIKER_R);
+      if (botSegBlocked(coin.x, coin.y, pk[0], pk[1], COIN_R * 2 - 1, coin)) return null;
+      /* Try the collinear spot plus a sweep across the baseline — the
+         straightest line is sometimes blocked, and a cut from the other
+         end of the baseline can be far better than a bank. */
+      var sxs = [botStrikerX(gx, gy, ux, uy)];
+      for (var sx = BASE_X[0]; sx <= BASE_X[1]; sx += 60) sxs.push(sx);
+      var best = null;
+      sxs.forEach(function (sx) {
+        var dx = gx - sx, dy = gy - BASE_Y.opp;
+        var d1 = Math.hypot(dx, dy) || 1;
+        dx /= d1; dy /= d1;
+        var cut = Math.acos(Math.max(-1, Math.min(1, dx * ux + dy * uy)));
+        if (cut > 1.45) return;
+        if (botSegBlocked(sx, BASE_Y.opp, gx, gy, COIN_R + STRIKER_R, coin)) return;
+        var cand = botScoreShot({ coin: coin, pocket: pk, sx: sx, gx: gx, gy: gy, aimX: gx, aimY: gy, ux: ux, uy: uy, cut: cut, d1: d1, d2: d2, dirX: dx, dirY: dy, kind: "direct", dBefore: 0, dAfter: d1, cushion: 1 });
+        if (cand && (!best || cand.ev > best.ev)) best = cand;
+      });
+      return best;
+    }
+    function botEvalBank(coin, pk) {
+      var ux = pk[0] - coin.x, uy = pk[1] - coin.y;
+      var d2 = Math.hypot(ux, uy) || 1;
+      ux /= d2; uy /= d2;
+      var gx = coin.x - ux * (COIN_R + STRIKER_R);
+      var gy = coin.y - uy * (COIN_R + STRIKER_R);
+      /* 1-cushion bank: reflect the ghost ball across the cushion and
+         aim at the mirror — the striker bounces at the wall crossing.
+         The cushion is NOT elastic: the physics scales only the
+         normal velocity component by 0.82, so the striker comes off
+         the cushion wider than a true mirror reflection. The mirror
+         image is therefore pushed 1/0.82 farther from the wall — aim
+         at that stretched image and the outgoing angle lands exactly
+         on the ghost ball. */
+      var walls = [
+        { axis: "x", v: PLAY.l + STRIKER_R },
+        { axis: "x", v: PLAY.r - STRIKER_R },
+        { axis: "y", v: PLAY.t + STRIKER_R },
+        { axis: "y", v: PLAY.b - STRIKER_R }
+      ];
+      var best = null;
+      if (botSegBlocked(coin.x, coin.y, pk[0], pk[1], COIN_R * 2 - 1, coin)) return null;
+      walls.forEach(function (w) {
+        var rgx = w.axis === "x" ? w.v - (gx - w.v) / 0.82 : gx;
+        var rgy = w.axis === "y" ? w.v - (gy - w.v) / 0.82 : gy;
+        var sxs = [Math.max(BASE_X[0], Math.min(BASE_X[1], rgx))];
+        for (var sx = BASE_X[0]; sx <= BASE_X[1]; sx += 60) sxs.push(sx);
+        sxs.forEach(function (sx) {
+          var dx = rgx - sx, dy = rgy - BASE_Y.opp;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+          var t;
+          if (w.axis === "x") {
+            if (Math.abs(dx) < 1e-6) return;
+            t = (w.v - sx) / dx;
+          } else {
+            if (Math.abs(dy) < 1e-6) return;
+            t = (w.v - BASE_Y.opp) / dy;
+          }
+          if (t <= 0.02 || t >= 0.98) return;
+          var bx = sx + dx * t, by = BASE_Y.opp + dy * t;
+          if (bx < PLAY.l + 10 || bx > PLAY.r - 10 || by < PLAY.t + 10 || by > PLAY.b - 10) return;
+          if (botSegBlocked(sx, BASE_Y.opp, bx, by, COIN_R + STRIKER_R, coin)) return;
+          if (botSegBlocked(bx, by, gx, gy, COIN_R + STRIKER_R, coin)) return;
+          var ddx = gx - bx, ddy = gy - by;
+          var dd = Math.hypot(ddx, ddy) || 1; ddx /= dd; ddy /= dd;
+          var cut = Math.acos(Math.max(-1, Math.min(1, ddx * ux + ddy * uy)));
+          if (cut > 1.45) return;
+          var dBefore = Math.hypot(bx - sx, by - BASE_Y.opp);
+          var d1 = dBefore + dd;
+          /* Cushion loss: the bounce scales only the normal velocity
+             component by 0.82, so the speed factor is
+             sqrt(1 - 0.36 * cos^2(incidence)). */
+          var cosIn = w.axis === "x" ? Math.abs((bx - sx) / dBefore) : Math.abs((by - BASE_Y.opp) / dBefore);
+          var cushion = Math.sqrt(1 - 0.36 * cosIn * cosIn);
+          var cand = botScoreShot({ coin: coin, pocket: pk, sx: sx, gx: gx, gy: gy, aimX: rgx, aimY: rgy, ux: ux, uy: uy, cut: cut, d1: d1, d2: d2, dirX: ddx, dirY: ddy, kind: "bank", dBefore: dBefore, dAfter: dd, cushion: cushion });
+          if (cand && (!best || cand.ev > best.ev)) best = cand;
+        });
+      });
+      return best;
+    }
+    function botBreakShot() {
+      /* No good pocket: smash the central cluster to open the board. */
+      var target = null, bestD = Infinity;
+      C.coins.forEach(function (c) {
+        if (!c.active || (c.type !== "B" && c.type !== "R")) return;
+        var d = Math.hypot(c.x - CW / 2, c.y - CW / 2);
+        if (d < bestD) { bestD = d; target = c; }
+      });
+      if (!target) return null;
+      var pk = POCKETS[3];
+      var ux = pk[0] - target.x, uy = pk[1] - target.y;
+      var dd = Math.hypot(ux, uy) || 1; ux /= dd; uy /= dd;
+      var gx = target.x - ux * (COIN_R + STRIKER_R);
+      var gy = target.y - uy * (COIN_R + STRIKER_R);
+      var sx = botStrikerX(gx, gy, ux, uy);
+      return { coin: target, pocket: pk, sx: sx, gx: gx, gy: gy, aimX: gx, aimY: gy, cut: 0.5, d1: 300, d2: 300, sigma: 0.02, pMake: 0.15, speed: 26, foul: 0.2, collateral: 0, ev: 3, kind: "break", reason: "break shot at the central cluster" };
+    }
+    function botChooseShot() {
+      var myCoins = C.coins.filter(function (c) { return c.active && (c.type === "B" || c.type === "R"); });
+      if (!myCoins.length) return null;
+      var cands = [];
+      myCoins.forEach(function (coin) {
+        POCKETS.forEach(function (pk) {
+          var direct = botEvalDirect(coin, pk);
+          if (direct) cands.push(direct);
+          var bank = botEvalBank(coin, pk);
+          if (bank) cands.push(bank);
+        });
+      });
+      cands.sort(function (a, b) { return b.ev - a.ev; });
+      var best = cands[0] || null;
+      if (!best || best.ev < 4) {
+        var brk = botBreakShot();
+        if (brk && (!best || brk.ev > best.ev)) return brk;
+      }
+      return best;
+    }
+    function botCarromShot() {
+      if (C.over || C.moving || S.inGame !== "carrom" || C.turn !== "opp") return;
+      var pick = botChooseShot();
+      if (!pick) { resolveCarromTurn(); return; }
+      C.striker.x = pick.sx; C.striker.y = BASE_Y.opp;
+      drawCarrom();
+      setTimeout(function () {
+        if (C.over || S.inGame !== "carrom") return;
+        /* Execution error is Gaussian, scaled by the shot's difficulty —
+           hard shots miss sometimes, easy shots almost never. Never a
+           deliberate blunder, never a forced outcome. */
+        var ang = Math.atan2(pick.aimY - C.striker.y, pick.aimX - C.striker.x) + botRandn() * pick.sigma;
+        carromShoot(Math.cos(ang) * pick.speed, Math.sin(ang) * pick.speed);
+      }, 650);
+    }
+    /* ==== ADVANCED BOT (end) ==== */
+"""
+    html = html[:bot_start] + new_bot + html[bot_end:]
+    # ---- 21. Turnover progress (first-deposit rule) ----
+    # Server: first approved topup sets turnover_target=700; every
+    # startMatch adds its entry to wagered; withdraw is gated until
+    # wagered >= target. UI: progress box in Profile + on the Withdraw
+    # screen; the Withdraw submit explains the block while unmet.
+    html = replace_once(
+        html,
+        "      matches: [],\n      sound: true,",
+        "      matches: [],\n      turnoverTarget: null,\n      wagered: 0,\n      sound: true,",
+        "S turnover state",
+    )
+    html = replace_once(
+        html,
+        "      .entry-balance b { color: var(--ink); }",
+        """      .entry-balance b { color: var(--ink); }
+      .turnover-box { margin-top: 12px; background: var(--green-soft); border-radius: 12px; padding: 10px 12px; text-align: left; }
+      .turnover-row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+      .turnover-note { margin-top: 6px; font-size: 12.5px; opacity: .8; }""",
+        "turnover CSS",
+    )
+    html = replace_once(
+        html,
+        """            <div class="xp-row"><span>XP <span class="num" id="xpNow">0</span></span><span>Next level <span class="num" id="xpNext">100</span></span></div>""",
+        """            <div class="xp-row"><span>XP <span class="num" id="xpNow">0</span></span><span>Next level <span class="num" id="xpNext">100</span></span></div>
+            <div class="turnover-box" id="turnoverBox" style="display:none;">
+              <div class="turnover-row"><span>🎯 Turnover</span><b class="num" id="turnoverText">0/700</b></div>
+              <div class="xp-track"><div class="xp-fill" id="turnoverFill" style="width:0%"></div></div>
+              <div class="turnover-note" id="turnoverNote"></div>
+            </div>""",
+        "profile turnover box",
+    )
+    html = replace_once(
+        html,
+        """      $("xpFill").style.width = (into / next * 100) + "%";
+      $("xpNow").textContent = into;
+      $("xpNext").textContent = next;
+    }""",
+        """      $("xpFill").style.width = (into / next * 100) + "%";
+      $("xpNow").textContent = into;
+      $("xpNext").textContent = next;
+      /* Turnover progress (first-deposit rule): shown only while a
+         target is set on the account. */
+      var toBox = $("turnoverBox");
+      if (toBox) {
+        if (typeof S.turnoverTarget === "number" && S.turnoverTarget > 0) {
+          toBox.style.display = "";
+          var w = Math.min(S.wagered || 0, S.turnoverTarget);
+          $("turnoverText").textContent = (S.wagered || 0) + "/" + S.turnoverTarget;
+          $("turnoverFill").style.width = (w / S.turnoverTarget * 100) + "%";
+          $("turnoverNote").textContent = (S.wagered || 0) >= S.turnoverTarget
+            ? "Turnover sesh ✓ — ekhon withdraw korte parbe"
+            : "Turnover " + (S.wagered || 0) + "/" + S.turnoverTarget + " — withdraw khulbe " + S.turnoverTarget + " bet khelle";
+        } else {
+          toBox.style.display = "none";
+        }
+      }
+    }""",
+        "renderProfile turnover",
+    )
+    html = replace_once(
+        html,
+        """        <div class="topup-balance">
+          <span>তোমার বর্তমান ব্যালেন্স</span>
+          <b><span class="coin-ic">C</span> <span class="num" id="wdBalance">500</span></b>
+        </div>""",
+        """        <div class="topup-balance">
+          <span>তোমার বর্তমান ব্যালেন্স</span>
+          <b><span class="coin-ic">C</span> <span class="num" id="wdBalance">500</span></b>
+        </div>
+
+        <div class="turnover-box" id="wdTurnoverBox" style="display:none;">
+          <div class="turnover-row"><span>🎯 Turnover</span><b class="num" id="wdTurnoverText">0/700</b></div>
+          <div class="xp-track"><div class="xp-fill" id="wdTurnoverFill" style="width:0%"></div></div>
+          <div class="turnover-note" id="wdTurnoverNote"></div>
+        </div>""",
+        "withdraw turnover box",
+    )
+    html = replace_once(
+        html,
+        "          S.matchId = d.matchId; S.entry = d.entry; S.coins = d.balance;",
+        "          S.matchId = d.matchId; S.entry = d.entry; S.coins = d.balance; if (typeof d.wagered === \"number\") S.wagered = d.wagered;",
+        "mmStart wagered update",
+    )
+    # Nothing with "ludo" may survive in the player UI (re-checked after
+    # steps 19–21 added new code).
+    if "ludo" in html.lower():
+        print("FAIL: ludo removal: 'ludo' still present after steps 19-20")
+        for i, line in enumerate(html.split("\n"), 1):
+            if "ludo" in line.lower():
+                print(f"  line {i}: {line.strip()[:120]}")
+        sys.exit(1)
 
     OUT.write_text(html, encoding="utf-8")
     print(f"OK: wrote {OUT} ({len(html)} chars)")

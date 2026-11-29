@@ -1,13 +1,13 @@
-# Ludo & Carrom — Public Server
+# Carrom — Public Server
 
-A standalone, publicly deployable version of the **Ludo & Carrom Real Platform**: the
-full game app (Ludo + Carrom, player accounts, topup/withdraw with bKash/Nagad,
+A standalone, publicly deployable version of the **Carrom Real Platform**: the
+full game app (Carrom only, player accounts, topup/withdraw with bKash/Nagad,
 referrals, and the admin panel) backed by **one shared SQLite database**, so a
 topup request submitted by a player on any phone appears in the admin panel
 immediately, and approving it credits that player's real balance.
 
 This is a rebuild of the Muse-hosted space `ludo-carrom-real-platform` (v4) as a
-plain Node server. Same 25 actions, same rules, same Bangla messages — no Muse
+plain Node server. Same 27 actions, same rules, same Bangla messages — no Muse
 runtime needed.
 
 ## How it works
@@ -15,7 +15,7 @@ runtime needed.
 ```
 Player's phone ─┐
                 ├─►  POST /actions  ─►  Node 24 + Express  ─►  SQLite (data/app.db)
-Admin's phone ──┘         (one JSON API)        (all 25 actions)   (one shared DB)
+Admin's phone ──┘         (one JSON API)        (all 27 actions)   (one shared DB)
 ```
 
 - **Server**: `server.js` + `src/actions.js` — Express serves the built client
@@ -27,7 +27,8 @@ Admin's phone ──┘         (one JSON API)        (all 25 actions)   (one sh
   copied data. Tables match the original schema exactly (`users`, `sessions`,
   `topup_requests`, `withdraw_requests`, `ledger`, `referrals`,
   `password_resets`, `admin_auth`, `admin_sessions`) plus a `settings`
-  key/value table for the admin's receiver numbers.
+  key/value table for the admin's receiver numbers and a `matches` table
+  for entry-fee matches (see "Entry-fee matches" below).
 - **Client**: `public/index.html` is the player UI, adapted from the user's
   v11 single-file HTML game (see "Rebuilding the player UI" below) and wired
   to the server API — accounts, coins, topup/withdraw and matches all go
@@ -63,7 +64,45 @@ Admin's phone ──┘         (one JSON API)        (all 25 actions)   (one sh
 - Referral bonus **150**: paid at once if the referrer is already active
   (has an approved topup), otherwise pending until the referrer's own first
   approved topup — which then releases all waiting bonuses.
-- Level = floor(XP / 200) + 1; win +30 XP, loss +12 XP.
+- **No free entry, no free coins.** Every Carrom match requires an
+  entry fee (20–5000, see below) — there is no free-match path in the
+  UI or the server; the only way onto the board is `startMatch` after
+  picking an entry. A newly registered account starts at **0 coins**
+  with no signup or welcome bonus of any kind (the `register` action
+  inserts no coins; the DB default is 0).
+- **Turnover rule (first deposit).** An account's FIRST approved topup
+  sets a **700-coin turnover target** on that account. Every `startMatch`
+  adds its entry to the account's `wagered` total (win, loss or draw —
+  the bet was placed). Until `wagered >= 700`, no withdraw may leave
+  the account: `submitWithdraw` refuses with
+  "Withdraw-er age 700 takar bet khelte hobe — ekhono X/700", and
+  `adminResolveWithdraw` re-checks the same rule when the admin marks a
+  request paid (rejecting, which refunds, stays allowed). `me` returns
+  `turnoverTarget` (null = no requirement) and `wagered`, and the UI
+  shows the progress in Profile and on the Withdraw screen
+  ("Turnover X/700 — withdraw khulbe 700 bet khelle"); while unmet, the
+  Withdraw submit shows why it is blocked. Accounts that already had
+  an approved topup before this rule existed keep a NULL target — no
+  retroactive requirement. A second topup never resets the target or
+  the wagered total. The 150 referral bonus on an approved 300+
+  topup is unchanged.
+- Level = floor(XP / 200) + 1; win +30 XP, loss/draw +12 XP.
+- **Entry-fee matches.** Every Carrom match has a coin entry, chosen
+  before "Find a match": **20, 40, 100, 200, 500, 1000 or 5000** coins.
+  `startMatch {entry}` deducts the entry immediately and opens a pending
+  match (entry must be one of the seven amounts; balance below the entry
+  is refused with "এই এন্ট্রির জন্য যথেষ্ট কয়েন নেই"). `recordMatch
+  {matchId, result}` settles it server-side — the client never decides
+  coins: **win** pays 2× entry (entry back + the same amount as winnings)
+  +30 XP; **loss** keeps the entry +12 XP; **draw** refunds the entry
+  +12 XP. A match must exist, belong to the player and still be pending —
+  settling twice or settling someone else's match is refused.
+  `recordMatch` without a `matchId` still works XP-only (backwards
+  compatibility with old clients). `myActivity` lists the player's
+  matches (entry, status, result) and the History tab shows them as
+  "ম্যাচ" entries with the coin delta. Quitting mid-match forfeits it
+  as a loss. There is no free/XP-only match anymore; the minimum entry
+  is 20 coins.
 - Ban blocks login and kills the account's live sessions at once; unban
   restores it.
 - **Admin panel has only a login form.** The very first login sets the admin
@@ -82,7 +121,7 @@ Admin's phone ──┘         (one JSON API)        (all 25 actions)   (one sh
 ```bash
 npm install
 npm start            # listens on http://localhost:3000
-npm test             # full end-to-end check (53 steps, temp database)
+npm test             # full end-to-end check (60 checks, temp database)
 ```
 
 Environment variables:
@@ -164,13 +203,13 @@ docker run -d -p 3000:3000 -v ludo-carrom-data:/app/data ludo-carrom-server
 server.js            Express app: static client + POST /actions + /healthz
 src/
   db.js              SQLite open, WAL, schema, transaction helper
-  actions.js         All 25 actions + zod schemas + exact original rules
+  actions.js         All 27 actions + zod schemas + exact original rules
 client/              React client sources (kept for reference only — NOT served)
   src/               App, auth, player, admin, games, theme
 public/              Player UI (adapted v11 file) + standalone admin.html
 work/                v11 UI adaptation: pristine v11 copy + bridge/auth/
                      withdraw fragments + adapt.py (rebuilds public/index.html)
-test/e2e.mjs         End-to-end test: boots the server, runs 53 checks
+test/e2e.mjs         End-to-end test: boots the server, runs 60 checks
 Dockerfile           Node 24 image (no native build deps)
 railway.json         Railway build/deploy config
 render.yaml          Render blueprint (needs a paid plan for the disk)
@@ -209,16 +248,48 @@ Rebuild with:
 python3 work/adapt.py   # writes public/index.html (also re-verifies the
                          # forbidden patterns are gone: lc_accounts_v1,
                          # LC_onDeposit, fgDemoCode, demo-code-box)
-npm test                 # full end-to-end check (53 steps, temp database)
+npm test                 # full end-to-end check (101 checks, temp database)
+node test/bot-smoke.mjs  # headless bot check: shot picks + Monte-Carlo
+                         # make/foul rates on fixed boards (real page physics)
 ```
 
 What the adaptation changes vs. the original v11 file (visuals untouched):
 
-- **Matches are free, XP only.** v11 deducted a 20-coin entry at match start
-  and awarded +40 coins for a win (refund 20 on a draw). The server has no
-  win-coins action, so the entry and the coin prize are removed: a win is
-  +30 XP and a loss +12 XP via `recordMatch` (a draw counts as a loss,
-  +12 XP). The game cards now read "Entry ফ্রি · Winner gets +30 XP".
+- **Entry-fee matches (no free matches).** v11 deducted a 20-coin entry at
+  match start and awarded +40 coins for a win (refund 20 on a draw). Now
+  the player picks the entry first — 20, 40, 100, 200, 500, 1000 or 5000
+  coins, with the balance shown and unaffordable options disabled — and
+  the match modal shows the chosen entry ("Entry 500 · জিতলে +1000
+  কয়েন"). Settlement is server-side (`startMatch` / `recordMatch` with
+  a `matchId`): win pays 2× entry +30 XP, loss keeps the entry +12 XP,
+  draw refunds the entry +12 XP; quitting forfeits as a loss. The game
+  card reads "Entry 20–5000 · জিতলে দ্বিগুণ কয়েন".
+- **One advanced bot — no difficulty levels.** The old bot picked the
+  straightest line with a random angle error. The new bot (`botChooseShot`
+  in `public/index.html`, step 20 of `work/adapt.py`) evaluates every
+  pocketable coin for every pocket — direct shots plus 1-cushion banks
+  (the mirror aim is stretched 1/0.82 because the cushion scales only
+  the normal velocity component) — and scores each by value (red +10
+  priority, pocketing earns another turn), make probability from the real
+  cut angle and distances, foul risk from a simulated striker
+  follow-through, and what the shot might gift the player. Power is
+  solved backwards from the contact speed the coin needs, through
+  friction and the cushion. Execution error is Gaussian, scaled by the
+  shot's difficulty — the bot misses hard shots sometimes, never on
+  purpose. There is no easy/medium setting anywhere, no outcome
+  scripting and no forced wins or losses: the bot wins by playing well,
+  and a skilled player using the aim guide can beat it. Smoke-tested
+  headlessly in `test/bot-smoke.mjs` against the page's real physics
+  (easy shots ~90–100%, medium cuts ~90%, banks ~80–95%, striker
+  fouls 0% in the test positions).
+- **Carrom only — Ludo is removed.** The v11 file had both games; this UI
+  keeps only Carrom. The Ludo home card, the Ludo help section, the Ludo
+  game view + canvas + engine, the dice CSS and every visible "Ludo"
+  label are removed by `work/adapt.py` (step 18), so rebuilding from the
+  pristine v11 copy stays Ludo-free. The server's `recordMatch` action
+  still accepts the old XP-only shape (`game` + `won`, both games, for
+  API compatibility with old clients), but this UI only ever plays
+  Carrom and settles matches with `matchId` + `result`.
 - **Level scale is /200**, not v11's /100 (`levelOf`, profile + welcome
   banner), matching the server's `floor(xp/200)+1`.
 - **Auth / coins / history are server data.** Login, register, logout,

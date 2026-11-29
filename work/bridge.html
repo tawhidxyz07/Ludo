@@ -40,6 +40,8 @@
     function applyProfile(p) {
       S.coins = p.coins; S.xp = p.xp; S.level = p.level;
       S.xpInto = p.xpIntoLevel; S.xpNext = p.xpForNextLevel;
+      S.turnoverTarget = (typeof p.turnoverTarget === "number" ? p.turnoverTarget : null);
+      S.wagered = p.wagered || 0;
       S.profile.name = p.name; S.profile.flag = p.flag; S.profile.avatar = p.avatar;
       S.referCode = p.referCode;
       S.profile.payoutMethod = p.payoutMethod; S.profile.payoutNumber = p.payoutNumber;
@@ -65,7 +67,7 @@
       var t = window.LC_API.getToken();
       if (!t) return Promise.resolve();
       return window.LC_API.call("myActivity", { token: t }).then(function (d) {
-        S.myTopups = d.topups || []; S.myWithdraws = d.withdraws || []; S.ledger = d.history || [];
+        S.myTopups = d.topups || []; S.myWithdraws = d.withdraws || []; S.ledger = d.history || []; S.matches = d.matches || [];
         if (typeof renderMyTopups === "function") renderMyTopups();
         if (typeof renderHistory === "function") renderHistory();
         if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();

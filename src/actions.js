@@ -1,6 +1,7 @@
-// All 26 actions of the Ludo & Carrom Real Platform (24 ported 1:1 from
+// All 27 actions of the Ludo & Carrom Real Platform (24 ported 1:1 from
 // the original space's server/src/actions.ts, plus getSettings /
-// adminSetSettings for the admin's real bKash/Nagad receiver numbers).
+// adminSetSettings for the admin's real bKash/Nagad receiver numbers,
+// plus startMatch for entry-fee Carrom matches).
 // NOTE: the old header said "25" — the handler list itself had 24.
 //
 // Rules replicated exactly — same zod request schemas, same Bangla error
@@ -37,6 +38,17 @@ function levelForXp(xp) {
   return Math.floor(xp / 200) + 1;
 }
 
+// Entry-fee Carrom matches: the only amounts a match can cost.
+// The client shows these as options; the server enforces the list.
+const ENTRY_AMOUNTS = [20, 40, 100, 200, 500, 1000, 5000];
+
+// Turnover rule: an account's FIRST approved topup sets this target.
+// Until the account has wagered that many coins in matches (startMatch
+// entries, win or lose), no withdraw may leave the account. NULL target
+// on the row means no requirement (e.g. accounts that already deposited
+// before this rule existed).
+const TURNOVER_TARGET = 700;
+
 const iso = (ms) => new Date(ms).toISOString();
 
 // Error type carried to the HTTP layer: { status, message }.
@@ -65,6 +77,8 @@ function toProfile(u) {
     xpIntoLevel: u.xp % 200,
     xpForNextLevel: 200,
     coins: u.coins,
+    turnoverTarget: u.turnover_target ?? null,
+    wagered: u.wagered ?? 0,
     referCode: u.refer_code,
     hasDeposited: u.has_deposited === 1,
     banned: u.banned === 1,
@@ -138,6 +152,23 @@ function applyCoinChange(user, delta, kind, note) {
   insertLedger.run(user.id, kind, delta, newBalance, note, Date.now());
   user.coins = newBalance;
   return newBalance;
+}
+
+// Withdraw gating: while a turnover target is set and unmet, no money
+// leaves the account — neither a new withdraw request (submitWithdraw)
+// nor an admin marking one paid (adminResolveWithdraw). The message
+// states the live progress so the player knows exactly how much is left.
+function assertTurnoverMet(user) {
+  const target = user.turnover_target;
+  if (
+    target !== null &&
+    target !== undefined &&
+    (user.wagered ?? 0) < target
+  ) {
+    fail(
+      `Withdraw-er age ${target} takar bet khelte hobe — ekhono ${user.wagered ?? 0}/${target}`,
+    );
+  }
 }
 
 function newSession(userId) {
@@ -237,10 +268,16 @@ const schemas = {
     amount: z.number().int().min(500).max(1000000),
   }),
   myActivity: z.object({ token: tokenField }),
+  startMatch: z.object({
+    token: tokenField,
+    entry: z.number().int(),
+  }),
   recordMatch: z.object({
     token: tokenField,
-    game: z.enum(["ludo", "carrom"]),
-    won: z.boolean(),
+    game: z.enum(["ludo", "carrom"]).optional(),
+    won: z.boolean().optional(),
+    matchId: z.number().int().positive().optional(),
+    result: z.enum(["win", "loss", "draw"]).optional(),
   }),
   adminLogin: z.object({ password: z.string().min(4).max(64) }),
   adminLogout: z.object({ adminToken: adminTokenField }),
@@ -501,6 +538,9 @@ const handlers = {
     if (!user.payout_method || !user.payout_number) {
       fail("আগে পেআউট নম্বর সেভ করুন");
     }
+    // Turnover is checked before the balance: a blocked player must see
+    // WHY the withdraw is refused, not a balance error.
+    assertTurnoverMet(user);
     if (args.amount > user.coins) {
       fail("ব্যালেন্সের বেশি উইথড্র করা যাবে না");
     }
@@ -543,16 +583,123 @@ const handlers = {
         "SELECT * FROM ledger WHERE user_id = ? ORDER BY id DESC LIMIT 100",
       )
       .all(user.id);
+    const matches = db
+      .prepare(
+        "SELECT * FROM matches WHERE user_id = ? ORDER BY id DESC LIMIT 50",
+      )
+      .all(user.id);
     const base = { userId: user.id, userCode: user.code, userName: user.name };
     return {
       topups: topups.map((r) => ({ ...base, ...requestRowOut(r, user) })),
       withdraws: withdraws.map((r) => ({ ...base, ...requestRowOut(r, user) })),
       history: history.map((r) => ({ ...base, ...ledgerRowOut(r, user) })),
+      matches: matches.map((m) => ({
+        id: m.id,
+        entry: m.entry,
+        status: m.status,
+        result: m.result,
+        createdAt: iso(m.created_at),
+        finishedAt: m.finished_at ? iso(m.finished_at) : null,
+      })),
+    };
+  },
+
+  // ----- entry-fee Carrom matches -----
+  // startMatch deducts the entry immediately and opens a pending match.
+  // The match is settled by recordMatch; the client never decides coins.
+  startMatch(args) {
+    const user = requireUser(args.token);
+    if (!ENTRY_AMOUNTS.includes(args.entry)) {
+      fail("সঠিক এন্ট্রি বাছো (20, 40, 100, 200, 500, 1000 বা 5000)");
+    }
+    if (user.coins < args.entry) {
+      fail("এই এন্ট্রির জন্য যথেষ্ট কয়েন নেই");
+    }
+    const balance = applyCoinChange(
+      user,
+      -args.entry,
+      "match",
+      `ম্যাচ এন্ট্রি — ${args.entry} কয়েন`,
+    );
+    // Turnover progress: the bet was placed, whatever the result will be.
+    const wagered = (user.wagered ?? 0) + args.entry;
+    db.prepare("UPDATE users SET wagered = ? WHERE id = ?").run(
+      wagered,
+      user.id,
+    );
+    user.wagered = wagered;
+    const info = db
+      .prepare(
+        "INSERT INTO matches (user_id, entry, created_at) VALUES (?, ?, ?)",
+      )
+      .run(user.id, args.entry, Date.now());
+    return {
+      matchId: Number(info.lastInsertRowid),
+      entry: args.entry,
+      balance,
+      wagered,
     };
   },
 
   recordMatch(args) {
     const user = requireUser(args.token);
+    // With a matchId: settle a real-coins match server-side. The entry
+    // was already deducted by startMatch; here it is paid back (win:
+    // 2x entry, draw: entry refunded) or stays lost (loss). The match
+    // must exist, belong to the player and still be pending — settling
+    // twice, or settling someone else's match, is refused.
+    if (args.matchId !== undefined) {
+      const result = args.result ?? (args.won ? "win" : "loss");
+      const match = db
+        .prepare("SELECT * FROM matches WHERE id = ?")
+        .get(args.matchId);
+      if (!match || match.user_id !== user.id) fail("ম্যাচটি পাওয়া যায়নি");
+      if (match.status !== "pending") fail("এই ম্যাচটি আগেই শেষ হয়েছে");
+      const entry = match.entry;
+      let winnings = 0;
+      if (result === "win") {
+        winnings = entry;
+        applyCoinChange(
+          user,
+          entry * 2,
+          "match",
+          `ম্যাচ জয় — এন্ট্রি ${entry} কয়েনের দ্বিগুণ`,
+        );
+      } else if (result === "draw") {
+        applyCoinChange(
+          user,
+          entry,
+          "match",
+          `ম্যাচ ড্র — এন্ট্রি ${entry} কয়েন ফেরত`,
+        );
+      }
+      // loss: the entry deducted at startMatch stays lost.
+      const gained = result === "win" ? 30 : 12;
+      const xp = user.xp + gained;
+      db.prepare("UPDATE users SET xp = ?, level = ? WHERE id = ?").run(
+        xp,
+        levelForXp(xp),
+        user.id,
+      );
+      db.prepare(
+        "UPDATE matches SET status = 'finished', result = ?, finished_at = ? WHERE id = ?",
+      ).run(result, Date.now(), match.id);
+      return {
+        xp,
+        level: levelForXp(xp),
+        gained,
+        coins: user.coins,
+        entry,
+        winnings,
+        matchId: match.id,
+      };
+    }
+    // No matchId: XP-only, exactly as before (old clients / tests).
+    // game + won are required here — a call with neither a matchId
+    // nor a result must not silently record XP.
+    if (args.game === undefined || args.won === undefined) {
+      fail("ম্যাচের ফলাফল পাওয়া যায়নি");
+    }
     const gained = args.won ? 30 : 12;
     const xp = user.xp + gained;
     db.prepare("UPDATE users SET xp = ?, level = ? WHERE id = ?").run(
@@ -669,10 +816,11 @@ const handlers = {
       `টপআপ #${req.id} (${req.method === "bkash" ? "বিকাশ" : "নগদ"}) অনুমোদিত`,
     );
     if (isFirstDeposit) {
-      db.prepare("UPDATE users SET has_deposited = 1 WHERE id = ?").run(
-        user.id,
-      );
+      db.prepare(
+        "UPDATE users SET has_deposited = 1, turnover_target = COALESCE(turnover_target, ?) WHERE id = ?",
+      ).run(TURNOVER_TARGET, user.id);
       user.has_deposited = 1;
+      user.turnover_target = user.turnover_target ?? TURNOVER_TARGET;
     }
 
     let referralPaidTo = null;
@@ -775,6 +923,12 @@ const handlers = {
     if (req.status !== "pending") fail("এই রিকোয়েস্ট আগেই নিষ্পত্তি হয়েছে");
     let refundedTo = null;
     if (args.decision === "paid") {
+      // Re-check the turnover rule at payout time: a request created
+      // before the target was set (or before this rule existed) must
+      // not be paid out while the requirement is unmet.
+      const user = getUserById.get(req.user_id);
+      if (!user) fail("ইউজার পাওয়া যায়নি");
+      assertTurnoverMet(user);
       db.prepare(
         "UPDATE withdraw_requests SET status = 'paid', resolved_at = ? WHERE id = ?",
       ).run(Date.now(), req.id);

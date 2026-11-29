@@ -29,9 +29,32 @@
         return null;
       }
 
+      /* Turnover rule: a first approved topup sets a 700-coin target;
+         until the account has wagered that much, withdraw stays locked
+         (the server refuses with the live progress). */
+      function turnoverMet() {
+        return !(typeof S.turnoverTarget === "number" && S.turnoverTarget > 0) || (S.wagered || 0) >= S.turnoverTarget;
+      }
+      function renderTurnoverBox() {
+        var box = el("wdTurnoverBox");
+        if (!box) return;
+        if (typeof S.turnoverTarget === "number" && S.turnoverTarget > 0) {
+          box.style.display = "";
+          var w = Math.min(S.wagered || 0, S.turnoverTarget);
+          el("wdTurnoverText").textContent = (S.wagered || 0) + "/" + S.turnoverTarget;
+          el("wdTurnoverFill").style.width = (w / S.turnoverTarget * 100) + "%";
+          el("wdTurnoverNote").textContent = turnoverMet()
+            ? "Turnover sesh ✓ — ekhon withdraw korte parbe"
+            : "Turnover " + (S.wagered || 0) + "/" + S.turnoverTarget + " — withdraw khulbe " + S.turnoverTarget + " bet khelle";
+        } else {
+          box.style.display = "none";
+        }
+      }
+
       function renderWithdraw() {
         var saved = savedInfo();
         el("wdBalance").textContent = S.coins;
+        renderTurnoverBox();
         el("wdCardName").textContent = S.profile.name;
         var numEl = el("wdCardNumber"), mEl = el("wdCardMethod"), tapEl = el("wdCardTap");
         if (saved) {
@@ -82,6 +105,14 @@
         var amt = wdAmount(), wrap = el("wdAmtWrap"), hint = el("wdHint"),
             btn = el("wdSubmitBtn"), after = el("wdAfter");
         if (!wrap) return;
+        if (!turnoverMet()) {
+          wrap.classList.add("is-error");
+          hint.textContent = "Withdraw-er age " + S.turnoverTarget + " takar bet khelte hobe — ekhono " + (S.wagered || 0) + "/" + S.turnoverTarget + "। ম্যাচ খেলে turnover শেষ করো।";
+          hint.className = "topup-hint error";
+          after.textContent = "—";
+          btn.disabled = true; btn.style.opacity = ".55";
+          return;
+        }
         if (isNaN(amt)) {
           wrap.classList.remove("is-error");
           hint.textContent = "সর্বনিম্ন 500 কয়েন withdraw করতে হবে।";

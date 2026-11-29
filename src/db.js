@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS users (
   level INTEGER NOT NULL DEFAULT 1,
   xp INTEGER NOT NULL DEFAULT 0,
   coins INTEGER NOT NULL DEFAULT 0,
+  wagered INTEGER NOT NULL DEFAULT 0,
+  turnover_target INTEGER,
   refer_code TEXT NOT NULL UNIQUE,
   referred_by_id INTEGER,
   has_deposited INTEGER NOT NULL DEFAULT 0,
@@ -107,7 +109,31 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS matches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  entry INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  result TEXT,
+  created_at INTEGER NOT NULL,
+  finished_at INTEGER
+);
 `);
+
+// Turnover rule (see src/actions.js): a first approved topup sets a
+// 700-coin turnover target on the account; every startMatch adds its
+// entry to `wagered`. Existing databases (e.g. the live volume) get the
+// columns via this boot migration — NULL target means no requirement,
+// so accounts that already deposited before this change are unaffected.
+for (const [col, ddl] of [
+  ["wagered", "ALTER TABLE users ADD COLUMN wagered INTEGER NOT NULL DEFAULT 0"],
+  ["turnover_target", "ALTER TABLE users ADD COLUMN turnover_target INTEGER"],
+]) {
+  const has = db
+    .prepare("SELECT COUNT(*) AS n FROM pragma_table_info('users') WHERE name = ?")
+    .get(col).n;
+  if (!has) db.exec(ddl);
+}
 
 /** Run fn inside one write transaction; rollback on any throw. */
 export function withTransaction(fn) {
