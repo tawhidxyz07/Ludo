@@ -137,6 +137,7 @@
           <option value="manual">ম্যানুয়াল</option>
           <option value="referral">রেফারেল</option>
           <option value="bonus">ডিপোজিট বোনাস</option>
+          <option value="spin">স্পিন</option>
         </select>
         <button class="btn btn-ghost btn-sm" id="histRefresh">রিফ্রেশ</button>
       </div>
@@ -392,7 +393,7 @@ function loadUserDetail(userId) {
     const reqRow = (r, kind) => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' +
       '<span class="badge ' + (r.status === "approved" || r.status === "paid" ? "ok" : r.status === "pending" ? "pending" : "bad") + '">' + r.status + '</span></div>' +
       '<div class="meta">' + esc(r.detail || "") + (r.txnId ? ' · <span class="mono">' + esc(r.txnId) + '</span>' : "") + (r.bonus != null ? ' · 🎁 +' + r.bonus + ' বোনাস' : "") + ' · ' + fmtWhen(r.createdAt) + '</div></div>';
-    const histRow = h => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + ({ topup: "টপআপ", withdraw: "উইথড্র", manual: "ম্যানুয়াল", referral: "রেফার বোনাস", bonus: "ডিপোজিট বোনাস" }[h.kind] || h.kind) + '</b><b>' + (h.delta >= 0 ? "+" : "") + h.delta + '</b></div>' +
+    const histRow = h => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + ({ topup: "টপআপ", withdraw: "উইথড্র", manual: "ম্যানুয়াল", referral: "রেফার বোনাস", bonus: "ডিপোজিট বোনাস", spin: "স্পিন" }[h.kind] || h.kind) + '</b><b>' + (h.delta >= 0 ? "+" : "") + h.delta + '</b></div>' +
       '<div class="meta">' + esc(h.note || "") + ' · ব্যালেন্স ' + h.balanceAfter + ' · ' + fmtWhen(h.createdAt) + '</div></div>';
     $("userDetail").innerHTML =
       '<div class="card"><h2 style="margin-top:0;">' + esc(p.name) + ' (' + esc(p.code) + ')</h2>' +
@@ -454,7 +455,7 @@ function loadHistory() {
     const entries = d.entries || [];
     if (!entries.length) { $("histList").innerHTML = '<div class="empty">কোনো হিস্ট্রি নেই।</div>'; return; }
     $("histList").innerHTML = entries.map(h => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' +
-      ({ topup: "টপআপ", withdraw: "উইথড্র", manual: "ম্যানুয়াল", referral: "রেফার বোনাস", bonus: "ডিপোজিট বোনাস" }[h.kind] || h.kind) + ' · ' + esc(h.userName) + ' (' + esc(h.userCode) + ')</b>' +
+      ({ topup: "টপআপ", withdraw: "উইথড্র", manual: "ম্যানুয়াল", referral: "রেফার বোনাস", bonus: "ডিপোজিট বোনাস", spin: "স্পিন" }[h.kind] || h.kind) + ' · ' + esc(h.userName) + ' (' + esc(h.userCode) + ')</b>' +
       '<b>' + (h.delta >= 0 ? "+" : "") + h.delta + '</b></div>' +
       '<div class="meta">' + esc(h.note || "") + ' · ব্যালেন্স ' + h.balanceAfter + ' · ' + fmtWhen(h.createdAt) + '</div></div>').join("");
   }).catch(e => { if (!needLogin(e)) $("histList").innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });

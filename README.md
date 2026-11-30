@@ -7,7 +7,7 @@ topup request submitted by a player on any phone appears in the admin panel
 immediately, and approving it credits that player's real balance.
 
 This is a rebuild of the Muse-hosted space `ludo-carrom-real-platform` (v4) as a
-plain Node server. Same 27 actions, same rules, same Bangla messages — no Muse
+plain Node server. Same 29 actions, same rules, same Bangla messages — no Muse
 runtime needed.
 
 ## How it works
@@ -15,7 +15,7 @@ runtime needed.
 ```
 Player's phone ─┐
                 ├─►  POST /actions  ─►  Node 24 + Express  ─►  SQLite (data/app.db)
-Admin's phone ──┘         (one JSON API)        (all 27 actions)   (one shared DB)
+Admin's phone ──┘         (one JSON API)        (all 29 actions)   (one shared DB)
 ```
 
 - **Server**: `server.js` + `src/actions.js` — Express serves the built client
@@ -96,6 +96,17 @@ Admin's phone ──┘         (one JSON API)        (all 27 actions)   (one sh
   separately. The bonus does NOT add to the turnover target. The
   topup popup shows the bonus preview (deposit + bonus = total) before
   submit, and the admin Topup section shows the bonus per request.
+- **Spin wheel.** 1 free spin per **2000** taka wagered (spins
+  accumulate: wagered 4000 → 2 spins; `spinStatus` reports earned /
+  used / available). The wheel has 8 EQUAL-sized segments — 10000
+  (grand), 5000, 100, 50, 20, 15, 10, 0 — and the prize is drawn on
+  the server with a genuine weighted random (`spin` action, crypto
+  randomness): the two grand prizes are 1 in 10,000 spins each, the
+  rest of the weight spreads over the small prizes (0 most common).
+  The client never decides the prize; it only animates to the segment
+  the server returned. The prize is credited immediately (ledger kind
+  `spin`, 0-prize spins are recorded too) and the odds table is shown
+  on the wheel screen. Entry point: a Spin card on Home.
 - Level = floor(XP / 200) + 1; win +30 XP, loss/draw +12 XP.
 - **Entry-fee matches.** Every Carrom match has a coin entry, chosen
   before "Find a match": **20, 40, 100, 200, 500, 1000 or 5000** coins.
@@ -213,7 +224,7 @@ docker run -d -p 3000:3000 -v ludo-carrom-data:/app/data ludo-carrom-server
 server.js            Express app: static client + POST /actions + /healthz
 src/
   db.js              SQLite open, WAL, schema, transaction helper
-  actions.js         All 27 actions + zod schemas + exact original rules
+  actions.js         All 29 actions + zod schemas + exact original rules
 client/              React client sources (kept for reference only — NOT served)
   src/               App, auth, player, admin, games, theme
 public/              Player UI (adapted v11 file) + standalone admin.html

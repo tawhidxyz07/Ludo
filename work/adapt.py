@@ -2814,8 +2814,315 @@ def main():
         "shallow pull starts aim + anchor snap-back",
     )
 
-    # Nothing with "ludo" may survive in the player UI (re-checked after
-    # steps 19–21 added new code).
+    # ---- 31. Spin wheel (8 equal segments, server-drawn prizes) ----
+    # 1 free spin per 2000 taka wagered (spins accumulate: wagered 4000
+    # → 2 spins). The prize table is 10000 (grand), 5000, 100, 50, 20,
+    # 15, 10, 0 — all 8 segments EQUAL-sized (user-approved design).
+    # The draw is a genuine weighted random on the SERVER (src/spin.js):
+    # the two grand prizes are 1 in 10,000 spins each — almost never,
+    # but genuinely winnable — and the odds are shown in a table on the
+    # wheel screen. The client NEVER decides the prize: it asks the
+    # server, then animates the wheel to land on the segment the
+    # server returned. Entry point is a Spin card on Home (default).
+    # --- 31a. State: spin status slot ---
+    html = replace_once(
+        html,
+        """      matchId: null,
+      entry: 0,
+      matches: [],""",
+        """      matchId: null,
+      entry: 0,
+      matches: [],
+      spin: null,""",
+        "S spin status slot",
+    )
+    # --- 31b. Coin-history label for spin wins ---
+    html = replace_once(
+        html,
+        'const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস", match: "ম্যাচ", bonus: "ডিপোজিট বোনাস" };',
+        'const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস", match: "ম্যাচ", bonus: "ডিপোজিট বোনাস", spin: "স্পিন" };',
+        "KIND_BN spin label",
+    )
+    # --- 31c. CSS: Spin home card (both schemes) + wheel view styles ---
+    html = replace_once(
+        html,
+        "      .game-card.carrom { background: linear-gradient(135deg, #5d3a12 0%, #96661f 55%, #4c2f0d 130%); }",
+        """      .game-card.carrom { background: linear-gradient(135deg, #5d3a12 0%, #96661f 55%, #4c2f0d 130%); }
+      .game-card.spin { background: linear-gradient(135deg, #3d1a5c 0%, #7b2fbe 55%, #2a0a45 130%); }
+      /* ---------- Spin wheel ---------- */
+      .spin-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+      .spin-wheel-box { position: relative; width: min(78vw, 320px); aspect-ratio: 1; }
+      #spinCanvas { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 14px 30px rgba(16,42,28,.28); }
+      .spin-pointer { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 22px solid var(--gold); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); z-index: 2; }
+      .spin-hub { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a8, var(--gold) 60%, #c47f06); display: flex; align-items: center; justify-content: center; font-size: 1.7rem; box-shadow: 0 4px 12px rgba(0,0,0,.35); border: 3px solid rgba(255,255,255,.2); z-index: 2; pointer-events: none; }
+      .spin-count { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+      .spin-count b { color: var(--gold); }
+      .spin-result { min-height: 2.6rem; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--green-deep); }
+      .spin-result .big-prize { font-size: 1.6rem; color: var(--gold); }
+      .odds-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+      .odds-table th, .odds-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+      .odds-table th { color: var(--ink-faint); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+      .odds-table td.num { text-align: right; font-weight: 700; }
+      .odds-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+      .spin-progress { font-size: .9rem; color: var(--ink-soft); text-align: center; }""",
+        "spin CSS (light scheme)",
+    )
+    html = replace_once(
+        html,
+        "      .game-card.carrom { background: linear-gradient(130deg, #4a2c0c 0%, #96661f 50%, #c08a2d 110%); }",
+        """      .game-card.carrom { background: linear-gradient(130deg, #4a2c0c 0%, #96661f 50%, #c08a2d 110%); }
+      .game-card.spin { background: linear-gradient(130deg, #2a0a45 0%, #7b2fbe 50%, #a55eea 110%); }""",
+        "spin card CSS (dark scheme)",
+    )
+    # --- 31d. Home: Spin card under the Carrom card ---
+    html = replace_once(
+        html,
+        """          <button class="btn btn-gold" data-find="carrom">Find a match</button>
+        </div>
+
+      </section>""",
+        """          <button class="btn btn-gold" data-find="carrom">Find a match</button>
+        </div>
+
+        <div class="game-card spin">
+          <span class="shine" aria-hidden="true"></span>
+          <h3 class="g-title">🎡 Spin Wheel</h3>
+          <div class="fee"><span class="coin-ic">🎁</span> 2000 টাকার bet খেললে 1টা ফ্রি স্পিন</div>
+          <div class="fee">তোমার স্পিন: <b class="num" id="homeSpinCount">0</b>টা</div>
+          <button class="btn btn-gold" data-goto="spin">Spin করো</button>
+        </div>
+
+      </section>""",
+        "home spin card",
+    )
+    # --- 31e. Spin view (before the History section) ---
+    spin_view = """      <!-- SPIN WHEEL -->
+      <section class="view" id="view-spin">
+        <button class="btn btn-ghost" data-goto="home" style="margin-bottom:14px;">‹ Back</button>
+        <h2>🎡 Spin Wheel</h2>
+        <p class="sub">2000 টাকার bet খেললে 1টা ফ্রি স্পিন পাবে — স্পিন জমে থাকে, যখন খুশি ঘোরাও।</p>
+        <div class="spin-wrap">
+          <div class="spin-wheel-box">
+            <canvas id="spinCanvas" width="640" height="640" aria-label="Spin wheel"></canvas>
+            <div class="spin-pointer" aria-hidden="true"></div>
+            <div class="spin-hub" aria-hidden="true">🎡</div>
+          </div>
+          <div class="spin-count">তোমার ফ্রি স্পিন: <b class="num" id="spinCount">0</b>টা</div>
+          <div class="spin-progress" id="spinProgress"></div>
+          <div class="spin-result" id="spinResult"></div>
+          <button class="btn btn-gold btn-block" id="spinBtn" style="min-height:52px; font-size:1.1rem;">🎡 SPIN</button>
+          <p class="spin-progress" id="spinLockedNote" style="display:none;"></p>
+        </div>
+        <div class="sec-label">পুরস্কার ও সম্ভাবনা</div>
+        <table class="odds-table" id="spinOddsTable"></table>
+        <div class="sec-label">তোমার সাম্প্রতিক স্পিন</div>
+        <div id="spinRecentList"></div>
+      </section>
+
+"""
+    html = replace_once(
+        html,
+        "      <!-- HISTORY -->",
+        spin_view + "      <!-- HISTORY -->",
+        "spin view section",
+    )
+    # --- 31f. Spin wheel JS (before the Navigation section) ---
+    spin_js = """    /* ================= Spin wheel ================= */
+    /* 8 equal segments, server-drawn prizes. The client NEVER decides
+       the prize: it asks the server (action "spin"), then animates the
+       wheel to land on the segment the server returned. The odds in
+       the table below the wheel are the server's weights (grand
+       prizes 1 in 10,000 each). */
+    let spinRot = 0, spinBusy = false;
+    function spinSegments() { return (S.spin && S.spin.segments) || []; }
+    function drawSpinWheel() {
+      const cv = $("spinCanvas"); if (!cv) return;
+      const segs = spinSegments();
+      if (!segs.length) return; /* status not loaded yet — stay blank, not grey */
+      const ctx = cv.getContext("2d");
+      const W = cv.width, cx = W / 2, cy = W / 2, R = W / 2 - 6;
+      const n = segs.length;
+      ctx.clearRect(0, 0, W, W);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(spinRot * Math.PI / 180);
+      for (let i = 0; i < n; i++) {
+        const a0 = (i * 360 / n - 90) * Math.PI / 180;
+        const a1 = ((i + 1) * 360 / n - 90) * Math.PI / 180;
+        const seg = segs[i];
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a1); ctx.closePath();
+        ctx.fillStyle = seg.color; ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2; ctx.stroke();
+        /* Prize label, horizontal at the slice centre so it always
+           reads upright (a 45° slice at 0.60R fits "10000"). */
+        const mid = (a0 + a1) / 2;
+        ctx.fillStyle = seg.text || "#ffffff";
+        ctx.font = "800 44px Archivo, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(seg.prize), Math.cos(mid) * R * 0.60, Math.sin(mid) * R * 0.60);
+      }
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = "#e8b64c"; ctx.lineWidth = 10; ctx.stroke();
+    }
+    /* Animate the wheel to land on segment idx under the top pointer.
+       Segment idx's centre sits at idx*45 + 22.5° clockwise from the
+       top, so the wheel must rotate to -22.5 - idx*45 (mod 360). */
+    function spinToSegment(idx, done) {
+      const n = spinSegments().length || 8;
+      const target = (((-22.5 - idx * (360 / n)) % 360) + 360) % 360;
+      const cur = ((spinRot % 360) + 360) % 360;
+      const delta = (target - cur + 360) % 360;
+      const total = spinRot + 360 * 5 + delta;
+      const start = spinRot, startT = performance.now(), dur = 4200;
+      function frame(t) {
+        const p = Math.min(1, (t - startT) / dur);
+        const e = 1 - Math.pow(1 - p, 3);
+        spinRot = start + (total - start) * e;
+        drawSpinWheel();
+        if (p < 1) requestAnimationFrame(frame);
+        else { spinRot = total % 360; drawSpinWheel(); if (done) done(); }
+      }
+      requestAnimationFrame(frame);
+    }
+    function refreshSpin() {
+      const t = window.LC_API.getToken();
+      if (!t) return Promise.resolve();
+      return window.LC_API.call("spinStatus", { token: t }).then(function (d) {
+        S.spin = d;
+        renderSpin();
+        return d;
+      }).catch(function () { /* spins stay as shown on error */ });
+    }
+    function renderSpin() {
+      const d = S.spin; if (!d) return;
+      const avail = d.spinsAvailable || 0;
+      if ($("homeSpinCount")) $("homeSpinCount").textContent = avail;
+      if ($("spinCount")) $("spinCount").textContent = avail;
+      if ($("spinProgress")) {
+        const left = Math.max(0, (d.nextSpinAt || 2000) - (d.wagered || 0));
+        $("spinProgress").textContent = "মোট bet: " + (d.wagered || 0) + " কয়েন · পরের স্পিন পেতে আরও " + left + " কয়েনের bet খেলো";
+      }
+      const btn = $("spinBtn");
+      if (btn) {
+        btn.disabled = avail <= 0 || spinBusy;
+        btn.textContent = avail > 0 ? "🎡 SPIN" : "🎡 SPIN (স্পিন নেই)";
+      }
+      if ($("spinLockedNote")) {
+        $("spinLockedNote").style.display = avail <= 0 ? "block" : "none";
+        $("spinLockedNote").textContent = avail <= 0 ? "এখন কোনো ফ্রি স্পিন নেই — 2000 টাকার bet খেললে 1টা স্পিন পাবে।" : "";
+      }
+      if ($("spinOddsTable")) {
+        $("spinOddsTable").innerHTML = "<tr><th>পুরস্কার</th><th style=\\"text-align:right;\\">সম্ভাবনা</th></tr>" +
+          (d.segments || []).map(function (s) {
+            return "<tr><td><span class=\\"odds-dot\\" style=\\"background:" + s.color + ";\\"></span><b class=\\"num\\">" + s.prize + "</b> কয়েন</td><td class=\\"num\\">" + s.odds + "</td></tr>";
+          }).join("");
+      }
+      renderSpinRecent();
+      drawSpinWheel();
+    }
+    function renderSpinRecent() {
+      const box = $("spinRecentList"); if (!box) return;
+      const rows = (S.ledger || []).filter(function (r) { return r.kind === "spin"; }).slice(0, 10);
+      if (!rows.length) {
+        box.innerHTML = '<div class="empty-box"><div class="big">🎡</div>এখনো কোনো স্পিন করোনি।</div>';
+        return;
+      }
+      box.innerHTML = rows.map(function (r) {
+        return '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🎡</div>' +
+          '<div class="ht"><b>স্পিন — ' + (r.delta > 0 ? "+" + r.delta + " কয়েন" : "0 কয়েন") + '</b><span>' + escHtml(r.note || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
+          '<div class="delta ' + (r.delta > 0 ? "win" : "") + '">' + (r.delta > 0 ? "+" + r.delta : "0") + '</div></div>';
+      }).join("");
+    }
+    if ($("spinBtn")) $("spinBtn").addEventListener("click", function () {
+      if (spinBusy) return;
+      const t = window.LC_API.getToken();
+      if (!t) { toast("আগে লগইন করো"); return; }
+      if (!S.spin || (S.spin.spinsAvailable || 0) <= 0) { toast("এখন কোনো ফ্রি স্পিন নেই — 2000 টাকার bet খেললে 1টা পাবে"); return; }
+      spinBusy = true; renderSpin();
+      $("spinResult").textContent = "";
+      window.LC_API.call("spin", { token: t }).then(function (d) {
+        S.coins = d.balance; renderProfile();
+        /* The server already decided the prize — animate the wheel to
+           the segment the server returned, then show the result. */
+        spinToSegment(d.segmentIndex, function () {
+          spinBusy = false;
+          S.spin.spinsAvailable = d.spinsAvailable;
+          S.spin.spinsUsed = d.spinsUsed;
+          S.spin.spinsEarned = d.spinsEarned;
+          if (d.prize > 0) {
+            $("spinResult").innerHTML = '🎉 <span class="big-prize num">+' + d.prize + '</span> কয়েন জিতেছো!';
+            blip(990, 0.3);
+          } else {
+            $("spinResult").textContent = "এবার কিছু পাওনি — পরের স্পিনে ভাগ্য খুলবে! 🍀";
+            blip(660, 0.15);
+          }
+          renderSpin();
+          refreshActivity();
+        });
+      }).catch(function (e) {
+        spinBusy = false; renderSpin();
+        toast(e.message); blip(240, 0.15, "triangle");
+      });
+    });
+
+"""
+    html = replace_once(
+        html,
+        "    /* ================= Navigation ================= */",
+        spin_js + "    /* ================= Navigation ================= */",
+        "spin wheel JS",
+    )
+    # --- 31g. Navigation: bottom nav stays on the spin view; spin status
+    # refreshes whenever Home or the wheel is shown ---
+    html = replace_once(
+        html,
+        """      $("bottomNav").style.display = MAIN_VIEWS.includes(id) || ["rewards", "withdraw", "settings", "help", "refer"].includes(id) ? "flex" : "none";
+      window.scrollTo(0, 0);
+      if ((id === "history" || id === "rewards" || id === "withdraw") && window.LC_API.getToken()) refreshActivity();""",
+        """      $("bottomNav").style.display = MAIN_VIEWS.includes(id) || ["rewards", "withdraw", "settings", "help", "refer", "spin"].includes(id) ? "flex" : "none";
+      window.scrollTo(0, 0);
+      if ((id === "history" || id === "rewards" || id === "withdraw") && window.LC_API.getToken()) refreshActivity();
+      if ((id === "home" || id === "spin") && window.LC_API.getToken()) refreshSpin();""",
+        "showView spin hook",
+    )
+    # --- 31h. Spin status must also load right after login/restore ---
+    # enterApp (auth script) only removes the login gate — the home view
+    # is already the default active view, so showView("home") is never
+    # called on login and the showView hook above never fires. The
+    # home Spin card would then sit at 0 until the player opened the
+    # wheel view. Load the spin status here too, alongside the other
+    # post-login refreshes.
+    html = replace_once(
+        html,
+        """        /* Fill in referral stats + activity lists from the server. */
+        refreshMe().catch(function () { /* stats stay empty */ });
+        refreshActivity();
+      }""",
+        """        /* Fill in referral stats + activity lists from the server. */
+        refreshMe().catch(function () { /* stats stay empty */ });
+        refreshActivity();
+        refreshSpin().catch(function () { /* spins stay as shown */ });
+      }""",
+        "enterApp refreshSpin",
+    )
+    # --- 31i. Recent spins must re-render when the ledger refreshes ---
+    # After a spin, the completion callback calls refreshActivity(),
+    # which fetches the new ledger — but nothing re-rendered the spin
+    # recent list from it, so the list kept showing "no spins yet"
+    # even though the spin was recorded (caught by the step-31
+    # harness: the list text still said so after a real spin).
+    html = replace_once(
+        html,
+        """        if (typeof renderMyTopups === "function") renderMyTopups();
+        if (typeof renderHistory === "function") renderHistory();
+        if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();""",
+        """        if (typeof renderMyTopups === "function") renderMyTopups();
+        if (typeof renderHistory === "function") renderHistory();
+        if (typeof renderSpinRecent === "function") renderSpinRecent();
+        if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();""",
+        "refreshActivity renders recent spins",
+    )
     if "ludo" in html.lower():
         print("FAIL: ludo removal: 'ludo' still present after steps 19-20")
         for i, line in enumerate(html.split("\n"), 1):

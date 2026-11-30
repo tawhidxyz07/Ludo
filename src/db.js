@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS users (
   coins INTEGER NOT NULL DEFAULT 0,
   wagered INTEGER NOT NULL DEFAULT 0,
   turnover_target INTEGER,
+  spins_used INTEGER NOT NULL DEFAULT 0,
   refer_code TEXT NOT NULL UNIQUE,
   referred_by_id INTEGER,
   has_deposited INTEGER NOT NULL DEFAULT 0,
@@ -122,13 +123,19 @@ CREATE TABLE IF NOT EXISTS matches (
 
 // Turnover rule (see src/actions.js): EVERY approved topup adds
 // (deposit + 100) to the account's turnover target; every startMatch
-// adds its entry to `wagered`. The 20% deposit bonus does not add to
+// adds its entry to `wagered`. The 15% deposit bonus does not add to
 // the target. Existing databases (e.g. the live volume) get the
 // columns via this boot migration — NULL target means no requirement,
 // so accounts that already deposited before this change are unaffected.
+// Spin wheel (see src/spin.js): 1 free spin per 2000 wagered;
+// `spins_used` counts how many the player has already taken, so
+// spinsAvailable = floor(wagered / 2000) - spins_used. Existing
+// databases get the column via this boot migration — 0 used means
+// every 2000 already wagered counts toward spins immediately.
 for (const [col, ddl] of [
   ["wagered", "ALTER TABLE users ADD COLUMN wagered INTEGER NOT NULL DEFAULT 0"],
   ["turnover_target", "ALTER TABLE users ADD COLUMN turnover_target INTEGER"],
+  ["spins_used", "ALTER TABLE users ADD COLUMN spins_used INTEGER NOT NULL DEFAULT 0"],
 ]) {
   const has = db
     .prepare("SELECT COUNT(*) AS n FROM pragma_table_info('users') WHERE name = ?")

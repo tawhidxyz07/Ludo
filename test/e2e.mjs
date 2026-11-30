@@ -15,6 +15,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+// The spin draw is a pure function (no DB): import it directly for the
+// Monte-Carlo odds check — the server's own draw, not a re-implementation.
+import {
+  drawSpinPrize,
+  SPIN_SEGMENTS,
+  SPIN_TOTAL_WEIGHT,
+} from "../src/spin.js";
 
 const ROOT = join(fileURLToPath(import.meta.url), "..", "..");
 const PORT = 3199;
@@ -95,6 +102,9 @@ async function main() {
         homeText.includes('property="og:image" content="/og-image.png"') &&
         homeText.includes('id="carromCanvas"') &&
         homeText.includes('id="bottomNav"') &&
+        homeText.includes('id="view-spin"') &&
+        homeText.includes('id="spinCanvas"') &&
+        homeText.includes('id="spinBtn"') &&
         homeText.includes("LC_API") &&
         !homeText.toLowerCase().includes("ludo") &&
         !homeText.includes("assets/index-"),
@@ -1382,6 +1392,154 @@ async function main() {
         apprE2.body.data.bonus === 46 &&
         meE2.body.data.profile.turnoverTarget === 834,
       `newBalance=${apprE2.body.data?.newBalance} bonus=${apprE2.body.data?.bonus} target=${meE2.body.data?.profile?.turnoverTarget}`,
+    );
+    // ---- 19. spin wheel: 1 spin per 2000 wagered, server-drawn prize ----
+    // Weight table sanity + Monte-Carlo on the server's own draw
+    // function: 8 equal segments, weights sum to exactly 10,000, and
+    // 200,000 draws should land each grand prize ~20 times (accept a
+    // wide 5–40 band — the point is "almost never, but possible").
+    check(
+      "spin weight table: 8 segments, weights sum to 10,000",
+      SPIN_SEGMENTS.length === 8 &&
+        SPIN_TOTAL_WEIGHT === 10000 &&
+        SPIN_SEGMENTS.map((s) => s.prize).sort((a, b) => b - a).join(",") ===
+          "10000,5000,100,50,20,15,10,0",
+      `total=${SPIN_TOTAL_WEIGHT} prizes=${SPIN_SEGMENTS.map((s) => s.prize).join(",")}`,
+    );
+    const mcCounts = { 10000: 0, 5000: 0, 100: 0, 50: 0, 20: 0, 15: 0, 10: 0, 0: 0 };
+    for (let i = 0; i < 200000; i++) mcCounts[drawSpinPrize().prize]++;
+    check(
+      "Monte-Carlo 200,000 draws: each grand prize lands ~20 times (5–40)",
+      mcCounts[10000] >= 5 && mcCounts[10000] <= 40 &&
+        mcCounts[5000] >= 5 && mcCounts[5000] <= 40,
+      `10000=${mcCounts[10000]} 5000=${mcCounts[5000]} 100=${mcCounts[100]} 50=${mcCounts[50]} 20=${mcCounts[20]} 15=${mcCounts[15]} 10=${mcCounts[10]} 0=${mcCounts[0]}`,
+    );
+    const regF = await call("register", {
+      name: "Fahim",
+      phone: "01867777777",
+      password: "pass1234",
+    });
+    const tokenF = regF.body.data.token;
+    const spF0 = await call("spinStatus", { token: tokenF });
+    check(
+      "spinStatus for a fresh account: 0 spins, wagered 0, 8 segments with grand odds",
+      ok(spF0) &&
+        spF0.body.data.spinsAvailable === 0 &&
+        spF0.body.data.wagered === 0 &&
+        spF0.body.data.segments.length === 8 &&
+        spF0.body.data.segments.some(
+          (s) => s.prize === 10000 && s.odds === "1 in 10,000",
+        ) &&
+        spF0.body.data.segments.some(
+          (s) => s.prize === 5000 && s.odds === "1 in 10,000",
+        ),
+      `available=${spF0.body.data?.spinsAvailable} segments=${spF0.body.data?.segments?.length}`,
+    );
+    const spinF0 = await call("spin", { token: tokenF });
+    check(
+      "spin refused with 0 spins available",
+      spinF0.status === 400 && errMsg(spinF0).includes("ফ্রি স্পিন নেই"),
+      `err=${errMsg(spinF0)}`,
+    );
+    // Balance for the wagered ladder: topup 5000 → 5750 with bonus.
+    const topF = await call("submitTopup", {
+      token: tokenF,
+      amount: 5000,
+      method: "nagad",
+      senderNumber: "01867000000",
+      txnId: "TXNF0001",
+    });
+    const apprF = await call("adminResolveTopup", {
+      adminToken,
+      requestId: topF.body.data.requestId,
+      decision: "approve",
+    });
+    check(
+      "F topup 5000 approved → 5750",
+      ok(apprF) && apprF.body.data.newBalance === 5750,
+      `newBalance=${apprF.body.data?.newBalance}`,
+    );
+    // Wagered ladder: 1000+500+200+200+40+40 = 1980 → still 0 spins;
+    // +20 → 2000 → exactly 1 spin.
+    async function loseMatchF(entry) {
+      const m = await call("startMatch", { token: tokenF, entry });
+      if (!ok(m)) return null;
+      await call("recordMatch", {
+        token: tokenF,
+        matchId: m.body.data.matchId,
+        result: "loss",
+      });
+      return m.body.data;
+    }
+    for (const e of [1000, 500, 200, 200, 40, 40]) {
+      const r = await loseMatchF(e);
+      if (!r) break;
+    }
+    const spF1 = await call("spinStatus", { token: tokenF });
+    check(
+      "wagered 1980 → 0 spins",
+      ok(spF1) &&
+        spF1.body.data.wagered === 1980 &&
+        spF1.body.data.spinsAvailable === 0,
+      `wagered=${spF1.body.data?.wagered} available=${spF1.body.data?.spinsAvailable}`,
+    );
+    await loseMatchF(20);
+    const spF2 = await call("spinStatus", { token: tokenF });
+    check(
+      "wagered 2000 → 1 spin available",
+      ok(spF2) &&
+        spF2.body.data.wagered === 2000 &&
+        spF2.body.data.spinsEarned === 1 &&
+        spF2.body.data.spinsAvailable === 1,
+      `wagered=${spF2.body.data?.wagered} available=${spF2.body.data?.spinsAvailable}`,
+    );
+    const meF0 = await call("me", { token: tokenF });
+    const balBeforeSpin = meF0.body.data.profile.coins;
+    const spinF1 = await call("spin", { token: tokenF });
+    check(
+      "spin credits its prize and uses the spin",
+      ok(spinF1) &&
+        spinF1.body.data.prize >= 0 &&
+        spinF1.body.data.segmentIndex >= 0 &&
+        spinF1.body.data.segmentIndex < 8 &&
+        spinF1.body.data.balance ===
+          balBeforeSpin + spinF1.body.data.prize &&
+        spinF1.body.data.spinsAvailable === 0,
+      `prize=${spinF1.body.data?.prize} segment=${spinF1.body.data?.segmentIndex} balance=${spinF1.body.data?.balance} (was ${balBeforeSpin})`,
+    );
+    const actF = await call("myActivity", { token: tokenF });
+    check(
+      "spin is recorded in history (kind spin, delta = prize)",
+      ok(actF) &&
+        actF.body.data.history.some(
+          (h) => h.kind === "spin" && h.delta === spinF1.body.data.prize,
+        ),
+      `kinds=${actF.body.data?.history?.map((h) => h.kind + ":" + h.delta).join(",")}`,
+    );
+    const spinF2 = await call("spin", { token: tokenF });
+    check(
+      "second spin refused once the only spin is used",
+      spinF2.status === 400 && errMsg(spinF2).includes("ফ্রি স্পিন নেই"),
+      `err=${errMsg(spinF2)}`,
+    );
+    // Wagered 4000 → 2 spins earned, 1 used → 1 available.
+    await loseMatchF(1000);
+    await loseMatchF(1000);
+    const spF3 = await call("spinStatus", { token: tokenF });
+    check(
+      "wagered 4000 → 2 spins earned, 1 used, 1 available",
+      ok(spF3) &&
+        spF3.body.data.wagered === 4000 &&
+        spF3.body.data.spinsEarned === 2 &&
+        spF3.body.data.spinsUsed === 1 &&
+        spF3.body.data.spinsAvailable === 1,
+      `wagered=${spF3.body.data?.wagered} earned=${spF3.body.data?.spinsEarned} used=${spF3.body.data?.spinsUsed} available=${spF3.body.data?.spinsAvailable}`,
+    );
+    const spinF3 = await call("spin", { token: tokenF });
+    check(
+      "second earned spin works too",
+      ok(spinF3) && spinF3.body.data.spinsAvailable === 0,
+      `prize=${spinF3.body.data?.prize} available=${spinF3.body.data?.spinsAvailable}`,
     );
   } finally {
     server.kill("SIGTERM");

@@ -1,7 +1,8 @@
-// All 27 actions of the Ludo & Carrom Real Platform (24 ported 1:1 from
+// All 29 actions of the Ludo & Carrom Real Platform (24 ported 1:1 from
 // the original space's server/src/actions.ts, plus getSettings /
 // adminSetSettings for the admin's real bKash/Nagad receiver numbers,
-// plus startMatch for entry-fee Carrom matches).
+// plus startMatch for entry-fee Carrom matches, plus spinStatus / spin
+// for the spin wheel).
 // NOTE: the old header said "25" — the handler list itself had 24.
 //
 // Rules replicated exactly — same zod request schemas, same Bangla error
@@ -19,6 +20,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db, withTransaction } from "./db.js";
+import {
+  SPIN_SEGMENTS,
+  SPIN_WAGER_PER_SPIN,
+  spinsEarnedFor,
+  drawSpinPrize,
+} from "./spin.js";
 
 // ---------- helpers ----------
 
@@ -335,9 +342,11 @@ const schemas = {
   }),
   adminHistory: z.object({
     adminToken: adminTokenField,
-    kind: z.enum(["all", "topup", "withdraw", "manual", "referral", "bonus"]).default("all"),
+    kind: z.enum(["all", "topup", "withdraw", "manual", "referral", "bonus", "spin"]).default("all"),
   }),
   getSettings: z.object({}),
+  spinStatus: z.object({ token: tokenField }),
+  spin: z.object({ token: tokenField }),
   adminSetSettings: z.object({
     adminToken: adminTokenField,
     bkashNumber: z.string().trim().max(11).optional(),
@@ -721,6 +730,82 @@ const handlers = {
       user.id,
     );
     return { xp, level: levelForXp(xp), gained };
+  },
+
+  // ----- spin wheel -----
+  // 1 free spin per 2000 taka wagered (startMatch entries, win or
+  // lose). Spins accumulate: wagered 4000 → 2 spins. The prize is
+  // drawn HERE, on the server, with crypto randomness — the client
+  // never decides it; it only animates the wheel to the segment the
+  // server returned. A 0 prize still counts as a used spin and is
+  // still written to the ledger so the history shows it.
+  spinStatus(args) {
+    const user = requireUser(args.token);
+    const wagered = user.wagered ?? 0;
+    const earned = spinsEarnedFor(wagered);
+    const used = user.spins_used ?? 0;
+    return {
+      wagered,
+      spinsEarned: earned,
+      spinsUsed: used,
+      spinsAvailable: Math.max(0, earned - used),
+      wagerPerSpin: SPIN_WAGER_PER_SPIN,
+      nextSpinAt: (earned + 1) * SPIN_WAGER_PER_SPIN,
+      segments: SPIN_SEGMENTS.map((s) => ({
+        prize: s.prize,
+        odds: s.odds,
+        color: s.color,
+        text: s.text,
+      })),
+    };
+  },
+
+  spin(args) {
+    const user = requireUser(args.token);
+    const wagered = user.wagered ?? 0;
+    const earned = spinsEarnedFor(wagered);
+    const used = user.spins_used ?? 0;
+    const available = earned - used;
+    if (available <= 0) {
+      fail(
+        `এখন কোনো ফ্রি স্পিন নেই — 2000 টাকার bet খেললে 1টা স্পিন পাবে (এখন ${wagered % SPIN_WAGER_PER_SPIN}/2000)`,
+      );
+    }
+    // Claim the spin first so a double-submit can never draw twice.
+    db.prepare("UPDATE users SET spins_used = ? WHERE id = ?").run(
+      used + 1,
+      user.id,
+    );
+    user.spins_used = used + 1;
+    const drawn = drawSpinPrize();
+    let balance = user.coins;
+    if (drawn.prize > 0) {
+      balance = applyCoinChange(
+        user,
+        drawn.prize,
+        "spin",
+        `স্পিন জয় — ${drawn.prize} কয়েন`,
+      );
+    } else {
+      // 0 prize: still a ledger row so the spin shows in history.
+      insertLedger.run(
+        user.id,
+        "spin",
+        0,
+        user.coins,
+        "স্পিন — এবার কিছু পাওয়া যায়নি",
+        Date.now(),
+      );
+    }
+    return {
+      prize: drawn.prize,
+      segmentIndex: drawn.index,
+      balance,
+      wagered,
+      spinsEarned: earned,
+      spinsUsed: used + 1,
+      spinsAvailable: Math.max(0, available - 1),
+    };
   },
 
   // ----- admin auth -----
