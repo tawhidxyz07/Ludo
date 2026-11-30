@@ -2525,6 +2525,55 @@ def main():
         "title + OG tags",
     )
 
+    # ---- 29. Slide→aim transition with a deliberate trigger ----
+    # Step 27 made a slide stay a slide until pointerup, which broke
+    # the natural one-touch flow: touch the striker, slide it into
+    # position, pull back and release to shoot. endPointer only fires
+    # when C.aiming is true, so that whole gesture did nothing on
+    # release — the striker moved fine but no shot ever fired.
+    # The transition is back, but with a deliberate trigger instead of
+    # the old hair-trigger |dy| >= 34 rule (which fired on ordinary
+    # finger wobble and froze the striker mid-slide): while sliding,
+    # the finger stays ON the striker, so its distance from the
+    # striker stays small even with wobble; once the finger pulls away
+    # from the striker (> 90px) the pull-back aim begins. The
+    # direction is free — down (normal shot), up into the board
+    # (backward shot) and sideways all work.
+    html = replace_once(
+        html,
+        """        /* Slide gesture: stays a slide until pointerup — vertical
+           wobble on a phone never flips it into aim mode. */""",
+        """        /* Slide gesture: stays a slide while the finger stays on
+           the striker — vertical wobble never flips it into aim mode.
+           Pulling the finger away from the striker (see pointermove)
+           starts the aim; that is the one-touch slide-then-shoot flow. */""",
+        "pointerdown slide comment",
+    )
+    html = replace_once(
+        html,
+        """      if (C.sliding) {
+        /* Record the slide target only — the drag loop eases the
+           striker to it. Vertical drift is ignored on purpose. */
+        C.slideTargetX = Math.max(BASE_X[0], Math.min(BASE_X[1], C.strikerStartX + (p.x - C.slideStartX)));
+      } else if (C.aiming) aimTargets(p);""",
+        """      if (C.sliding) {
+        /* Record the slide target only — the drag loop eases the
+           striker to it. */
+        C.slideTargetX = Math.max(BASE_X[0], Math.min(BASE_X[1], C.strikerStartX + (p.x - C.slideStartX)));
+        /* Deliberate slide→aim transition: while the finger stays ON
+           the striker its distance from the striker stays small even
+           with wobble, so ordinary sliding never triggers aim. Once
+           the finger pulls away from the striker (> 90px, any
+           direction) the striker locks at its current eased position
+           and the pull-back aim begins — the one-touch flow. */
+        if (Math.hypot(p.x - C.striker.x, p.y - C.striker.y) > 90) {
+          C.sliding = false;
+          beginAim(p);
+        }
+      } else if (C.aiming) aimTargets(p);""",
+        "slide to aim transition",
+    )
+
     # Nothing with "ludo" may survive in the player UI (re-checked after
     # steps 19–21 added new code).
     if "ludo" in html.lower():
