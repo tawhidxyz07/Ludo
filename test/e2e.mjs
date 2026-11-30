@@ -88,13 +88,26 @@ async function main() {
     check(
       "GET / serves the Carrom-only player shell",
       home.status === 200 &&
-        homeText.includes("Carrom — Full HTML File") &&
+        homeText.includes("Carrom — Play Online") &&
+        homeText.includes('property="og:title" content="Carrom — Play Online"') &&
+        homeText.includes('property="og:description"') &&
+        homeText.includes('property="og:type" content="website"') &&
+        homeText.includes('property="og:image" content="/og-image.png"') &&
         homeText.includes('id="carromCanvas"') &&
         homeText.includes('id="bottomNav"') &&
         homeText.includes("LC_API") &&
         !homeText.toLowerCase().includes("ludo") &&
         !homeText.includes("assets/index-"),
       `status=${home.status}`,
+    );
+    // The OG image is a real PNG the link-preview crawlers can fetch.
+    const ogImg = await fetch(`${BASE}/og-image.png`);
+    const ogBuf = Buffer.from(await ogImg.arrayBuffer());
+    check(
+      "GET /og-image.png serves the link-preview cover",
+      ogImg.status === 200 &&
+        ogBuf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+      `status=${ogImg.status} bytes=${ogBuf.length}`,
     );
     // /admin is a standalone admin page (not the player shell).
     const adminPage = await fetch(`${BASE}/admin`);

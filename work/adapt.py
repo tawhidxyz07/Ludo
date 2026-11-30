@@ -2507,6 +2507,24 @@ def main():
         "pointermove targets + drag loop",
     )
 
+    # ---- 28. Professional link preview (title + Open Graph) ----
+    # Sharing the link on Messenger/Facebook showed the ugly leftover
+    # title "Carrom — Full HTML File". The page now presents itself as
+    # a proper game: a clean title and OG tags. og:image is a relative
+    # path on purpose so it resolves on both the preview and the live
+    # domain. The image itself (public/og-image.png, 1200x630 board
+    # cover) is a static asset, not part of the adapted HTML.
+    html = replace_once(
+        html,
+        '    <title>Carrom — Full HTML File</title>',
+        '    <title>Carrom — Play Online</title>\n'
+        '    <meta property="og:title" content="Carrom — Play Online" />\n'
+        '    <meta property="og:description" content="অনলাইনে ক্যারাম খেলো বন্ধুদের সাথে — এন্ট্রি ম্যাচ, জিতলে কয়েন দ্বিগুণ!" />\n'
+        '    <meta property="og:type" content="website" />\n'
+        '    <meta property="og:image" content="/og-image.png" />',
+        "title + OG tags",
+    )
+
     # Nothing with "ludo" may survive in the player UI (re-checked after
     # steps 19–21 added new code).
     if "ludo" in html.lower():
