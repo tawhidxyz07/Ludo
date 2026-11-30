@@ -1,8 +1,10 @@
-// All 29 actions of the Ludo & Carrom Real Platform (24 ported 1:1 from
+// All 30 actions of the Ludo & Carrom Real Platform (24 ported 1:1 from
 // the original space's server/src/actions.ts, plus getSettings /
 // adminSetSettings for the admin's real bKash/Nagad receiver numbers,
 // plus startMatch for entry-fee Carrom matches, plus spinStatus / spin
-// for the spin wheel).
+// for the spin wheel, plus recentEvents for the live winners ticker —
+// real finished match wins + admin-paid withdraws only, numbers masked
+// server-side, never any invented event).
 // NOTE: the old header said "25" — the handler list itself had 24.
 //
 // Rules replicated exactly — same zod request schemas, same Bangla error
@@ -58,15 +60,26 @@ const ENTRY_AMOUNTS = [20, 40, 100, 200, 500, 1000, 5000];
 // this rule existed, or manual coin adds, which set no target).
 const TURNOVER_EXTRA = 100;
 
-// Deposit bonus: EVERY approved topup also credits 15% extra on top
-// of the deposit, rounded UP to whole coins so the player never gets
-// even 1 coin less than 15% (300 → +45, 500 → +75, 1000 → +150,
-// 333 → +50, 301 → +46). The bonus is a separate ledger row (kind
-// "bonus") and does NOT add to the turnover target.
-const DEPOSIT_BONUS_RATE = 0.15;
-const depositBonus = (amount) => Math.ceil(amount * DEPOSIT_BONUS_RATE);
+// Deposit bonus: FIRST approved topup only, tiered FIXED bonus —
+// 300 → +100, 500 → +200, 1000 → +500. Any other first-deposit
+// amount gets no bonus, and every later topup gets none. A rejected
+// topup does not consume the first deposit (has_deposited is only
+// set on approval), so the next approved one is still the first.
+// The bonus is a separate ledger row (kind "bonus") and does NOT
+// add to the turnover target.
+const FIRST_DEPOSIT_BONUS = { 300: 100, 500: 200, 1000: 500 };
+const firstDepositBonus = (amount, isFirstDeposit) =>
+  isFirstDeposit ? (FIRST_DEPOSIT_BONUS[amount] ?? 0) : 0;
 
 const iso = (ms) => new Date(ms).toISOString();
+
+// Winners ticker: mask an 11-digit mobile so the client never sees the
+// full number — first 3 digits + ***** + last 2 (01762099175 → 017*****75).
+// Anything shorter than 5 digits is fully masked.
+const maskPhone = (phone) => {
+  const p = String(phone ?? "");
+  return p.length >= 5 ? p.slice(0, 3) + "*****" + p.slice(-2) : "*****";
+};
 
 // Error type carried to the HTTP layer: { status, message }.
 // Business errors are always HTTP 400 with the plain Bangla message —
@@ -213,9 +226,18 @@ function requestRowOut(r, u, isTopup = false) {
     userCode: u?.code ?? "?",
     userName: u?.name ?? "?",
     amount: r.amount,
-    // 15% deposit bonus that is (or will be, while pending) credited
-    // with this topup — withdraw rows carry no bonus.
-    bonus: isTopup ? depositBonus(r.amount) : undefined,
+    // First-deposit bonus for a topup request: approved rows carry the
+    // bonus actually credited (stored on the row at approval); pending
+    // rows show the bonus that will be credited if approved now
+    // (first-deposit tiers, from the user's current state); rejected
+    // rows carry none. Withdraw rows carry no bonus.
+    bonus: isTopup
+      ? r.bonus != null
+        ? r.bonus
+        : r.status === "pending"
+          ? firstDepositBonus(r.amount, u ? u.has_deposited !== 1 : false)
+          : 0
+      : undefined,
     method: r.method,
     // topup: sender number; withdraw: saved payout number
     detail: r.sender_number ?? r.number,
@@ -345,6 +367,7 @@ const schemas = {
     kind: z.enum(["all", "topup", "withdraw", "manual", "referral", "bonus", "spin"]).default("all"),
   }),
   getSettings: z.object({}),
+  recentEvents: z.object({}),
   spinStatus: z.object({ token: tokenField }),
   spin: z.object({ token: tokenField }),
   adminSetSettings: z.object({
@@ -902,14 +925,17 @@ const handlers = {
       };
     }
 
-    // Approve: claim the request first so it cannot be credited twice.
-    db.prepare(
-      "UPDATE topup_requests SET status = 'approved', resolved_at = ? WHERE id = ?",
-    ).run(Date.now(), req.id);
     const isFirstDeposit = user.has_deposited !== 1;
-    // Deposit first, then the 15% bonus as its own ledger row (kind
+    // First-deposit bonus (tiered, fixed): 300 → +100, 500 → +200,
+    // 1000 → +500; any other amount or any later topup gets none.
+    const bonus = firstDepositBonus(req.amount, isFirstDeposit);
+    // Approve: claim the request (with its bonus) first so it cannot
+    // be credited twice.
+    db.prepare(
+      "UPDATE topup_requests SET status = 'approved', bonus = ?, resolved_at = ? WHERE id = ?",
+    ).run(bonus, Date.now(), req.id);
+    // Deposit first, then the bonus as its own ledger row (kind
     // "bonus") so the history shows the two separately.
-    const bonus = depositBonus(req.amount);
     let newBalance = applyCoinChange(
       user,
       req.amount,
@@ -921,7 +947,7 @@ const handlers = {
         user,
         bonus,
         "bonus",
-        `ডিপোজিট বোনাস 15% — টপআপ #${req.id} (${req.amount} কয়েনের উপর)`,
+        `প্রথম ডিপোজিট বোনাস — টপআপ #${req.id}`,
       );
     }
     // Turnover: EVERY approved topup adds (deposit + 100) to the
@@ -994,7 +1020,7 @@ const handlers = {
     }
 
     // NOTE: like the original, the returned newBalance is the balance
-    // right after the topup credit (deposit + 15% bonus) — released
+    // right after the topup credit (deposit + first-deposit bonus) — released
     // referral bonuses are already in the stored balance (visible on
     // the next profile fetch) but are not added to this returned number.
     return {
@@ -1186,6 +1212,52 @@ const handlers = {
   // Public, no token: any player may read the numbers to send money to.
   getSettings() {
     return getPublicSettings();
+  },
+
+  // ----- live winners ticker (real events only) -----
+
+  // Public, no token: the data is already masked, so anyone on Home may
+  // read it. Returns ONLY real events — finished match wins (prize = 2x
+  // the entry, the coins actually credited) and admin-paid withdraws
+  // (money actually sent). Losses, draws, pending and rejected
+  // withdraws never appear, and nothing is ever invented here: with no
+  // real events the list is empty and the client hides the ticker.
+  // Each event carries only {type, masked, amount, at} — no names, no
+  // full numbers, no internal ids.
+  recentEvents() {
+    const wins = db
+      .prepare(
+        `SELECT m.entry, m.finished_at AS at, u.phone
+           FROM matches m JOIN users u ON u.id = m.user_id
+          WHERE m.status = 'finished' AND m.result = 'win'
+          ORDER BY m.finished_at DESC LIMIT 10`,
+      )
+      .all();
+    const paid = db
+      .prepare(
+        `SELECT w.amount, w.resolved_at AS at, u.phone
+           FROM withdraw_requests w JOIN users u ON u.id = w.user_id
+          WHERE w.status = 'paid'
+          ORDER BY w.resolved_at DESC LIMIT 10`,
+      )
+      .all();
+    const events = [
+      ...wins.map((r) => ({
+        type: "win",
+        masked: maskPhone(r.phone),
+        amount: r.entry * 2,
+        at: r.at ?? 0,
+      })),
+      ...paid.map((r) => ({
+        type: "withdraw",
+        masked: maskPhone(r.phone),
+        amount: r.amount,
+        at: r.at ?? 0,
+      })),
+    ]
+      .sort((a, b) => b.at - a.at)
+      .slice(0, 10);
+    return { events };
   },
 
   adminSetSettings(args) {

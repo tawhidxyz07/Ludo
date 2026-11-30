@@ -87,6 +87,18 @@ async function main() {
   try {
     check("server boots + /healthz", await waitForHealth());
 
+    // The winners ticker has nothing to show on a fresh empty DB — no
+    // real wins or paid withdraws exist yet, so the list must be empty
+    // (and the client hides the ticker). No demo/fake events, ever.
+    const evEmpty = await call("recentEvents", {});
+    check(
+      "recentEvents on an empty DB returns no events",
+      ok(evEmpty) &&
+        Array.isArray(evEmpty.body.data.events) &&
+        evEmpty.body.data.events.length === 0,
+      `events=${JSON.stringify(evEmpty.body.data?.events)}`,
+    );
+
     // ---- static frontend ----
     // Player UI is the adapted v11 HTML file (single self-contained page,
     // no build step, no React bundle). The admin page is a separate file.
@@ -135,17 +147,58 @@ async function main() {
         !adminText.includes("ludoCanvas"),
       `status=${adminPage.status}`,
     );
-    // Bonus preview (15%) + random first turn are in the player shell.
+    // First-deposit bonus preview + random first turn are in the player shell.
     check(
-      "player shell shows the 15% bonus preview + random first turn",
+      "player shell shows the first-deposit bonus preview + random first turn",
       homeText.includes('id="nagadBonus"') &&
         homeText.includes('id="bkashBonus"') &&
         homeText.includes('id="nagadTotal"') &&
         homeText.includes('id="bkashTotal"') &&
+        homeText.includes("firstDepositBonus") &&
+        homeText.includes("S.hasDeposited") &&
         homeText.includes("ডিপোজিট বোনাস") &&
         homeText.includes('Math.random() < 0.5 ? "you" : "opp"') &&
+        !homeText.includes("Math.ceil(amt * 0.15)") &&
         !homeText.includes("0/700"),
       "bonus + first-turn markers present",
+    );
+    // Home banner carousel: 3 slides (first-deposit bonus with the user's
+    // own tiers, Refer & Earn, Spin Wheel), 3 dots, auto-advance JS — and
+    // never the reference banner's "100% / 25000" numbers.
+    check(
+      "player shell has the home banner carousel (3 slides, user tiers only)",
+      homeText.includes('id="bannerCarousel"') &&
+        homeText.includes('id="bannerTrack"') &&
+        homeText.includes('id="bannerDots"') &&
+        (homeText.match(/class="banner-slide /g) || []).length === 3 &&
+        (homeText.match(/class="banner-dot( |")/g) || []).length === 3 &&
+        homeText.includes("৩০০ → +১০০") &&
+        homeText.includes("৫০০ → +২০০") &&
+        homeText.includes("১০০০ → +৫০০") &&
+        homeText.includes("১৫০ বোনাস") &&
+        homeText.includes("গ্র্যান্ড প্রাইজ ১০০০০") &&
+        homeText.includes("bannerGo") &&
+        homeText.includes("BANNER_MS") &&
+        !homeText.includes("১০০%") &&
+        !homeText.includes("২৫০০০") &&
+        !homeText.includes("100% বোনাস"),
+      "carousel markers present",
+    );
+    // Live winners ticker: the pill lives between the Carrom card and
+    // the Spin Wheel card, fetches real events only (recentEvents), and
+    // carries no hardcoded example number — a fake "017*****08" must
+    // never appear in the shell.
+    check(
+      "player shell has the winners ticker (real events only, no fake numbers)",
+      homeText.includes('id="winnersTicker"') &&
+        homeText.includes('id="winnersText"') &&
+        homeText.includes("refreshWinners") &&
+        homeText.includes("recentEvents") &&
+        homeText.includes("TICKER_MS") &&
+        !homeText.includes("017*****08") &&
+        !homeText.includes("018*****76") &&
+        !homeText.includes("01762099175"),
+      "ticker markers present",
     );
     // Topup overlays must show the real receiver number, never the demo one.
     check(
@@ -364,7 +417,7 @@ async function main() {
         list1.body.data.requests.length === 1 &&
         reqA.userCode === "LC1001" &&
         reqA.amount === 500 &&
-        reqA.bonus === 75 &&
+        reqA.bonus === 200 &&
         reqA.method === "bkash" &&
         reqA.detail === "01867000000" &&
         reqA.txnId === "TXNABC123",
@@ -376,10 +429,10 @@ async function main() {
       decision: "approve",
     });
     check(
-      "approve A's topup → balance 575 (500 + 75 bonus)",
+      "approve A's topup → balance 700 (500 + 200 first-deposit bonus)",
       ok(apprA) &&
-        apprA.body.data.newBalance === 575 &&
-        apprA.body.data.bonus === 75 &&
+        apprA.body.data.newBalance === 700 &&
+        apprA.body.data.bonus === 200 &&
         apprA.body.data.referralPaidTo === null &&
         apprA.body.data.referralPendingFor === null &&
         apprA.body.data.releasedBonuses === 0,
@@ -387,9 +440,9 @@ async function main() {
     );
     const meA1 = await call("me", { token: tokenA });
     check(
-      "A balance 575, now active",
+      "A balance 700, now active",
       ok(meA1) &&
-        meA1.body.data.profile.coins === 575 &&
+        meA1.body.data.profile.coins === 700 &&
         meA1.body.data.profile.hasDeposited === true,
       `coins=${meA1.body.data?.profile?.coins}`,
     );
@@ -421,7 +474,7 @@ async function main() {
     check(
       "C topup approved, referral pending for inactive B",
       ok(apprC) &&
-        apprC.body.data.newBalance === 345 &&
+        apprC.body.data.newBalance === 400 &&
         apprC.body.data.referralPendingFor === "LC1002",
       `referralPendingFor=${apprC.body.data?.referralPendingFor}`,
     );
@@ -451,22 +504,22 @@ async function main() {
       ok(apprB) &&
         apprB.body.data.referralPaidTo === "LC1001" &&
         apprB.body.data.releasedBonuses === 1 &&
-        apprB.body.data.newBalance === 345,
+        apprB.body.data.newBalance === 400,
       `paidTo=${apprB.body.data?.referralPaidTo} released=${apprB.body.data?.releasedBonuses} newBalance=${apprB.body.data?.newBalance}`,
     );
     const meA2 = await call("me", { token: tokenA });
     check(
-      "A balance 725 (575 + 150 referral)",
+      "A balance 850 (700 + 150 referral)",
       ok(meA2) &&
-        meA2.body.data.profile.coins === 725 &&
+        meA2.body.data.profile.coins === 850 &&
         meA2.body.data.referralEarned === 150,
       `coins=${meA2.body.data?.profile?.coins} earned=${meA2.body.data?.referralEarned}`,
     );
     const meB1 = await call("me", { token: tokenB });
     check(
-      "B balance 495 (345 + 150 released bonus)",
+      "B balance 550 (400 + 150 released bonus)",
       ok(meB1) &&
-        meB1.body.data.profile.coins === 495 &&
+        meB1.body.data.profile.coins === 550 &&
         meB1.body.data.referralEarned === 150,
       `coins=${meB1.body.data?.profile?.coins}`,
     );
@@ -501,17 +554,17 @@ async function main() {
     });
     const meA2b = await call("me", { token: tokenA });
     check(
-      "A wagered 1000 (500 win + 500 loss), balance still 725",
+      "A wagered 1000 (500 win + 500 loss), balance still 850",
       ok(meA2b) &&
-        meA2b.body.data.profile.coins === 725 &&
+        meA2b.body.data.profile.coins === 850 &&
         meA2b.body.data.profile.wagered === 1000 &&
         meA2b.body.data.profile.turnoverTarget === 600,
       `coins=${meA2b.body.data?.profile?.coins} wagered=${meA2b.body.data?.profile?.wagered}`,
     );
     const wd1 = await call("submitWithdraw", { token: tokenA, amount: 500 });
     check(
-      "A withdraw 500 → balance 225 immediately",
-      ok(wd1) && wd1.body.data.balance === 225,
+      "A withdraw 500 → balance 350 immediately",
+      ok(wd1) && wd1.body.data.balance === 350,
       `balance=${wd1.body.data?.balance} requestId=${wd1.body.data?.requestId}`,
     );
     const overWd = await call("submitWithdraw", {
@@ -548,8 +601,8 @@ async function main() {
     );
     const meA3 = await call("me", { token: tokenA });
     check(
-      "A balance stays 225 after paid withdraw",
-      ok(meA3) && meA3.body.data.profile.coins === 225,
+      "A balance stays 350 after paid withdraw",
+      ok(meA3) && meA3.body.data.profile.coins === 350,
       `coins=${meA3.body.data?.profile?.coins}`,
     );
 
@@ -567,10 +620,10 @@ async function main() {
       decision: "approve",
     });
     check(
-      "A second topup approved → balance 800 (225 + 500 + 75 bonus)",
+      "A second topup approved → balance 850 (350 + 500, no bonus on second topup)",
       ok(apprA2) &&
-        apprA2.body.data.newBalance === 800 &&
-        apprA2.body.data.bonus === 75,
+        apprA2.body.data.newBalance === 850 &&
+        apprA2.body.data.bonus === 0,
       `newBalance=${apprA2.body.data?.newBalance} bonus=${apprA2.body.data?.bonus}`,
     );
     const meA2c = await call("me", { token: tokenA });
@@ -597,8 +650,8 @@ async function main() {
     });
     const wd2 = await call("submitWithdraw", { token: tokenA, amount: 500 });
     check(
-      "A withdraw 500 → balance 100",
-      ok(wd2) && wd2.body.data.balance === 100,
+      "A withdraw 500 → balance 150",
+      ok(wd2) && wd2.body.data.balance === 150,
       `balance=${wd2.body.data?.balance}`,
     );
     const rejW = await call("adminResolveWithdraw", {
@@ -613,8 +666,8 @@ async function main() {
     );
     const meA4 = await call("me", { token: tokenA });
     check(
-      "A balance back to 600 after refund",
-      ok(meA4) && meA4.body.data.profile.coins === 600,
+      "A balance back to 650 after refund",
+      ok(meA4) && meA4.body.data.profile.coins === 650,
       `coins=${meA4.body.data?.profile?.coins}`,
     );
 
@@ -626,9 +679,9 @@ async function main() {
       amount: 50,
     });
     check(
-      "admin manual add 50 → 650",
+      "admin manual add 50 → 700",
       ok(adjAdd) &&
-        adjAdd.body.data.newBalance === 650 &&
+        adjAdd.body.data.newBalance === 700 &&
         adjAdd.body.data.delta === 50,
       `newBalance=${adjAdd.body.data?.newBalance}`,
     );
@@ -639,9 +692,9 @@ async function main() {
       amount: 20,
     });
     check(
-      "admin manual deduct 20 → 630",
+      "admin manual deduct 20 → 680",
       ok(adjDeduct) &&
-        adjDeduct.body.data.newBalance === 630 &&
+        adjDeduct.body.data.newBalance === 680 &&
         adjDeduct.body.data.delta === -20,
       `newBalance=${adjDeduct.body.data?.newBalance}`,
     );
@@ -655,7 +708,7 @@ async function main() {
       "admin manual set 1000 (lowercase code ok)",
       ok(adjSet) &&
         adjSet.body.data.newBalance === 1000 &&
-        adjSet.body.data.delta === 370,
+        adjSet.body.data.delta === 320,
       `newBalance=${adjSet.body.data?.newBalance} delta=${adjSet.body.data?.delta}`,
     );
 
@@ -759,13 +812,13 @@ async function main() {
 
     // ---- 15. admin reads: overview, search, detail, history, activity ----
     const ov = await call("adminOverview", { adminToken });
-    // Coins: A 1000 + B 495 + C 345 = 1840. Approved topups: 500+300+300+500
+    // Coins: A 1000 + B 550 + C 400 = 1950. Approved topups: 500+300+300+500
     // = 1600 (request amounts, bonuses excluded). Paid withdraws: 500.
     check(
       "admin overview totals",
       ok(ov) &&
         ov.body.data.totalUsers === 3 &&
-        ov.body.data.totalCoins === 1840 &&
+        ov.body.data.totalCoins === 1950 &&
         ov.body.data.pendingTopups === 0 &&
         ov.body.data.approvedTopupTotal === 1600 &&
         ov.body.data.paidWithdrawTotal === 500,
@@ -828,7 +881,7 @@ async function main() {
       `err=${errMsg(noToken)}`,
     );
     // ---- 17. entry-fee matches: startMatch / recordMatch / history ----
-    // Player C has 345 coins (300 + 45 bonus) and 0 XP at this point (steps 7 + 15).
+    // Player C has 400 coins (300 + 100 first-deposit bonus) and 0 XP at this point (steps 7 + 15).
     check(
       "player shell has the entry picker",
       homeText.includes('id="entryOverlay"') &&
@@ -856,7 +909,7 @@ async function main() {
     const id1 = m1.body.data?.matchId;
     check(
       "startMatch 200 deducts the entry at once",
-      ok(m1) && typeof id1 === "number" && m1.body.data.balance === 145,
+      ok(m1) && typeof id1 === "number" && m1.body.data.balance === 200,
       `matchId=${id1} balance=${m1.body.data?.balance}`,
     );
     const win1 = await call("recordMatch", {
@@ -865,9 +918,9 @@ async function main() {
       result: "win",
     });
     check(
-      "recordMatch win pays 2x entry (345 → 545, +200 profit)",
+      "recordMatch win pays 2x entry (400 → 600, +200 profit)",
       ok(win1) &&
-        win1.body.data.coins === 545 &&
+        win1.body.data.coins === 600 &&
         win1.body.data.winnings === 200 &&
         win1.body.data.entry === 200 &&
         win1.body.data.xp === 30 &&
@@ -899,8 +952,8 @@ async function main() {
     const m2 = await call("startMatch", { token: tokenC, entry: 100 });
     const id2 = m2.body.data?.matchId;
     check(
-      "startMatch 100 → balance 460",
-      ok(m2) && typeof id2 === "number" && m2.body.data.balance === 445,
+      "startMatch 100 → balance 500",
+      ok(m2) && typeof id2 === "number" && m2.body.data.balance === 500,
       `matchId=${id2} balance=${m2.body.data?.balance}`,
     );
     const loss2 = await call("recordMatch", {
@@ -911,7 +964,7 @@ async function main() {
     check(
       "recordMatch loss keeps the entry deducted",
       ok(loss2) &&
-        loss2.body.data.coins === 445 &&
+        loss2.body.data.coins === 500 &&
         loss2.body.data.winnings === 0 &&
         loss2.body.data.xp === 42 &&
         loss2.body.data.gained === 12,
@@ -920,8 +973,8 @@ async function main() {
     const m3 = await call("startMatch", { token: tokenC, entry: 100 });
     const id3 = m3.body.data?.matchId;
     check(
-      "startMatch 100 again → balance 360",
-      ok(m3) && typeof id3 === "number" && m3.body.data.balance === 345,
+      "startMatch 100 again → balance 400",
+      ok(m3) && typeof id3 === "number" && m3.body.data.balance === 400,
       `matchId=${id3} balance=${m3.body.data?.balance}`,
     );
     const draw3 = await call("recordMatch", {
@@ -932,7 +985,7 @@ async function main() {
     check(
       "recordMatch draw refunds the entry",
       ok(draw3) &&
-        draw3.body.data.coins === 445 &&
+        draw3.body.data.coins === 500 &&
         draw3.body.data.winnings === 0 &&
         draw3.body.data.xp === 54 &&
         draw3.body.data.gained === 12,
@@ -962,12 +1015,14 @@ async function main() {
         cMatches.map((m) => m.result).join(",") === "draw,loss,win",
       `matches=${JSON.stringify(cMatches.map((m) => [m.entry, m.result]))}`,
     );
-    // ---- 18. turnover rule (deposit + 100) + 15% deposit bonus ----
+    // ---- 18. turnover rule (deposit + 100) + first-deposit bonus (tiered, fixed) ----
     // A new account starts at 0 coins with NO signup bonus and NO
     // turnover target. Every approved topup adds (deposit + 100) to the
-    // target AND credits a 15% bonus (300 → +45, 500 → +75); every
-    // startMatch entry adds to wagered; withdraw is gated until
-    // wagered >= target (both at submit and at admin payout).
+    // target. The FIRST approved topup also credits a tiered fixed
+    // bonus (300 → +100, 500 → +200, 1000 → +500); any other first
+    // amount and every later topup get no bonus. Every startMatch
+    // entry adds to wagered; withdraw is gated until wagered >= target
+    // (both at submit and at admin payout).
     const meC0 = await call("me", { token: tokenC });
     const codeC = meC0.body.data?.profile?.referCode;
     const regD = await call("register", {
@@ -1012,10 +1067,10 @@ async function main() {
       decision: "approve",
     });
     check(
-      "D first topup approved → 345 (300 + 45 bonus; referral paid to active C)",
+      "D first topup approved → 400 (300 + 100 first-deposit bonus; referral paid to active C)",
       ok(apprD1) &&
-        apprD1.body.data.newBalance === 345 &&
-        apprD1.body.data.bonus === 45 &&
+        apprD1.body.data.newBalance === 400 &&
+        apprD1.body.data.bonus === 100 &&
         apprD1.body.data.referralPaidTo === "LC1003",
       `newBalance=${apprD1.body.data?.newBalance} referralPaidTo=${apprD1.body.data?.referralPaidTo}`,
     );
@@ -1023,15 +1078,15 @@ async function main() {
     check(
       "first approved topup sets turnover target 400, wagered 0",
       ok(meD1) &&
-        meD1.body.data.profile.coins === 345 &&
+        meD1.body.data.profile.coins === 400 &&
         meD1.body.data.profile.turnoverTarget === 400 &&
         meD1.body.data.profile.wagered === 0,
       `coins=${meD1.body.data?.profile?.coins} target=${meD1.body.data?.profile?.turnoverTarget} wagered=${meD1.body.data?.profile?.wagered}`,
     );
     const meC1 = await call("me", { token: tokenC });
     check(
-      "referral bonus unchanged: C gets +150 → 595",
-      ok(meC1) && meC1.body.data.profile.coins === 595,
+      "referral bonus unchanged: C gets +150 → 650",
+      ok(meC1) && meC1.body.data.profile.coins === 650,
       `coins=${meC1.body.data?.profile?.coins}`,
     );
     const wdD0 = await call("submitWithdraw", { token: tokenD, amount: 500 });
@@ -1044,8 +1099,8 @@ async function main() {
     );
     const dm1 = await call("startMatch", { token: tokenD, entry: 200 });
     check(
-      "D startMatch 200 → balance 160, wagered 200",
-      ok(dm1) && dm1.body.data.balance === 145 && dm1.body.data.wagered === 200,
+      "D startMatch 200 → balance 200, wagered 200",
+      ok(dm1) && dm1.body.data.balance === 200 && dm1.body.data.wagered === 200,
       `balance=${dm1.body.data?.balance} wagered=${dm1.body.data?.wagered}`,
     );
     const dw1 = await call("recordMatch", {
@@ -1054,8 +1109,8 @@ async function main() {
       result: "win",
     });
     check(
-      "D wins the 200 match → coins 560",
-      ok(dw1) && dw1.body.data.coins === 545,
+      "D wins the 200 match → coins 600",
+      ok(dw1) && dw1.body.data.coins === 600,
       `coins=${dw1.body.data?.coins}`,
     );
     const meD2 = await call("me", { token: tokenD });
@@ -1074,8 +1129,8 @@ async function main() {
     );
     const dm2 = await call("startMatch", { token: tokenD, entry: 500 });
     check(
-      "D startMatch 500 → balance 45, wagered 700",
-      ok(dm2) && dm2.body.data.balance === 45 && dm2.body.data.wagered === 700,
+      "D startMatch 500 → balance 100, wagered 700",
+      ok(dm2) && dm2.body.data.balance === 100 && dm2.body.data.wagered === 700,
       `balance=${dm2.body.data?.balance} wagered=${dm2.body.data?.wagered}`,
     );
     const dl2 = await call("recordMatch", {
@@ -1084,8 +1139,8 @@ async function main() {
       result: "loss",
     });
     check(
-      "D loses the 500 match → coins stay 45",
-      ok(dl2) && dl2.body.data.coins === 45,
+      "D loses the 500 match → coins stay 100",
+      ok(dl2) && dl2.body.data.coins === 100,
       `coins=${dl2.body.data?.coins}`,
     );
     const topD2 = await call("submitTopup", {
@@ -1104,8 +1159,8 @@ async function main() {
     check(
       "second topup adds 600 to target (400 → 1000), wagered stays 700",
       ok(apprD2) &&
-        apprD2.body.data.newBalance === 620 &&
-        apprD2.body.data.bonus === 75 &&
+        apprD2.body.data.newBalance === 600 &&
+        apprD2.body.data.bonus === 0 &&
         meD3.body.data.profile.turnoverTarget === 1000 &&
         meD3.body.data.profile.wagered === 700,
       `coins=${meD3.body.data?.profile?.coins} target=${meD3.body.data?.profile?.turnoverTarget} wagered=${meD3.body.data?.profile?.wagered}`,
@@ -1122,8 +1177,8 @@ async function main() {
     );
     const dm3 = await call("startMatch", { token: tokenD, entry: 500 });
     check(
-      "D startMatch 500 → balance 120, wagered 1200",
-      ok(dm3) && dm3.body.data.balance === 120 && dm3.body.data.wagered === 1200,
+      "D startMatch 500 → balance 100, wagered 1200",
+      ok(dm3) && dm3.body.data.balance === 100 && dm3.body.data.wagered === 1200,
       `balance=${dm3.body.data?.balance} wagered=${dm3.body.data?.wagered}`,
     );
     const dw3 = await call("recordMatch", {
@@ -1132,14 +1187,14 @@ async function main() {
       result: "win",
     });
     check(
-      "D wins the 500 match → coins 1160",
-      ok(dw3) && dw3.body.data.coins === 1120,
+      "D wins the 500 match → coins 1100",
+      ok(dw3) && dw3.body.data.coins === 1100,
       `coins=${dw3.body.data?.coins}`,
     );
     const wdD2 = await call("submitWithdraw", { token: tokenD, amount: 500 });
     check(
       "withdraw allowed once wagered reaches 1000",
-      ok(wdD2) && wdD2.body.data.balance === 620,
+      ok(wdD2) && wdD2.body.data.balance === 600,
       `balance=${wdD2.body.data?.balance} requestId=${wdD2.body.data?.requestId}`,
     );
     const paidD = await call("adminResolveWithdraw", {
@@ -1213,10 +1268,10 @@ async function main() {
     });
     const meH1 = await call("me", { token: tokenH });
     check(
-      "H first topup sets target 400 (coins 445, wagered 0)",
+      "H first topup sets target 400 (coins 500, wagered 0)",
       ok(apprH1) &&
-        apprH1.body.data.newBalance === 445 &&
-        apprH1.body.data.bonus === 45 &&
+        apprH1.body.data.newBalance === 500 &&
+        apprH1.body.data.bonus === 100 &&
         meH1.body.data.profile.turnoverTarget === 400 &&
         meH1.body.data.profile.wagered === 0,
       `coins=${meH1.body.data?.profile?.coins} target=${meH1.body.data?.profile?.turnoverTarget}`,
@@ -1245,8 +1300,8 @@ async function main() {
     );
     const meH2 = await call("me", { token: tokenH });
     check(
-      "H balance back to 945 after refund",
-      ok(meH2) && meH2.body.data.profile.coins === 945,
+      "H balance back to 1000 after refund",
+      ok(meH2) && meH2.body.data.profile.coins === 1000,
       `coins=${meH2.body.data?.profile?.coins}`,
     );
     const hm1 = await call("startMatch", { token: tokenH, entry: 500 });
@@ -1257,8 +1312,8 @@ async function main() {
     });
     const hm2 = await call("startMatch", { token: tokenH, entry: 200 });
     check(
-      "H wagers 500 + 200 → wagered 700, balance 245",
-      ok(hm2) && hm2.body.data.wagered === 700 && hm2.body.data.balance === 245,
+      "H wagers 500 + 200 → wagered 700, balance 300",
+      ok(hm2) && hm2.body.data.wagered === 700 && hm2.body.data.balance === 300,
       `wagered=${hm2.body.data?.wagered} balance=${hm2.body.data?.balance}`,
     );
     const hw2 = await call("recordMatch", {
@@ -1267,14 +1322,14 @@ async function main() {
       result: "win",
     });
     check(
-      "H wins the 200 match → coins 660",
-      ok(hw2) && hw2.body.data.coins === 645,
+      "H wins the 200 match → coins 700",
+      ok(hw2) && hw2.body.data.coins === 700,
       `coins=${hw2.body.data?.coins}`,
     );
     const wdH2 = await call("submitWithdraw", { token: tokenH, amount: 500 });
     check(
-      "H withdraws 500 after turnover met → balance 160",
-      ok(wdH2) && wdH2.body.data.balance === 145,
+      "H withdraws 500 after turnover met → balance 200",
+      ok(wdH2) && wdH2.body.data.balance === 200,
       `balance=${wdH2.body.data?.balance}`,
     );
     const paidH = await call("adminResolveWithdraw", {
@@ -1288,8 +1343,9 @@ async function main() {
       `ok=${paidH.body.data?.ok}`,
     );
 
-    // ---- 18c. odd deposit 333 → bonus rounds to 67; bonus visible
-    // in the topup record and as its own history line ----
+    // ---- 18c. first topup of a NON-tier amount (400) gets NO bonus;
+    // second topup gets NO bonus either — bonus is first-deposit-only
+    // and tiered (300/500/1000) ----
     const regE = await call("register", {
       name: "Emon",
       phone: "01867666666",
@@ -1305,7 +1361,7 @@ async function main() {
     const tokenE = regE.body.data.token;
     const topE1 = await call("submitTopup", {
       token: tokenE,
-      amount: 333,
+      amount: 400,
       method: "nagad",
       senderNumber: "01867000000",
       txnId: "TXNE0001",
@@ -1316,18 +1372,18 @@ async function main() {
       decision: "approve",
     });
     check(
-      "E topup 333 approved → balance 383 (333 + 50 bonus)",
+      "E first topup 400 approved → balance 400, NO bonus (400 is not a tier)",
       ok(apprE1) &&
-        apprE1.body.data.newBalance === 383 &&
-        apprE1.body.data.bonus === 50,
+        apprE1.body.data.newBalance === 400 &&
+        apprE1.body.data.bonus === 0,
       `newBalance=${apprE1.body.data?.newBalance} bonus=${apprE1.body.data?.bonus}`,
     );
     const meE1 = await call("me", { token: tokenE });
     check(
-      "E turnover target is 433 (333 + 100), wagered 0",
+      "E turnover target is 500 (400 + 100), wagered 0",
       ok(meE1) &&
-        meE1.body.data.profile.coins === 383 &&
-        meE1.body.data.profile.turnoverTarget === 433 &&
+        meE1.body.data.profile.coins === 400 &&
+        meE1.body.data.profile.turnoverTarget === 500 &&
         meE1.body.data.profile.wagered === 0,
       `target=${meE1.body.data?.profile?.turnoverTarget}`,
     );
@@ -1339,23 +1395,23 @@ async function main() {
       (r) => r.userCode === "LC1006",
     );
     check(
-      "admin topup list shows the bonus (50) for E",
-      ok(listE) && reqE && reqE.bonus === 50 && reqE.amount === 333,
+      "admin topup list shows the bonus (0) for E",
+      ok(listE) && reqE && reqE.bonus === 0 && reqE.amount === 400,
       `bonus=${reqE?.bonus} amount=${reqE?.amount}`,
     );
     const actE = await call("myActivity", { token: tokenE });
     const topE = (actE.body.data?.topups || [])[0];
     const histE = actE.body.data?.history || [];
     check(
-      "E topup record carries the bonus field (50)",
-      ok(actE) && topE && topE.bonus === 50 && topE.amount === 333,
+      "E topup record carries the bonus field (0)",
+      ok(actE) && topE && topE.bonus === 0 && topE.amount === 400,
       `bonus=${topE?.bonus} amount=${topE?.amount}`,
     );
     check(
-      "E history has separate topup (+333) and bonus (+50) lines",
+      "E history has the topup (+400) line and NO bonus line",
       ok(actE) &&
-        histE.some((h) => h.kind === "topup" && h.delta === 333) &&
-        histE.some((h) => h.kind === "bonus" && h.delta === 50),
+        histE.some((h) => h.kind === "topup" && h.delta === 400) &&
+        !histE.some((h) => h.kind === "bonus"),
       `kinds=${histE.map((h) => h.kind + ":" + h.delta).join(",")}`,
     );
     await call("savePayout", {
@@ -1365,16 +1421,17 @@ async function main() {
     });
     const wdE0 = await call("submitWithdraw", { token: tokenE, amount: 500 });
     check(
-      "E withdraw refused while turnover unmet (0/433)",
+      "E withdraw refused while turnover unmet (0/500)",
       wdE0.status === 400 &&
         errMsg(wdE0) ===
-          "Withdraw-er age 433 takar bet khelte hobe — ekhono 0/433",
+          "Withdraw-er age 500 takar bet khelte hobe — ekhono 0/500",
       `err=${errMsg(wdE0)}`,
     );
-    // Round-UP proof: 301 * 15% = 45.15 — the bonus must be 46, never 45.
+    // Second topup (300, a tier amount) still gets NO bonus — the
+    // first deposit is already used up.
     const topE2 = await call("submitTopup", {
       token: tokenE,
-      amount: 301,
+      amount: 300,
       method: "bkash",
       senderNumber: "01867000000",
       txnId: "TXNE0002",
@@ -1386,12 +1443,103 @@ async function main() {
     });
     const meE2 = await call("me", { token: tokenE });
     check(
-      "E second topup 301 → bonus 46 (rounded UP from 45.15), balance 730",
+      "E second topup 300 → +300 only, NO bonus, balance 700, target 900",
       ok(apprE2) &&
-        apprE2.body.data.newBalance === 730 &&
-        apprE2.body.data.bonus === 46 &&
-        meE2.body.data.profile.turnoverTarget === 834,
+        apprE2.body.data.newBalance === 700 &&
+        apprE2.body.data.bonus === 0 &&
+        meE2.body.data.profile.turnoverTarget === 900,
       `newBalance=${apprE2.body.data?.newBalance} bonus=${apprE2.body.data?.bonus} target=${meE2.body.data?.profile?.turnoverTarget}`,
+    );
+
+    // ---- 18d. a REJECTED first topup does NOT consume the first-deposit
+    // bonus; the next approved one is still the first (1000 tier) ----
+    const regG = await call("register", {
+      name: "Gazi",
+      phone: "01867888888",
+      password: "pass1234",
+    });
+    check(
+      "new account G starts at 0 coins, no target",
+      ok(regG) &&
+        regG.body.data.profile.coins === 0 &&
+        regG.body.data.profile.turnoverTarget === null,
+      `coins=${regG.body.data?.profile?.coins}`,
+    );
+    const tokenG = regG.body.data.token;
+    const topG1 = await call("submitTopup", {
+      token: tokenG,
+      amount: 300,
+      method: "bkash",
+      senderNumber: "01867000000",
+      txnId: "TXNG0001",
+    });
+    const rejG1 = await call("adminResolveTopup", {
+      adminToken,
+      requestId: topG1.body.data.requestId,
+      decision: "reject",
+    });
+    check(
+      "G first topup 300 rejected → nothing credited",
+      ok(rejG1) && rejG1.body.data.newBalance === null,
+      `ok=${rejG1.body.data?.ok}`,
+    );
+    const meG0 = await call("me", { token: tokenG });
+    check(
+      "G still has 0 coins, not deposited, no target after rejection",
+      ok(meG0) &&
+        meG0.body.data.profile.coins === 0 &&
+        meG0.body.data.profile.hasDeposited === false &&
+        meG0.body.data.profile.turnoverTarget === null,
+      `coins=${meG0.body.data?.profile?.coins} hasDeposited=${meG0.body.data?.profile?.hasDeposited}`,
+    );
+    const listG = await call("adminListTopups", {
+      adminToken,
+      status: "rejected",
+    });
+    const reqG = (listG.body.data?.requests || []).find(
+      (r) => r.userCode === "LC1007",
+    );
+    check(
+      "rejected request shows bonus 0 in the admin list",
+      ok(listG) && reqG && reqG.bonus === 0 && reqG.amount === 300,
+      `bonus=${reqG?.bonus} amount=${reqG?.amount}`,
+    );
+    const topG2 = await call("submitTopup", {
+      token: tokenG,
+      amount: 1000,
+      method: "nagad",
+      senderNumber: "01867000000",
+      txnId: "TXNG0002",
+    });
+    const apprG2 = await call("adminResolveTopup", {
+      adminToken,
+      requestId: topG2.body.data.requestId,
+      decision: "approve",
+    });
+    check(
+      "G first APPROVED topup 1000 → balance 1500 (1000 + 500 bonus)",
+      ok(apprG2) &&
+        apprG2.body.data.newBalance === 1500 &&
+        apprG2.body.data.bonus === 500,
+      `newBalance=${apprG2.body.data?.newBalance} bonus=${apprG2.body.data?.bonus}`,
+    );
+    const meG1 = await call("me", { token: tokenG });
+    check(
+      "G turnover target is 1100 (1000 + 100) after the 1000 topup",
+      ok(meG1) &&
+        meG1.body.data.profile.coins === 1500 &&
+        meG1.body.data.profile.turnoverTarget === 1100 &&
+        meG1.body.data.profile.wagered === 0,
+      `coins=${meG1.body.data?.profile?.coins} target=${meG1.body.data?.profile?.turnoverTarget}`,
+    );
+    const actG = await call("myActivity", { token: tokenG });
+    const histG = actG.body.data?.history || [];
+    check(
+      "G history has separate topup (+1000) and bonus (+500) lines",
+      ok(actG) &&
+        histG.some((h) => h.kind === "topup" && h.delta === 1000) &&
+        histG.some((h) => h.kind === "bonus" && h.delta === 500),
+      `kinds=${histG.map((h) => h.kind + ":" + h.delta).join(",")}`,
     );
     // ---- 19. spin wheel: 1 spin per 2000 wagered, server-drawn prize ----
     // Weight table sanity + Monte-Carlo on the server's own draw
@@ -1441,7 +1589,8 @@ async function main() {
       spinF0.status === 400 && errMsg(spinF0).includes("ফ্রি স্পিন নেই"),
       `err=${errMsg(spinF0)}`,
     );
-    // Balance for the wagered ladder: topup 5000 → 5750 with bonus.
+    // Balance for the wagered ladder: topup 5000 → 5000 (no bonus:
+    // 5000 is not a first-deposit tier amount).
     const topF = await call("submitTopup", {
       token: tokenF,
       amount: 5000,
@@ -1455,8 +1604,10 @@ async function main() {
       decision: "approve",
     });
     check(
-      "F topup 5000 approved → 5750",
-      ok(apprF) && apprF.body.data.newBalance === 5750,
+      "F topup 5000 approved → 5000, no bonus",
+      ok(apprF) &&
+        apprF.body.data.newBalance === 5000 &&
+        apprF.body.data.bonus === 0,
       `newBalance=${apprF.body.data?.newBalance}`,
     );
     // Wagered ladder: 1000+500+200+200+40+40 = 1980 → still 0 spins;
@@ -1540,6 +1691,168 @@ async function main() {
       "second earned spin works too",
       ok(spinF3) && spinF3.body.data.spinsAvailable === 0,
       `prize=${spinF3.body.data?.prize} available=${spinF3.body.data?.spinsAvailable}`,
+    );
+
+    // ---- 20. recentEvents — live winners ticker (real data only) ----
+    // D already won two matches (200-entry → 400, 500-entry → 1000),
+    // H won one (200-entry → 400), and A, D and H each had one withdraw
+    // paid (500) in the sections above, so those real events must
+    // already be visible — masked, with the real amounts. Losses and
+    // pending withdraws never appear.
+    const evBefore = await call("recentEvents", {});
+    const evsBefore = evBefore.body.data?.events ?? [];
+    const dEvents = evsBefore.filter((e) => e.masked === "018*****44");
+    check(
+      "recentEvents shows D's real wins (400 + 1000) + paid withdraw (500), masked",
+      ok(evBefore) &&
+        dEvents.some((e) => e.type === "win" && e.amount === 400) &&
+        dEvents.some((e) => e.type === "win" && e.amount === 1000) &&
+        dEvents.some((e) => e.type === "withdraw" && e.amount === 500) &&
+        dEvents.every(
+          (e) => Object.keys(e).sort().join(",") === "amount,at,masked,type",
+        ),
+      `D events=${JSON.stringify(dEvents)}`,
+    );
+    const hEvents = evsBefore.filter((e) => e.masked === "018*****55");
+    check(
+      "recentEvents shows H's real win (400) + paid withdraw (500), masked",
+      ok(evBefore) &&
+        hEvents.some((e) => e.type === "win" && e.amount === 400) &&
+        hEvents.some((e) => e.type === "withdraw" && e.amount === 500),
+      `H events=${JSON.stringify(hEvents)}`,
+    );
+    check(
+      "recentEvents leaks no full phone number",
+      ok(evBefore) &&
+        !JSON.stringify(evsBefore).includes("01867111111") &&
+        !JSON.stringify(evsBefore).includes("01867444444") &&
+        !JSON.stringify(evsBefore).includes("01867555555") &&
+        !JSON.stringify(evsBefore).includes("01867777777"),
+      `events=${evsBefore.length}`,
+    );
+    check(
+      "recentEvents is newest-first",
+      ok(evBefore) &&
+        evsBefore.every((e, i) => i === 0 || e.at <= evsBefore[i - 1].at),
+      `ats=${evsBefore.map((e) => e.at).join(",")}`,
+    );
+    // A brand-new player T: win a 500 match (prize 1000), lose two more
+    // to meet the turnover target, then withdraw 500 and get paid. The
+    // ticker must show exactly the win + the paid withdraw — the two
+    // losses and the still-pending withdraw never appear.
+    const regT = await call("register", {
+      name: "Tareq",
+      phone: "01762099175",
+      password: "pass1234",
+    });
+    check(
+      "new account T starts at 0 coins",
+      ok(regT) && regT.body.data.profile.coins === 0,
+      `coins=${regT.body.data?.profile?.coins}`,
+    );
+    const tokenT = regT.body.data.token;
+    const topT1 = await call("submitTopup", {
+      token: tokenT,
+      amount: 1000,
+      method: "bkash",
+      senderNumber: "01867000000",
+      txnId: "TXNG0001",
+    });
+    const apprT1 = await call("adminResolveTopup", {
+      adminToken,
+      requestId: topT1.body.data.requestId,
+      decision: "approve",
+    });
+    const meT1 = await call("me", { token: tokenT });
+    check(
+      "T first topup 1000 → balance 1500 (bonus 500), target 1100",
+      ok(apprT1) &&
+        apprT1.body.data.newBalance === 1500 &&
+        apprT1.body.data.bonus === 500 &&
+        meT1.body.data.profile.turnoverTarget === 1100,
+      `coins=${meT1.body.data?.profile?.coins} target=${meT1.body.data?.profile?.turnoverTarget}`,
+    );
+    const tm1 = await call("startMatch", { token: tokenT, entry: 500 });
+    const tw1 = await call("recordMatch", {
+      token: tokenT,
+      matchId: tm1.body.data.matchId,
+      result: "win",
+    });
+    check(
+      "T wins the 500 match → coins 2000 (prize 1000)",
+      ok(tw1) && tw1.body.data.coins === 2000,
+      `coins=${tw1.body.data?.coins}`,
+    );
+    const tm2 = await call("startMatch", { token: tokenT, entry: 500 });
+    await call("recordMatch", {
+      token: tokenT,
+      matchId: tm2.body.data.matchId,
+      result: "loss",
+    });
+    const tm3 = await call("startMatch", { token: tokenT, entry: 100 });
+    await call("recordMatch", {
+      token: tokenT,
+      matchId: tm3.body.data.matchId,
+      result: "loss",
+    });
+    const meT2 = await call("me", { token: tokenT });
+    check(
+      "T wagered 1100 (target met) with 1400 coins",
+      ok(meT2) &&
+        meT2.body.data.profile.wagered === 1100 &&
+        meT2.body.data.profile.coins === 1400,
+      `wagered=${meT2.body.data?.profile?.wagered} coins=${meT2.body.data?.profile?.coins}`,
+    );
+    await call("savePayout", {
+      token: tokenT,
+      method: "bkash",
+      number: "01762099175",
+    });
+    const wdT1 = await call("submitWithdraw", { token: tokenT, amount: 500 });
+    check(
+      "T submits a 500 withdraw (pending)",
+      ok(wdT1) && wdT1.body.data.balance === 900,
+      `balance=${wdT1.body.data?.balance} requestId=${wdT1.body.data?.requestId}`,
+    );
+    const evPending = await call("recentEvents", {});
+    const tPending = (evPending.body.data?.events ?? []).filter(
+      (e) => e.masked === "017*****75",
+    );
+    check(
+      "pending withdraw does NOT appear — only T's win is listed",
+      ok(evPending) &&
+        tPending.length === 1 &&
+        tPending[0].type === "win" &&
+        tPending[0].amount === 1000,
+      `T events=${JSON.stringify(tPending)}`,
+    );
+    const paidT = await call("adminResolveWithdraw", {
+      adminToken,
+      requestId: wdT1.body.data.requestId,
+      decision: "paid",
+    });
+    check(
+      "admin pays T's withdraw",
+      ok(paidT),
+      `ok=${paidT.body.data?.ok}`,
+    );
+    const evAfter = await call("recentEvents", {});
+    const evsAfter = evAfter.body.data?.events ?? [];
+    const tEvents = evsAfter.filter((e) => e.masked === "017*****75");
+    check(
+      "after payment, T has exactly win 1000 + withdraw 500 (losses never appear)",
+      ok(evAfter) &&
+        tEvents.length === 2 &&
+        tEvents.some((e) => e.type === "win" && e.amount === 1000) &&
+        tEvents.some((e) => e.type === "withdraw" && e.amount === 500),
+      `T events=${JSON.stringify(tEvents)}`,
+    );
+    check(
+      "masking is exact: 01762099175 → 017*****75, full number never leaks",
+      ok(evAfter) &&
+        tEvents.every((e) => e.masked === "017*****75") &&
+        !JSON.stringify(evsAfter).includes("01762099175"),
+      `masked=${tEvents.map((e) => e.masked).join(",")}`,
     );
   } finally {
     server.kill("SIGTERM");

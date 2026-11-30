@@ -7,7 +7,7 @@ topup request submitted by a player on any phone appears in the admin panel
 immediately, and approving it credits that player's real balance.
 
 This is a rebuild of the Muse-hosted space `ludo-carrom-real-platform` (v4) as a
-plain Node server. Same 29 actions, same rules, same Bangla messages — no Muse
+plain Node server. Same 30 actions, same rules, same Bangla messages — no Muse
 runtime needed.
 
 ## How it works
@@ -15,7 +15,7 @@ runtime needed.
 ```
 Player's phone ─┐
                 ├─►  POST /actions  ─►  Node 24 + Express  ─►  SQLite (data/app.db)
-Admin's phone ──┘         (one JSON API)        (all 29 actions)   (one shared DB)
+Admin's phone ──┘         (one JSON API)        (all 30 actions)   (one shared DB)
 ```
 
 - **Server**: `server.js` + `src/actions.js` — Express serves the built client
@@ -88,14 +88,17 @@ Admin's phone ──┘         (one JSON API)        (all 29 actions)   (one sh
   retroactive requirement. A second topup never resets the target or
   the wagered total — it ADDS (amount + 100) to the target. The 150
   referral bonus on an approved 300+ topup is unchanged.
-- **Deposit bonus 15%.** EVERY approved topup also credits a 15%
-  bonus on top of the deposit (rounded UP to whole coins, so the player
-  never gets even 1 coin less than 15%: 300 → +45,
-  500 → +75, 1000 → +150, 333 → +50, 301 → +46), recorded as its own ledger
-  row (kind `bonus`) so the history shows deposit and bonus
+- **First-deposit bonus (tiered, fixed).** Only the FIRST approved
+  topup on an account credits a bonus — 300 → +100, 500 → +200,
+  1000 → +500. Any other first-deposit amount gets no bonus, and
+  every later topup gets none. A rejected topup does not consume the
+  first deposit (the next approved one is still the first). The bonus
+  is recorded as its own ledger row (kind `bonus`) and stored on the
+  approved topup row, so the history shows deposit and bonus
   separately. The bonus does NOT add to the turnover target. The
   topup popup shows the bonus preview (deposit + bonus = total) before
-  submit, and the admin Topup section shows the bonus per request.
+  submit — the line hides when there is no bonus — and the admin
+  Topup section shows the bonus per request (0 when none).
 - **Spin wheel.** 1 free spin per **2000** taka wagered (spins
   accumulate: wagered 4000 → 2 spins; `spinStatus` reports earned /
   used / available). The wheel has 8 EQUAL-sized segments — 10000
@@ -107,6 +110,15 @@ Admin's phone ──┘         (one JSON API)        (all 29 actions)   (one sh
   the server returned. The prize is credited immediately (ledger kind
   `spin`, 0-prize spins are recorded too) and the odds table is shown
   on the wheel screen. Entry point: a Spin card on Home.
+- **Live winners ticker.** Between the Carrom card and the Spin Wheel
+  card on Home, a small gold/green pill cycles one recent event every
+  4 seconds (re-polled every 30 s). REAL DATA ONLY: `recentEvents`
+  returns only finished match wins (prize = 2× entry) and admin-paid
+  withdraws (money actually sent) — losses, draws, pending and rejected
+  withdraws never appear, and no event is ever invented. Numbers are
+  masked server-side (first 3 digits + `*****` + last 2, e.g.
+  `017*****75`); the client never sees a full number. With no real
+  events yet the ticker stays completely hidden.
 - Level = floor(XP / 200) + 1; win +30 XP, loss/draw +12 XP.
 - **Entry-fee matches.** Every Carrom match has a coin entry, chosen
   before "Find a match": **20, 40, 100, 200, 500, 1000 or 5000** coins.
@@ -224,7 +236,7 @@ docker run -d -p 3000:3000 -v ludo-carrom-data:/app/data ludo-carrom-server
 server.js            Express app: static client + POST /actions + /healthz
 src/
   db.js              SQLite open, WAL, schema, transaction helper
-  actions.js         All 29 actions + zod schemas + exact original rules
+  actions.js         All 30 actions + zod schemas + exact original rules
 client/              React client sources (kept for reference only — NOT served)
   src/               App, auth, player, admin, games, theme
 public/              Player UI (adapted v11 file) + standalone admin.html

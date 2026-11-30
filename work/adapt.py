@@ -3123,6 +3123,535 @@ def main():
         if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();""",
         "refreshActivity renders recent spins",
     )
+    # ---- 32. Faster play: shot speed + glide (feel/physics only) ----
+    # The user (2026-11-30 19:43): the coins and the striker all feel a
+    # bit too slow — make them a bit faster so everything moves well.
+    # Player shot curve 6 + 25*power (max ~31) -> 8 + 32*power (max 40):
+    # +29% at full power, ~+30% across the range. Friction 0.988 ->
+    # 0.990 per step, so a ball glides ~100x its speed instead of ~83x
+    # (+20% travel). The bot's physics model is re-derived for the new
+    # friction (0.010 loss per unit distance, 120x coin travel) and its
+    # speed cap scales by the same factor (26 -> 33), so bot shots stay
+    # calibrated to the new physics. The drag smoothing (rAF 0.4 lerp)
+    # is untouched — this is the motion AFTER a shot, not the drag feel.
+    # No visuals, geometry, rules, fouls, turnover/bonus/spin or entry
+    # fees are touched.
+    # Real physics: coins + striker lose less speed per step.
+    html = replace_once(
+        html,
+        "        b.vx *= 0.988; b.vy *= 0.988;",
+        "        b.vx *= 0.990; b.vy *= 0.990;",
+        "physicsStep friction 0.988 -> 0.990",
+    )
+    # The bot's rest-point simulation must use the same friction, or
+    # its foul / follow-up predictions would lie about the new physics.
+    html = replace_once(
+        html,
+        "        x += vx; y += vy; vx *= 0.988; vy *= 0.988;",
+        "        x += vx; y += vy; vx *= 0.990; vy *= 0.990;",
+        "botStrikerPath friction 0.988 -> 0.990",
+    )
+    html = replace_once(
+        html,
+        "       (0.988/step) and cushion bounce (0.82) from (x,y) with velocity",
+        "       (0.990/step) and cushion bounce (0.82) from (x,y) with velocity",
+        "botStrikerPath friction comment",
+    )
+    # Bot power model, re-derived for 0.990: a ball stops after ~100x
+    # its speed, so a struck coin travels ~120x contact speed * cos(cut)
+    # (was ~100x); the striker loses 0.010 per unit travelled (was 0.012).
+    html = replace_once(
+        html,
+        """         and stops after ~83x its speed (friction 0.988/step), so it
+         travels ~100 * contact speed * cos(cut). The striker itself""",
+        """         and stops after ~100x its speed (friction 0.990/step), so it
+         travels ~120 * contact speed * cos(cut). The striker itself""",
+        "bot power model comment (travel factor)",
+    )
+    html = replace_once(
+        html,
+        "         loses exactly 0.012 * distance to friction on the way in",
+        "         loses exactly 0.010 * distance to friction on the way in",
+        "bot power model comment (loss per distance)",
+    )
+    html = replace_once(
+        html,
+        "      var vc = (o.d2 * 1.15) / (100 * cosCut);",
+        "      var vc = (o.d2 * 1.15) / (120 * cosCut);",
+        "bot coin travel factor 100 -> 120",
+    )
+    html = replace_once(
+        html,
+        "        rawSpeed = (vc + 0.012 * o.dAfter) / o.cushion + 0.012 * o.dBefore;",
+        "        rawSpeed = (vc + 0.010 * o.dAfter) / o.cushion + 0.010 * o.dBefore;",
+        "bot bank shot friction loss",
+    )
+    html = replace_once(
+        html,
+        "        rawSpeed = vc + 0.012 * o.d1;",
+        "        rawSpeed = vc + 0.010 * o.d1;",
+        "bot direct shot friction loss",
+    )
+    # Bot speed cap scales with the player curve (26 -> 33, same ~x1.29
+    # as the player max 31 -> 40), so hard/long shots keep headroom.
+    html = replace_once(
+        html,
+        "      if (rawSpeed > 26) pMake *= 0.5;",
+        "      if (rawSpeed > 33) pMake *= 0.5;",
+        "bot over-power penalty threshold",
+    )
+    html = replace_once(
+        html,
+        "      var speed = Math.min(26, Math.max(8, rawSpeed));",
+        "      var speed = Math.min(33, Math.max(8, rawSpeed));",
+        "bot speed clamp 26 -> 33",
+    )
+    html = replace_once(
+        html,
+        """      var vContact = o.kind === "bank"
+        ? Math.max(0, (speed - 0.012 * o.dBefore) * o.cushion - 0.012 * o.dAfter)
+        : Math.max(0, speed - 0.012 * o.d1);""",
+        """      var vContact = o.kind === "bank"
+        ? Math.max(0, (speed - 0.010 * o.dBefore) * o.cushion - 0.010 * o.dAfter)
+        : Math.max(0, speed - 0.010 * o.d1);""",
+        "bot contact-speed friction loss",
+    )
+    # Break shot: same x1.29 scale as the player curve.
+    html = replace_once(
+        html,
+        "sigma: 0.012, pMake: 0.25, speed: 26,",
+        "sigma: 0.012, pMake: 0.25, speed: 33,",
+        "bot break shot speed 26 -> 33",
+    )
+    # Player shot: 6 + 25*power (max ~31) -> 8 + 32*power (max 40).
+    html = replace_once(
+        html,
+        "        const speed = 6 + C.power * 25;",
+        "        const speed = 8 + C.power * 32;",
+        "player shot speed 6+25p -> 8+32p",
+    )
+    # No stale physics constant may survive in the built file.
+    if "0.988" in html or "6 + C.power * 25" in html:
+        print("FAIL: step 32: stale speed/friction constant still present")
+        sys.exit(1)
+
+    # ---- 33. First-deposit bonus replaces the 15% per-topup bonus ----
+    # The user (2026-12-01 01:17): first deposit 300 → +100, 500 →
+    # +200, 1000 → +500 — and the 15% bonus on every topup is REMOVED
+    # entirely. First means the account has no prior APPROVED topup
+    # (the server's has_deposited flag, set only on approval — a
+    # rejected topup does not consume it; manual coin adds are not
+    # topups). Any other first amount, and every later topup, gets no
+    # bonus. The bonus is still a separate "bonus" ledger row and still
+    # does NOT add to the turnover target (server-side, steps 30/33).
+    # --- 33a. Client knows whether this account has deposited ---
+    html = replace_once(
+        html,
+        """      matches: [],
+      spin: null,""",
+        """      matches: [],
+      hasDeposited: false,
+      spin: null,""",
+        "S.hasDeposited initial state",
+    )
+    html = replace_once(
+        html,
+        "      S.profile.payoutMethod = p.payoutMethod; S.profile.payoutNumber = p.payoutNumber;",
+        """      S.profile.payoutMethod = p.payoutMethod; S.profile.payoutNumber = p.payoutNumber;
+      S.hasDeposited = !!p.hasDeposited;""",
+        "applyProfile stores hasDeposited",
+    )
+    # --- 33b. First-deposit bonus preview helper (tiered, fixed) ---
+    html = replace_once(
+        html,
+        "    /* ================= Nagad send-money popup ================= */",
+        """    /* First-deposit bonus preview (tiered, FIXED): first approved
+       topup of 300 → +100, 500 → +200, 1000 → +500. Any other amount,
+       and every later topup, gets no bonus. The server is authoritative
+       at approval time; this is only the preview before submit. */
+    function firstDepositBonus(amt) {
+      if (S.hasDeposited) return 0;
+      if (amt === 300) return 100;
+      if (amt === 500) return 200;
+      if (amt === 1000) return 500;
+      return 0;
+    }
+    /* ================= Nagad send-money popup ================= */""",
+        "firstDepositBonus helper",
+    )
+    # --- 33c. Popup previews: tiered bonus, line hides when none ---
+    # Nagad static default (300, first deposit): +100 / 400.
+    html = replace_once(
+        html,
+        """🎁 বোনাস +<b class="num" id="nagadBonus">45</b> কয়েন — মোট <b class="num" id="nagadTotal">345</b> কয়েন পাবে""",
+        """🎁 বোনাস +<b class="num" id="nagadBonus">100</b> কয়েন — মোট <b class="num" id="nagadTotal">400</b> কয়েন পাবে""",
+        "nagad popup bonus static default",
+    )
+    html = replace_once(
+        html,
+        """      $("nagadAmt").textContent = amt;
+      var _nb = Math.ceil(amt * 0.15);
+      if ($("nagadBonus")) { $("nagadBonus").textContent = _nb; $("nagadTotal").textContent = amt + _nb; }""",
+        """      $("nagadAmt").textContent = amt;
+      var _nb = firstDepositBonus(amt);
+      if ($("nagadBonusLine")) $("nagadBonusLine").style.display = _nb > 0 ? "" : "none";
+      if ($("nagadBonus")) { $("nagadBonus").textContent = _nb; $("nagadTotal").textContent = amt + _nb; }""",
+        "nagad popup bonus JS",
+    )
+    # bKash static default (300, first deposit): +100 / 400.
+    html = replace_once(
+        html,
+        """🎁 বোনাস +<b class="num" id="bkashBonus">45</b> কয়েন — মোট <b class="num" id="bkashTotal">345</b> কয়েন পাবে""",
+        """🎁 বোনাস +<b class="num" id="bkashBonus">100</b> কয়েন — মোট <b class="num" id="bkashTotal">400</b> কয়েন পাবে""",
+        "bkash popup bonus static default",
+    )
+    html = replace_once(
+        html,
+        """      $("bkashAmt").textContent = amt;
+      var _bb = Math.ceil(amt * 0.15);
+      if ($("bkashBonus")) { $("bkashBonus").textContent = _bb; $("bkashTotal").textContent = amt + _bb; }""",
+        """      $("bkashAmt").textContent = amt;
+      var _bb = firstDepositBonus(amt);
+      if ($("bkashBonusLine")) $("bkashBonusLine").style.display = _bb > 0 ? "" : "none";
+      if ($("bkashBonus")) { $("bkashBonus").textContent = _bb; $("bkashTotal").textContent = amt + _bb; }""",
+        "bkash popup bonus JS",
+    )
+    # --- 33d. "My Topup Requests": a 0 bonus shows no bonus tag ---
+    html = replace_once(
+        html,
+        """(r.bonus != null ? ' · 🎁 +' + r.bonus + ' বোনাস' : "")""",
+        """(r.bonus > 0 ? ' · 🎁 +' + r.bonus + ' বোনাস' : "")""",
+        "my topups hide zero bonus",
+    )
+    # No 15% deposit-bonus math may survive in the built player shell.
+    # (blip() sound volumes of 0.15 and the CSS 115% shine are
+    # unrelated and stay; the spin wheel's "15%" odds live in
+    # src/spin.js, not in this file.)
+    if "amt * 0.15" in html or "Math.ceil(amt * 0.15)" in html:
+        print("FAIL: step 33: stale 15% deposit-bonus math still present")
+        sys.exit(1)
+
+    # ---- 34. Home banner carousel (auto-sliding, 3 slides) ----
+    # The user (2026-12-01 01:19) sent 3 casino-style reference banners
+    # (glossy teal/green + gold, bold Bangla headline, gold pills, art on
+    # the right, dots at the bottom) and wants the same STYLE at the top
+    # of Home, above the Carrom card. Style only: the design is original
+    # (CSS/SVG art from the game's own coins, wheel and board — no copied
+    # photos) and the numbers are the USER'S own: first-deposit tiers
+    # 300 → +100, 500 → +200, 1000 → +500 (never the reference's
+    # "100% / 25000"), Refer & Earn 150 bonus, Spin Wheel grand prize
+    # 10000. Slides: 1 → Add Coins, 2 → Refer & Earn, 3 → Spin Wheel.
+    # Auto-advance every 4.5s, dots + swipe + tap-to-open; auto-advance
+    # pauses while the finger is down.
+    # --- 34a. Carousel CSS (glossy teal/green + gold, like the refs) ---
+    html = replace_once(
+        html,
+        "      .game-card.spin { background: linear-gradient(135deg, #3d1a5c 0%, #7b2fbe 55%, #2a0a45 130%); }",
+        """      .game-card.spin { background: linear-gradient(135deg, #3d1a5c 0%, #7b2fbe 55%, #2a0a45 130%); }
+      /* ---------- Home banner carousel ---------- */
+      .banner-carousel { position: relative; overflow: hidden; border-radius: 20px; margin-bottom: 16px; box-shadow: 0 10px 24px rgba(6,60,44,.25); touch-action: pan-y; }
+      .banner-track { display: flex; transition: transform .5s ease; }
+      .banner-slide { flex: 0 0 100%; min-height: 148px; position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; padding: 18px 18px 28px; color: #fff; cursor: pointer; }
+      .banner-slide::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 130% at 12% -20%, rgba(255,255,255,.35), transparent 55%); pointer-events: none; }
+      .banner-bonus { background: linear-gradient(120deg, #0a5c46 0%, #0e9f7a 48%, #0b7a5f 100%); }
+      .banner-refer { background: linear-gradient(120deg, #0a4d5c 0%, #0e8a9f 48%, #0a5c46 100%); }
+      .banner-spin { background: linear-gradient(120deg, #3d1a5c 0%, #7b2fbe 50%, #0a5c46 110%); }
+      .banner-text { position: relative; flex: 1; min-width: 0; }
+      .banner-kicker { font-size: .8rem; font-weight: 800; letter-spacing: .04em; color: #ffe9a8; margin-bottom: 4px; }
+      .banner-head { font-size: 1.35rem; font-weight: 800; line-height: 1.25; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+      .banner-sub { font-size: .9rem; font-weight: 600; color: rgba(255,255,255,.92); margin-top: 3px; }
+      .banner-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .banner-pill { background: linear-gradient(180deg, #ffe9a8, var(--gold) 60%, #d99a06); color: #231a02; font-weight: 800; font-size: .82rem; border-radius: 999px; padding: 4px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.25); white-space: nowrap; }
+      .banner-art { position: relative; flex: 0 0 96px; width: 96px; height: 96px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); }
+      .banner-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; z-index: 2; }
+      .banner-dot { width: 8px; height: 8px; border-radius: 999px; border: none; padding: 0; background: rgba(255,255,255,.45); cursor: pointer; transition: width .25s ease, background .25s ease; }
+      .banner-dot.on { width: 22px; background: var(--gold); }
+      @media (prefers-reduced-motion: reduce) { .banner-track { transition: none; } }""",
+        "banner carousel CSS",
+    )
+    # --- 34b. Carousel HTML at the top of Home, above the Carrom card ---
+    html = replace_once(
+        html,
+        """        </div>
+
+        <div class="games-label">🎮 Games</div>""",
+        """        </div>
+
+        <div class="banner-carousel" id="bannerCarousel" aria-roledescription="carousel" aria-label="অফার">
+          <div class="banner-track" id="bannerTrack">
+            <article class="banner-slide banner-bonus" data-nav="rewards" tabindex="0" role="group" aria-roledescription="slide" aria-label="১ / ৩">
+              <div class="banner-text">
+                <div class="banner-kicker">🎁 প্রথম ডিপোজিট বোনাস</div>
+                <div class="banner-head">প্রথম টপআপেই বোনাস!</div>
+                <div class="banner-pills"><span class="banner-pill">৩০০ → +১০০</span><span class="banner-pill">৫০০ → +২০০</span><span class="banner-pill">১০০০ → +৫০০</span></div>
+              </div>
+              <svg class="banner-art" viewBox="0 0 110 110" aria-hidden="true">
+                <defs><radialGradient id="bnGoldA" cx="35%" cy="30%" r="80%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#f5b90d"/><stop offset="100%" stop-color="#c47f06"/></radialGradient></defs>
+                <circle cx="34" cy="74" r="23" fill="url(#bnGoldA)" stroke="#8a5c00" stroke-width="2"/>
+                <circle cx="34" cy="74" r="16" fill="none" stroke="#fff3c4" stroke-width="2" opacity=".7"/>
+                <circle cx="76" cy="62" r="27" fill="url(#bnGoldA)" stroke="#8a5c00" stroke-width="2"/>
+                <circle cx="76" cy="62" r="19" fill="none" stroke="#fff3c4" stroke-width="2" opacity=".7"/>
+                <text x="76" y="71" text-anchor="middle" font-size="25" font-weight="800" fill="#7a5200">৳</text>
+                <circle cx="62" cy="26" r="12" fill="url(#bnGoldA)" stroke="#8a5c00" stroke-width="2"/>
+                <path d="M102 16 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 z" fill="#fff3c4"/>
+                <path d="M12 30 l1.6 5 5 1.6 -5 1.6 -1.6 5 -1.6 -5 -5 -1.6 5 -1.6 z" fill="#fff3c4"/>
+              </svg>
+            </article>
+            <article class="banner-slide banner-refer" data-nav="refer" tabindex="0" role="group" aria-roledescription="slide" aria-label="২ / ৩">
+              <div class="banner-text">
+                <div class="banner-kicker">👥 Refer &amp; Earn</div>
+                <div class="banner-head">বন্ধুকে রেফার করো</div>
+                <div class="banner-sub">বন্ধুর ৩০০+ টপআপে তুমি পাবে</div>
+                <div class="banner-pills"><span class="banner-pill">🎁 ১৫০ বোনাস</span></div>
+              </div>
+              <svg class="banner-art" viewBox="0 0 110 110" aria-hidden="true">
+                <defs><radialGradient id="bnGoldB" cx="35%" cy="30%" r="80%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#f5b90d"/><stop offset="100%" stop-color="#c47f06"/></radialGradient></defs>
+                <circle cx="36" cy="40" r="15" fill="#e8f6f0"/>
+                <path d="M14 98 Q14 68 36 68 Q58 68 58 98 Z" fill="#e8f6f0"/>
+                <circle cx="78" cy="62" r="24" fill="url(#bnGoldB)" stroke="#8a5c00" stroke-width="2"/>
+                <circle cx="78" cy="62" r="17" fill="none" stroke="#fff3c4" stroke-width="2" opacity=".7"/>
+                <text x="78" y="70" text-anchor="middle" font-size="22" font-weight="800" fill="#7a5200">৳</text>
+                <circle cx="60" cy="26" r="12" fill="url(#bnGoldB)" stroke="#8a5c00" stroke-width="2"/>
+                <text x="60" y="31" text-anchor="middle" font-size="15" font-weight="800" fill="#7a5200">+</text>
+              </svg>
+            </article>
+            <article class="banner-slide banner-spin" data-nav="spin" tabindex="0" role="group" aria-roledescription="slide" aria-label="৩ / ৩">
+              <div class="banner-text">
+                <div class="banner-kicker">🎡 Spin Wheel</div>
+                <div class="banner-head">ফ্রি স্পিন জিতে নাও!</div>
+                <div class="banner-sub">২০০০ টাকার বেটে ১ ফ্রি স্পিন</div>
+                <div class="banner-pills"><span class="banner-pill">🏆 গ্র্যান্ড প্রাইজ ১০০০০</span></div>
+              </div>
+              <svg class="banner-art" viewBox="0 0 110 110" aria-hidden="true">
+                <circle cx="55" cy="58" r="46" fill="#2a0a45"/>
+                <path d="M55 58 L101 58 L88 91 Z" fill="#f5b90d"/>
+                <path d="M55 58 L88 91 L55 104 Z" fill="#d93a2b"/>
+                <path d="M55 58 L55 104 L22 91 Z" fill="#7b2fbe"/>
+                <path d="M55 58 L22 91 L9 58 Z" fill="#2fbf71"/>
+                <path d="M55 58 L9 58 L22 25 Z" fill="#2f7fbf"/>
+                <path d="M55 58 L22 25 L55 12 Z" fill="#f08a1d"/>
+                <path d="M55 58 L55 12 L88 25 Z" fill="#0e9f7a"/>
+                <path d="M55 58 L88 25 L101 58 Z" fill="#9aa0a6"/>
+                <circle cx="55" cy="58" r="46" fill="none" stroke="#f5b90d" stroke-width="3"/>
+                <circle cx="55" cy="58" r="12" fill="#f5b90d" stroke="#8a5c00" stroke-width="2"/>
+                <path d="M55 4 L48 16 L62 16 Z" fill="#f5b90d"/>
+              </svg>
+            </article>
+          </div>
+          <div class="banner-dots" id="bannerDots">
+            <button type="button" class="banner-dot on" data-dot="0" aria-label="স্লাইড ১"></button>
+            <button type="button" class="banner-dot" data-dot="1" aria-label="স্লাইড ২"></button>
+            <button type="button" class="banner-dot" data-dot="2" aria-label="স্লাইড ৩"></button>
+          </div>
+        </div>
+
+        <div class="games-label">🎮 Games</div>""",
+        "banner carousel HTML",
+    )
+    # --- 34c. Carousel behaviour: auto-advance, dots, swipe, tap ---
+    html = replace_once(
+        html,
+        '    $("coinPlus").addEventListener("click", () => showView("rewards"));',
+        """    $("coinPlus").addEventListener("click", () => showView("rewards"));
+
+    /* ================= Home banner carousel ================= */
+    /* 3 slides, auto-advance every 4.5s, dots + swipe + tap-to-open.
+       Slide 1 → Add Coins (first-deposit bonus), slide 2 → Refer &
+       Earn, slide 3 → Spin Wheel. A tap is a short touch with almost
+       no movement; a sideways swipe changes the slide instead. The
+       auto-advance pauses while the finger is down and resumes after.
+       Dots are real buttons, so a dot tap must not also count as a
+       slide tap (guarded by the .banner-dots closest() check). */
+    const bannerTrack = $("bannerTrack"), bannerDots = document.querySelectorAll("#bannerDots .banner-dot");
+    let bannerIdx = 0, bannerTimer = null, bannerDown = null;
+    const BANNER_N = 3, BANNER_MS = 4500;
+    const bannerReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function bannerGo(i, user) {
+      bannerIdx = ((i % BANNER_N) + BANNER_N) % BANNER_N;
+      if (bannerTrack) bannerTrack.style.transform = "translateX(-" + (bannerIdx * 100) + "%)";
+      bannerDots.forEach((d, k) => d.classList.toggle("on", k === bannerIdx));
+      if (user) bannerRestart();
+    }
+    function bannerRestart() {
+      if (bannerTimer) { clearInterval(bannerTimer); bannerTimer = null; }
+      if (!bannerReduced) bannerTimer = setInterval(() => bannerGo(bannerIdx + 1), BANNER_MS);
+    }
+    function bannerNav(i) { showView(["rewards", "refer", "spin"][i]); }
+    bannerDots.forEach(d => d.addEventListener("click", () => bannerGo(+d.dataset.dot, true)));
+    const bannerCarousel = $("bannerCarousel");
+    if (bannerCarousel) {
+      bannerCarousel.addEventListener("pointerdown", (e) => {
+        bannerDown = { x: e.clientX, y: e.clientY, t: Date.now() };
+        if (bannerTimer) { clearInterval(bannerTimer); bannerTimer = null; }
+      });
+      bannerCarousel.addEventListener("pointerup", (e) => {
+        if (!bannerDown) return;
+        const dx = e.clientX - bannerDown.x, dy = e.clientY - bannerDown.y;
+        const dt = Date.now() - bannerDown.t; bannerDown = null;
+        if (e.target.closest(".banner-dots")) { bannerRestart(); return; }
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          bannerGo(bannerIdx + (dx < 0 ? 1 : -1), true);
+        } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 600) {
+          bannerNav(bannerIdx);
+        } else {
+          bannerRestart();
+        }
+      });
+      bannerCarousel.addEventListener("pointercancel", () => { bannerDown = null; bannerRestart(); });
+      bannerCarousel.addEventListener("pointerleave", () => { if (bannerDown) { bannerDown = null; bannerRestart(); } });
+      bannerCarousel.addEventListener("keydown", (e) => {
+        if (e.target.classList && e.target.classList.contains("banner-slide") && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault(); bannerNav(bannerIdx);
+        }
+      });
+    }
+    bannerRestart();""",
+        "banner carousel JS",
+    )
+    # The carousel must be exactly 3 slides + 3 dots, and the reference
+    # banner's "100% / 25000" numbers must never appear in the shell.
+    if html.count('class="banner-slide ') != 3 or html.count('class="banner-dot ') + html.count('class="banner-dot"') != 3:
+        print("FAIL: step 34: carousel slide/dot count wrong")
+        sys.exit(1)
+    if "১০০%" in html or "২৫০০০" in html or "100% বোনাস" in html:
+        print("FAIL: step 34: reference banner numbers present in shell")
+        sys.exit(1)
+    # ---- 35. Live winners ticker (real events only) ----
+    # The user (2026-12-01 01:24) wants a small toast/pill popping up
+    # every few seconds in the gap between the Carrom card and the Spin
+    # Wheel card on Home — "017*****08 5000 tk jitechen",
+    # "018*****76 10000 tk withdraw diyechen". REAL DATA ONLY (same
+    # standing as the fair-bot refusal): the ticker shows ONLY real
+    # server events — finished match wins (prize = 2x entry) and
+    # admin-confirmed COMPLETED withdraws (money actually sent). Numbers
+    # are masked server-side (first 3 + ***** + last 2); the client
+    # never sees a full number and nothing is ever invented — with no
+    # real events the ticker stays completely hidden. Style: gold/green
+    # pill matching the game, coin icon, slide-up/fade, one event every
+    # 4s, re-polled every 30s; the cycle runs only while Home is shown.
+    # --- 35a. Ticker CSS (gold/green pill, slide-up/fade) ---
+    html = replace_once(
+        html,
+        "      @media (prefers-reduced-motion: reduce) { .banner-track { transition: none; } }",
+        """      @media (prefers-reduced-motion: reduce) { .banner-track { transition: none; } }
+      /* ---------- Live winners ticker ---------- */
+      .winners-ticker { display: none; margin: 2px 0 16px; justify-content: center; }
+      .winners-ticker.show { display: flex; }
+      .winners-pill { display: flex; align-items: center; gap: 8px; max-width: 100%; background: linear-gradient(120deg, #0a5c46 0%, #0e9f7a 55%, #0b7a5f 100%); border: 1px solid rgba(245,185,13,.65); border-radius: 999px; padding: 8px 14px; color: #fff; font-weight: 700; font-size: .92rem; box-shadow: 0 6px 16px rgba(6,60,44,.25); }
+      .winners-coin { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a8, #f5b90d 55%, #c47f06); color: #7a5200; font-weight: 800; font-size: .8rem; display: flex; align-items: center; justify-content: center; }
+      .winners-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .winners-pill.swap { animation: winnersIn .45s ease; }
+      @keyframes winnersIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      @media (prefers-reduced-motion: reduce) { .winners-pill.swap { animation: none; } }""",
+        "winners ticker CSS",
+    )
+    # --- 35b. Ticker HTML between the Carrom card and the Spin card ---
+    html = replace_once(
+        html,
+        """          <button class="btn btn-gold" data-find="carrom">Find a match</button>
+        </div>
+
+        <div class="game-card spin">""",
+        """          <button class="btn btn-gold" data-find="carrom">Find a match</button>
+        </div>
+
+        <div class="winners-ticker" id="winnersTicker" aria-live="polite">
+          <div class="winners-pill" id="winnersPill"><span class="winners-coin" aria-hidden="true">৳</span><span class="winners-text" id="winnersText"></span></div>
+        </div>
+
+        <div class="game-card spin">""",
+        "winners ticker HTML",
+    )
+    # --- 35c. Ticker behaviour: fetch, cycle, poll, hide when empty ---
+    html = replace_once(
+        html,
+        """    bannerRestart();
+
+    /* ================= Edit profile ================= */""",
+        """    bannerRestart();
+
+    /* ================= Live winners ticker ================= */
+    /* Real events only: the server's recentEvents returns finished
+       match wins (prize = 2x entry) and admin-paid withdraws, with the
+       number already masked server-side. Nothing is ever invented here
+       — with no real events the ticker stays hidden. One event every
+       4s, re-polled every 30s so new wins/withdraws appear without a
+       reload. The cycle runs only while Home is shown. */
+    let winnersEvents = [], winnersIdx = 0, winnersTimer = null, winnersPoll = null;
+    const TICKER_MS = 4000, TICKER_POLL_MS = 30000;
+    function winnersShow(i) {
+      const wrap = $("winnersTicker"), pill = $("winnersPill"), txt = $("winnersText");
+      if (!wrap || !pill || !txt || !winnersEvents.length) return;
+      const ev = winnersEvents[i % winnersEvents.length];
+      txt.textContent = ev.masked + " " + ev.amount + " tk " + (ev.type === "win" ? "জিতেছেন" : "withdraw দিয়েছেন");
+      pill.classList.remove("swap"); void pill.offsetWidth; pill.classList.add("swap");
+      wrap.classList.add("show");
+    }
+    function winnersCycle() {
+      if (!winnersEvents.length) return;
+      winnersIdx = (winnersIdx + 1) % winnersEvents.length;
+      winnersShow(winnersIdx);
+    }
+    function winnersStop() {
+      if (winnersTimer) { clearInterval(winnersTimer); winnersTimer = null; }
+      if (winnersPoll) { clearInterval(winnersPoll); winnersPoll = null; }
+    }
+    function winnersStart() {
+      winnersStop();
+      if (!winnersEvents.length) return;
+      winnersShow(winnersIdx % winnersEvents.length);
+      winnersTimer = setInterval(winnersCycle, TICKER_MS);
+      winnersPoll = setInterval(refreshWinners, TICKER_POLL_MS);
+    }
+    function refreshWinners() {
+      return window.LC_API.call("recentEvents", {}).then(function (d) {
+        winnersEvents = (d && d.events) || [];
+        if (winnersIdx >= winnersEvents.length) winnersIdx = 0;
+        if (!winnersEvents.length) {
+          const wrap = $("winnersTicker");
+          if (wrap) wrap.classList.remove("show");
+          winnersStop();
+          return d;
+        }
+        winnersStart();
+        return d;
+      }).catch(function () { /* ticker stays as shown on error */ });
+    }
+
+    /* ================= Edit profile ================= */""",
+        "winners ticker JS",
+    )
+    # --- 35d. Load the ticker on Home (and stop it when leaving Home) ---
+    html = replace_once(
+        html,
+        '      if ((id === "home" || id === "spin") && window.LC_API.getToken()) refreshSpin();',
+        """      if ((id === "home" || id === "spin") && window.LC_API.getToken()) refreshSpin();
+      if (id === "home" && window.LC_API.getToken()) refreshWinners(); else winnersStop();""",
+        "winners ticker on showView home",
+    )
+    # --- 35e. Load the ticker on login/restore, next to the spins ---
+    html = replace_once(
+        html,
+        '        refreshSpin().catch(function () { /* spins stay as shown */ });',
+        """        refreshSpin().catch(function () { /* spins stay as shown */ });
+        refreshWinners().catch(function () { /* ticker stays hidden */ });""",
+        "winners ticker on enterApp",
+    )
+    # The ticker must exist exactly once, sit between the Carrom card and
+    # the Spin card, and carry no hardcoded example number — a fake
+    # "017*****08" in the shell would be a fabricated event.
+    if html.count('id="winnersTicker"') != 1 or html.count('id="winnersText"') != 1:
+        print("FAIL: step 35: winners ticker element missing/duplicated")
+        sys.exit(1)
+    _ci = html.find('class="game-card carrom"')
+    _ti = html.find('id="winnersTicker"')
+    _si = html.find('class="game-card spin"')
+    if not (0 < _ci < _ti < _si):
+        print("FAIL: step 35: ticker is not between the Carrom and Spin cards")
+        sys.exit(1)
+    if "017*****08" in html or "018*****76" in html:
+        print("FAIL: step 35: hardcoded fake ticker number in shell")
+        sys.exit(1)
     if "ludo" in html.lower():
         print("FAIL: ludo removal: 'ludo' still present after steps 19-20")
         for i, line in enumerate(html.split("\n"), 1):

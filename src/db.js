@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS topup_requests (
   sender_number TEXT NOT NULL,
   txn_id TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',
+  bonus INTEGER,
   created_at INTEGER NOT NULL,
   resolved_at INTEGER
 );
@@ -123,7 +124,7 @@ CREATE TABLE IF NOT EXISTS matches (
 
 // Turnover rule (see src/actions.js): EVERY approved topup adds
 // (deposit + 100) to the account's turnover target; every startMatch
-// adds its entry to `wagered`. The 15% deposit bonus does not add to
+// adds its entry to `wagered`. The first-deposit bonus does not add to
 // the target. Existing databases (e.g. the live volume) get the
 // columns via this boot migration — NULL target means no requirement,
 // so accounts that already deposited before this change are unaffected.
@@ -141,6 +142,21 @@ for (const [col, ddl] of [
     .prepare("SELECT COUNT(*) AS n FROM pragma_table_info('users') WHERE name = ?")
     .get(col).n;
   if (!has) db.exec(ddl);
+}
+
+// First-deposit bonus (see src/actions.js): the bonus actually credited
+// is stored on the approved topup_requests row, so the admin/player
+// lists show what was paid instead of recomputing it. Existing
+// databases get the column via this boot migration — NULL means "no
+// bonus recorded" (rows approved before this change).
+if (
+  !db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM pragma_table_info('topup_requests') WHERE name = 'bonus'",
+    )
+    .get().n
+) {
+  db.exec("ALTER TABLE topup_requests ADD COLUMN bonus INTEGER");
 }
 
 /** Run fn inside one write transaction; rollback on any throw. */

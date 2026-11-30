@@ -289,8 +289,10 @@ function loadTopups() {
       const badge = r.status === "approved" ? '<span class="badge ok">Approved ✓</span>'
         : r.status === "rejected" ? '<span class="badge bad">Rejected</span>'
         : '<span class="badge pending">Pending</span>';
-      /* 15% deposit bonus credited with the topup (amount + bonus). */
-      const bonus = (r.bonus != null ? r.bonus : Math.ceil(r.amount * 0.15));
+      /* First-deposit bonus credited with the topup (amount + bonus);
+         0 when this is not the account's first deposit or the amount
+         is not a bonus tier (300/500/1000). */
+      const bonus = (r.bonus != null ? r.bonus : 0);
       const actions = r.status === "pending"
         ? '<div class="row" style="margin-top:10px;">' +
           '<button class="btn btn-green btn-sm" data-approve="' + r.id + '">Approve ✓</button>' +
