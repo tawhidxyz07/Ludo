@@ -2292,6 +2292,221 @@ def main():
         "lacquered striker",
     )
 
+    # ---- 27. Smooth striker controls (slide / aim feel) ----
+    # The striker could barely be moved on a phone: while sliding along
+    # the baseline, a finger drifting 34px vertically flipped the drag
+    # into aim mode and FROZE the striker mid-drag; striker.x was set
+    # from the raw pointer on every pointermove (touch jitter went
+    # straight through); and a full drawCarrom() ran inside every
+    # pointermove. Feel fix only — visuals, geometry, physics, rules
+    # and the bot are untouched.
+    #   * Slide and aim are SEPARATE gestures: a drag starting on the
+    #     striker or the baseline stays a slide until pointerup — vertical
+    #     wobble never flips it into aim. Aim only starts from a drag
+    #     that begins anywhere else on the board (Carrom Pool behaviour).
+    #   * pointermove only records TARGET values; a requestAnimationFrame
+    #     loop eases the striker / aim toward them and redraws once per
+    #     frame. Release snaps to the exact final target, so the shot
+    #     still goes exactly where the finger ended.
+    # --- 27a. Drag-loop state on C ---
+    html = replace_once(
+        html,
+        """      aiming: false, aimDX: 0, aimDY: 0, power: 0, sliding: false,
+      shotPocketed: null, raf: 0, phase: "play\"""",
+        """      aiming: false, aimDX: 0, aimDY: 0, power: 0, sliding: false,
+      shotPocketed: null, raf: 0, phase: "play",
+      /* step 27: drag-loop state — targets the rAF loop eases toward.
+         The aim is a raw pull vector (striker - pointer): the loop lerps
+         the vector itself, so the direction can swing through 180°
+         without sticking, and power is derived from its length. */
+      dragRaf: 0, slideTargetX: 0, aimRawDX: 0, aimRawDY: 0, aimTargetDX: 0, aimTargetDY: 0""",
+        "C drag state",
+    )
+    # --- 27b. stopCarrom / startCarrom cancel the drag loop ---
+    html = replace_once(
+        html,
+        '    function stopCarrom() { C.over = true; cancelAnimationFrame(C.raf); }',
+        '    function stopCarrom() { C.over = true; cancelAnimationFrame(C.raf); cancelAnimationFrame(C.dragRaf); C.dragRaf = 0; }',
+        "stopCarrom cancels drag loop",
+    )
+    html = replace_once(
+        html,
+        """      C.moving = false; C.over = false; C.aiming = false; C.power = 0; C.phase = "play";""",
+        """      C.moving = false; C.over = false; C.aiming = false; C.power = 0; C.phase = "play";
+      cancelAnimationFrame(C.dragRaf); C.dragRaf = 0;""",
+        "startCarrom cancels drag loop",
+    )
+    # --- 27c. pointerdown: split gestures + start the drag loop ---
+    html = replace_once(
+        html,
+        """    const ccv = $("carromCanvas");
+    ccv.addEventListener("pointerdown", e => {
+      if (C.turn !== "you" || C.moving || C.over || S.inGame !== "carrom") return;
+      const p = canvasPos(e);
+      ccv.setPointerCapture(e.pointerId);
+      const nearStriker = Math.hypot(p.x - C.striker.x, p.y - C.striker.y) < 78;
+      const nearBase = Math.abs(p.y - BASE_Y.you) < 60;
+      if (nearStriker || nearBase) { C.sliding = true; C.aiming = false; C.slideStartX = p.x; C.strikerStartX = C.striker.x; }
+      else { C.sliding = false; beginAim(p); }
+      e.preventDefault();
+    });""",
+        """    const ccv = $("carromCanvas");
+    /* ----- smooth striker controls (step 27) -----
+       pointermove only records TARGET values; this loop eases the
+       striker / aim toward them and redraws once per frame, so touch
+       jitter never reaches the striker and the board is never redrawn
+       inside an event handler. */
+    function applyAimFromRaw() {
+      const len = Math.hypot(C.aimRawDX, C.aimRawDY);
+      if (len > 0.001) { C.aimDX = C.aimRawDX / len; C.aimDY = C.aimRawDY / len; }
+      C.power = Math.min(1, len / 240);
+    }
+    function startDragLoop() {
+      if (C.dragRaf) return;
+      const tick = () => {
+        C.dragRaf = 0;
+        if (!C.sliding && !C.aiming) return;
+        if (C.turn !== "you" || C.moving || C.over || S.inGame !== "carrom") { C.sliding = false; C.aiming = false; return; }
+        if (C.sliding) {
+          C.striker.x += (C.slideTargetX - C.striker.x) * 0.4;
+          if (Math.abs(C.striker.x - C.slideTargetX) < 0.5) C.striker.x = C.slideTargetX;
+        } else if (C.aiming) {
+          /* Lerp the raw pull vector (not the unit direction): it can
+             swing through 180° and pass through zero, so the aim
+             direction flips cleanly when the finger crosses the
+             striker, and power follows the vector's length. */
+          C.aimRawDX += (C.aimTargetDX - C.aimRawDX) * 0.4;
+          C.aimRawDY += (C.aimTargetDY - C.aimRawDY) * 0.4;
+          applyAimFromRaw();
+          $("powerWrap").classList.add("show");
+          $("powerFill").style.width = Math.round(C.power * 100) + "%";
+          $("powerPct").textContent = Math.round(C.power * 100) + "%";
+        }
+        drawCarrom();
+        C.dragRaf = requestAnimationFrame(tick);
+      };
+      C.dragRaf = requestAnimationFrame(tick);
+    }
+    function stopDragLoop() {
+      if (C.dragRaf) { cancelAnimationFrame(C.dragRaf); C.dragRaf = 0; }
+    }
+    ccv.addEventListener("pointerdown", e => {
+      if (C.turn !== "you" || C.moving || C.over || S.inGame !== "carrom") return;
+      const p = canvasPos(e);
+      ccv.setPointerCapture(e.pointerId);
+      const nearStriker = Math.hypot(p.x - C.striker.x, p.y - C.striker.y) < 78;
+      const nearBase = Math.abs(p.y - BASE_Y.you) < 60;
+      if (nearStriker || nearBase) {
+        /* Slide gesture: stays a slide until pointerup — vertical
+           wobble on a phone never flips it into aim mode. */
+        C.sliding = true; C.aiming = false;
+        C.slideStartX = p.x; C.strikerStartX = C.striker.x;
+        C.slideTargetX = C.striker.x;
+      } else { C.sliding = false; beginAim(p); }
+      startDragLoop();
+      e.preventDefault();
+    });""",
+        "pointerdown split gestures",
+    )
+    # --- 27d. pointermove records targets; aim/end use the final target ---
+    html = replace_once(
+        html,
+        """    ccv.addEventListener("pointermove", e => {
+      if (C.turn !== "you" || C.moving || C.over) return;
+      const p = canvasPos(e);
+      if (C.sliding) {
+        const dx = p.x - C.slideStartX;
+        const dy = p.y - BASE_Y.you;
+        if (Math.abs(dy) < 34 && !C.aiming) {
+          C.striker.x = Math.max(BASE_X[0], Math.min(BASE_X[1], C.strikerStartX + dx));
+          drawCarrom();
+        } else {
+          C.aiming = true; /* pulled away from the line: striker position locks, aim begins */
+          updateAim(p);
+        }
+      } else if (C.aiming) updateAim(p);
+    });
+    function beginAim(p) {
+      C.aiming = true; updateAim(p);
+    }
+    function updateAim(p) {
+      const dx = C.striker.x - p.x, dy = C.striker.y - p.y; /* pull-back: shot goes opposite the drag */
+      const d = Math.hypot(dx, dy);
+      if (d < 8) { C.power = 0; return; }
+      C.aimDX = dx / d; C.aimDY = dy / d;
+      C.power = Math.min(1, d / 240);
+      $("powerWrap").classList.add("show");
+      $("powerFill").style.width = Math.round(C.power * 100) + "%";
+      $("powerPct").textContent = Math.round(C.power * 100) + "%";
+      drawCarrom();
+    }
+    function endPointer() {
+      if (C.aiming && C.power > 0.07 && C.turn === "you" && !C.moving && !C.over) {
+        const speed = 6 + C.power * 25;
+        const vx = C.aimDX * speed, vy = C.aimDY * speed;
+        C.aiming = false; C.sliding = false; C.power = 0;
+        $("powerWrap").classList.remove("show");
+        carromShoot(vx, vy);
+      } else {
+        C.aiming = false; C.sliding = false; C.power = 0;
+        $("powerWrap").classList.remove("show");
+        if (!C.moving) drawCarrom();
+      }
+    }
+    ccv.addEventListener("pointerup", endPointer);
+    ccv.addEventListener("pointercancel", endPointer);""",
+        """    ccv.addEventListener("pointermove", e => {
+      if (C.turn !== "you" || C.moving || C.over) return;
+      const p = canvasPos(e);
+      if (C.sliding) {
+        /* Record the slide target only — the drag loop eases the
+           striker to it. Vertical drift is ignored on purpose. */
+        C.slideTargetX = Math.max(BASE_X[0], Math.min(BASE_X[1], C.strikerStartX + (p.x - C.slideStartX)));
+      } else if (C.aiming) aimTargets(p);
+    });
+    function beginAim(p) {
+      C.aiming = true; aimTargets(p);
+      /* The aim appears exactly where the finger is on the first frame;
+         later moves ease from there. */
+      C.aimRawDX = C.aimTargetDX; C.aimRawDY = C.aimTargetDY;
+      applyAimFromRaw();
+    }
+    function aimTargets(p) {
+      /* Raw pull vector (striker - pointer): shot goes opposite the
+         drag. The loop lerps this vector, so direction and power ease
+         together and a 180° swing flips cleanly through zero. */
+      const dx = C.striker.x - p.x, dy = C.striker.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 8) { C.aimTargetDX = 0; C.aimTargetDY = 0; return; }
+      C.aimTargetDX = dx; C.aimTargetDY = dy;
+    }
+    function endPointer() {
+      stopDragLoop();
+      if (C.aiming) {
+        /* Release uses the finger's exact final position, not the
+           mid-lerp display values — the shot goes where it was aimed. */
+        C.aimRawDX = C.aimTargetDX; C.aimRawDY = C.aimTargetDY;
+        applyAimFromRaw();
+      }
+      if (C.aiming && C.power > 0.07 && C.turn === "you" && !C.moving && !C.over) {
+        const speed = 6 + C.power * 25;
+        const vx = C.aimDX * speed, vy = C.aimDY * speed;
+        C.aiming = false; C.sliding = false; C.power = 0;
+        $("powerWrap").classList.remove("show");
+        carromShoot(vx, vy);
+      } else {
+        /* A slide ends exactly where the finger left it (no mid-lerp stop). */
+        if (C.sliding) C.striker.x = C.slideTargetX;
+        C.aiming = false; C.sliding = false; C.power = 0;
+        $("powerWrap").classList.remove("show");
+        if (!C.moving) drawCarrom();
+      }
+    }
+    ccv.addEventListener("pointerup", endPointer);
+    ccv.addEventListener("pointercancel", endPointer);""",
+        "pointermove targets + drag loop",
+    )
+
     # Nothing with "ludo" may survive in the player UI (re-checked after
     # steps 19–21 added new code).
     if "ludo" in html.lower():
