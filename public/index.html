@@ -2901,52 +2901,84 @@
       const cv = $("carromCanvas"); if (!cv) return;
       const ctx = cv.getContext("2d");
       ctx.clearRect(0, 0, CW, CW);
-      /* frame — dark polished wood like a real board */
+      /* frame — warm polished wood, grain along the band */
       var wood = ctx.createLinearGradient(0, 0, CW, CW);
-      wood.addColorStop(0, "#2b211a"); wood.addColorStop(.5, "#171310"); wood.addColorStop(1, "#241b14");
+      wood.addColorStop(0, "#7a5233"); wood.addColorStop(.5, "#5d3d24"); wood.addColorStop(1, "#6e4a2c");
       ctx.fillStyle = wood; ctx.fillRect(0, 0, CW, CW);
-      /* faint sheen across the frame */
-      var sheen = ctx.createLinearGradient(0, 0, CW, CW);
-      sheen.addColorStop(0, "rgba(255,255,255,.06)"); sheen.addColorStop(.4, "rgba(255,255,255,0)"); sheen.addColorStop(1, "rgba(255,255,255,.04)");
-      ctx.fillStyle = sheen; ctx.fillRect(0, 0, CW, CW);
-      /* metal corner plates with diagonal hatch */
-      [[4, 4], [CW - 40, 4], [4, CW - 40], [CW - 40, CW - 40]].forEach(function (pt) {
-        ctx.save();
-        ctx.beginPath(); ctx.rect(pt[0], pt[1], 36, 36); ctx.clip();
-        ctx.fillStyle = "#a8adb4"; ctx.fillRect(pt[0], pt[1], 36, 36);
-        ctx.strokeStyle = "rgba(60,64,70,.55)"; ctx.lineWidth = 1;
-        for (let d = -36; d <= 36; d += 7) {
-          ctx.beginPath(); ctx.moveTo(pt[0] + d, pt[1] + 36); ctx.lineTo(pt[0] + d + 36, pt[1]); ctx.stroke();
-        }
-        ctx.restore();
-        ctx.strokeStyle = "#5c6167"; ctx.lineWidth = 1.5; ctx.strokeRect(pt[0], pt[1], 36, 36);
+      /* grain strokes along each side of the frame band */
+      ctx.save(); ctx.strokeStyle = "rgba(50,28,10,.25)"; ctx.lineWidth = 1.2;
+      [12, 24, 34].forEach(function (y) {
+        ctx.beginPath(); ctx.moveTo(8, y); ctx.bezierCurveTo(220, y + 3, 520, y - 3, CW - 8, y + 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(8, CW - y); ctx.bezierCurveTo(220, CW - y + 3, 520, CW - y - 3, CW - 8, CW - y + 2); ctx.stroke();
       });
-      /* play surface — pale plywood */
+      [12, 24, 34].forEach(function (x) {
+        ctx.beginPath(); ctx.moveTo(x, 8); ctx.bezierCurveTo(x + 3, 220, x - 3, 520, x + 2, CW - 8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(CW - x, 8); ctx.bezierCurveTo(CW - x + 3, 220, CW - x - 3, 520, CW - x + 2, CW - 8); ctx.stroke();
+      });
+      ctx.restore();
+      /* thin darker edge lines */
+      ctx.strokeStyle = "rgba(40,22,8,.55)"; ctx.lineWidth = 1.5;
+      ctx.strokeRect(1, 1, CW - 2, CW - 2);
+      ctx.strokeRect(44.5, 44.5, CW - 89, CW - 89);
+      /* copper corner brackets — L-shaped, wrapping each frame corner
+         (120px arms, 46px wide = the frame band, rounded outer corner,
+         copper gradient + bright inner-edge highlight) */
+      [[0, 0, 1, 1], [CW, 0, -1, 1], [0, CW, 1, -1], [CW, CW, -1, -1]].forEach(function (c) {
+        var cx = c[0], cy = c[1], sx = c[2], sy = c[3];
+        var cg = ctx.createLinearGradient(cx, cy, cx + sx * 120, cy + sy * 120);
+        cg.addColorStop(0, "#e8a56a"); cg.addColorStop(.5, "#c07a3e"); cg.addColorStop(1, "#9a5a28");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(cx + sx * 120, cy);
+        ctx.lineTo(cx + sx * 18, cy);
+        ctx.arcTo(cx, cy, cx, cy + sy * 18, 18);
+        ctx.lineTo(cx, cy + sy * 120);
+        ctx.lineTo(cx + sx * 46, cy + sy * 120);
+        ctx.lineTo(cx + sx * 46, cy + sy * 46);
+        ctx.lineTo(cx + sx * 120, cy + sy * 46);
+        ctx.closePath();
+        ctx.fill();
+        /* bright inner-edge highlight + arm-end outlines */
+        ctx.strokeStyle = "rgba(255,220,170,.55)"; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + sx * 46, cy + sy * 120);
+        ctx.lineTo(cx + sx * 46, cy + sy * 46);
+        ctx.lineTo(cx + sx * 120, cy + sy * 46);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(90,45,15,.45)"; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + sx * 120, cy);
+        ctx.lineTo(cx + sx * 120, cy + sy * 46);
+        ctx.moveTo(cx, cy + sy * 120);
+        ctx.lineTo(cx + sx * 46, cy + sy * 120);
+        ctx.stroke();
+      });
+      /* play surface — honey plywood */
       var surf = ctx.createRadialGradient(CW / 2, CW / 2, 60, CW / 2, CW / 2, 480);
-      surf.addColorStop(0, "#f8eac6"); surf.addColorStop(.75, "#f4e2b6"); surf.addColorStop(1, "#ecd9a6");
+      surf.addColorStop(0, "#f6dda6"); surf.addColorStop(.6, "#eec98d"); surf.addColorStop(1, "#e0b26a");
       ctx.fillStyle = surf; ctx.fillRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
-      /* faint plywood grain */
-      ctx.save(); ctx.strokeStyle = "rgba(150,110,50,.07)"; ctx.lineWidth = 1.2;
-      [150, 300, 470, 600].forEach(function (y) {
+      /* plywood grain — a little stronger than before */
+      ctx.save(); ctx.strokeStyle = "rgba(150,110,50,.17)"; ctx.lineWidth = 1.2;
+      [110, 190, 270, 350, 430, 510, 590].forEach(function (y) {
         ctx.beginPath(); ctx.moveTo(PLAY.l + 6, y); ctx.bezierCurveTo(240, y + 5, 520, y - 5, PLAY.r - 6, y + 3); ctx.stroke();
       });
       ctx.restore();
-      /* thick black boundary + thin inner line, as printed on real boards */
-      ctx.strokeStyle = "#141414"; ctx.lineWidth = 4; ctx.strokeRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
-      ctx.strokeStyle = "rgba(20,20,20,.45)"; ctx.lineWidth = 1.5; ctx.strokeRect(PLAY.l + 16, PLAY.t + 16, PLAY.r - PLAY.l - 32, PLAY.b - PLAY.t - 32);
-      /* centre art — canonical 8-point star: red cardinal points,
-         black diagonal points, thin ring, red centre dot */
-      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 96, 0, 7); ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 2; ctx.stroke();
-      for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4;
-        const bx1 = CW / 2 + Math.cos(a - 0.16) * 22, by1 = CW / 2 + Math.sin(a - 0.16) * 22;
-        const bx2 = CW / 2 + Math.cos(a + 0.16) * 22, by2 = CW / 2 + Math.sin(a + 0.16) * 22;
-        const tx = CW / 2 + Math.cos(a) * 80, ty = CW / 2 + Math.sin(a) * 80;
+      /* thin printed boundary lines, as on real boards */
+      ctx.strokeStyle = "rgba(20,20,20,.7)"; ctx.lineWidth = 2; ctx.strokeRect(PLAY.l, PLAY.t, PLAY.r - PLAY.l, PLAY.b - PLAY.t);
+      ctx.strokeStyle = "rgba(20,20,20,.4)"; ctx.lineWidth = 1.5; ctx.strokeRect(PLAY.l + 16, PLAY.t + 16, PLAY.r - PLAY.l - 32, PLAY.b - PLAY.t - 32);
+      /* centre art — 16 thin sharp spikes radiating from a salmon
+         centre disc, like the reference board (no ring around the coin
+         cluster; the spike tips peek out past the coins) */
+      for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8;
+        const bx1 = CW / 2 + Math.cos(a - 0.05) * 26, by1 = CW / 2 + Math.sin(a - 0.05) * 26;
+        const bx2 = CW / 2 + Math.cos(a + 0.05) * 26, by2 = CW / 2 + Math.sin(a + 0.05) * 26;
+        const tx = CW / 2 + Math.cos(a) * 100, ty = CW / 2 + Math.sin(a) * 100;
         ctx.beginPath(); ctx.moveTo(bx1, by1); ctx.lineTo(tx, ty); ctx.lineTo(bx2, by2); ctx.closePath();
         ctx.fillStyle = i % 2 === 0 ? "#c0392b" : "#1a1a1a"; ctx.fill();
       }
-      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 13, 0, 7); ctx.fillStyle = "#c0392b"; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = "#7e1f16"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(CW / 2, CW / 2, 30, 0, 7); ctx.fillStyle = "#e8b4a0"; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "#c0392b"; ctx.stroke();
       /* diagonals from each pocket toward the centre, with an
          arrowhead at the pocket end and the curved return-arrow printed
          on real boards (drawn before the baselines, so the red circles
@@ -2977,7 +3009,10 @@
         ctx.lineTo(ex + ty * 5, ey - tx * 5);
         ctx.closePath(); ctx.fill();
       });
-      /* baselines — canonical: two parallel lines, red end-circles on every side */
+      /* baselines — two parallel lines on ALL FOUR sides, equal 460
+         span, pale salmon end-circles (dark outline). The side circles
+         sit 30px in from the line ends so they stay distinct from the
+         top/bottom circles at the corners. */
       [["you"], ["opp"]].forEach(([who]) => {
         const y = BASE_Y[who];
         ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
@@ -2985,24 +3020,35 @@
           ctx.beginPath(); ctx.moveTo(BASE_X[0], y + off); ctx.lineTo(BASE_X[1], y + off); ctx.stroke();
         });
         [BASE_X[0], BASE_X[1]].forEach(x => {
-          ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fillStyle = "#d93a2b"; ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fillStyle = "#e8a598"; ctx.fill();
           ctx.strokeStyle = "#222"; ctx.lineWidth = 2; ctx.stroke();
         });
       });
-      /* pockets — black hole, steel rim, perforated-net dots */
+      [BASE_X[0] - 12, BASE_X[1] + 12].forEach(x => {
+        ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
+        [-9, 9].forEach(off => {
+          ctx.beginPath(); ctx.moveTo(x + off, BASE_X[0]); ctx.lineTo(x + off, BASE_X[1]); ctx.stroke();
+        });
+        [180, 580].forEach(y => {
+          ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fillStyle = "#e8a598"; ctx.fill();
+          ctx.strokeStyle = "#222"; ctx.lineWidth = 2; ctx.stroke();
+        });
+      });
+      /* pockets — black hole with a mesh-net crosshatch, thin rim */
       POCKETS.forEach(pk => {
         var pg = ctx.createRadialGradient(pk[0] - 5, pk[1] - 5, 2, pk[0], pk[1], POCKET_R);
         pg.addColorStop(0, "#000"); pg.addColorStop(.7, "#14100c"); pg.addColorStop(1, "#241a10");
         ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R, 0, 7); ctx.fillStyle = pg; ctx.fill();
-        ctx.fillStyle = "rgba(190,198,208,.55)";
-        for (let i = 0; i < 14; i++) {
-          const a = i / 14 * Math.PI * 2;
-          ctx.beginPath(); ctx.arc(pk[0] + Math.cos(a) * (POCKET_R - 7), pk[1] + Math.sin(a) * (POCKET_R - 7), 2, 0, 7); ctx.fill();
+        ctx.save();
+        ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R - 2, 0, 7); ctx.clip();
+        ctx.strokeStyle = "rgba(200,205,215,.45)"; ctx.lineWidth = 1;
+        for (let d = -POCKET_R * 2; d <= POCKET_R * 2; d += 6) {
+          ctx.beginPath(); ctx.moveTo(pk[0] + d, pk[1] - POCKET_R); ctx.lineTo(pk[0] + d + POCKET_R, pk[1] + POCKET_R); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(pk[0] + d, pk[1] - POCKET_R); ctx.lineTo(pk[0] + d - POCKET_R, pk[1] + POCKET_R); ctx.stroke();
         }
+        ctx.restore();
         ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R, 0, 7);
-        ctx.lineWidth = 3; ctx.strokeStyle = "#c3c8cf"; ctx.stroke();
-        ctx.beginPath(); ctx.arc(pk[0], pk[1], POCKET_R + 3, 0, 7);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(40,40,40,.8)"; ctx.stroke();
+        ctx.lineWidth = 2; ctx.strokeStyle = "#8a6a34"; ctx.stroke();
       });
       /* aim guide + trajectory preview */
       if (C.aiming && C.power > 0.02 && C.striker && C.striker.active) {
@@ -3023,23 +3069,25 @@
         }
         ctx.restore();
       }
-      /* coins — soft shadow + radial shading + gloss */
+      /* coins — lacquered wooden discs: darker rim ring, radial
+         gradient lit from the top-left, faint inner ring, soft shadow,
+         glossy highlight. No centre dot. */
       C.coins.filter(c => c.active).forEach(c => {
         ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, COIN_R, COIN_R * 0.92, 0, 0, 7);
         ctx.fillStyle = "rgba(60,35,10,.20)"; ctx.fill();
         var cg = ctx.createRadialGradient(c.x - 5, c.y - 6, 2, c.x, c.y, COIN_R);
-        if (c.type === "W") { cg.addColorStop(0, "#fffbe9"); cg.addColorStop(1, "#eed9a4"); }
-        else if (c.type === "B") { cg.addColorStop(0, "#555555"); cg.addColorStop(1, "#161616"); }
+        if (c.type === "W") { cg.addColorStop(0, "#fffdf4"); cg.addColorStop(1, "#eed9a4"); }
+        else if (c.type === "B") { cg.addColorStop(0, "#5a5a5a"); cg.addColorStop(1, "#141414"); }
         else { cg.addColorStop(0, "#f2604f"); cg.addColorStop(1, "#bd2413"); }
         ctx.beginPath(); ctx.arc(c.x, c.y, COIN_R, 0, 7);
         ctx.fillStyle = cg; ctx.fill();
-        ctx.lineWidth = 2.5; ctx.strokeStyle = c.type === "W" ? "#b98a44" : c.type === "B" ? "#000" : "#8f1d12"; ctx.stroke();
+        ctx.lineWidth = 2; ctx.strokeStyle = c.type === "W" ? "#a8823c" : c.type === "B" ? "#000" : "#8f1d12"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(c.x, c.y, COIN_R - 4, 0, 7);
+        ctx.lineWidth = 1; ctx.strokeStyle = c.type === "W" ? "rgba(169,130,60,.5)" : c.type === "B" ? "rgba(255,255,255,.25)" : "rgba(255,179,167,.6)"; ctx.stroke();
         ctx.beginPath(); ctx.arc(c.x - 4, c.y - 5, 4, 0, 7);
         ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
-        ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, 7);
-        ctx.fillStyle = c.type === "W" ? "#d9b878" : c.type === "B" ? "#555" : "#ffb3a7"; ctx.fill();
       });
-      /* striker — soft shadow + ivory radial shading */
+      /* striker — lacquered ivory disc + decorative ring + centre dot */
       if (C.striker && C.striker.active) {
         const st = C.striker;
         ctx.beginPath(); ctx.ellipse(st.x, st.y + 4, STRIKER_R, STRIKER_R * 0.92, 0, 0, 7);
@@ -3049,7 +3097,11 @@
         ctx.beginPath(); ctx.arc(st.x, st.y, STRIKER_R, 0, 7);
         ctx.fillStyle = sg; ctx.fill();
         ctx.lineWidth = 3.5; ctx.strokeStyle = "#c0392b"; ctx.stroke();
-        ctx.beginPath(); ctx.arc(st.x, st.y, 8, 0, 7);
+        ctx.beginPath(); ctx.arc(st.x, st.y, STRIKER_R - 5, 0, 7);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(192,57,43,.7)"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(st.x - 5, st.y - 6, 4.5, 0, 7);
+        ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
+        ctx.beginPath(); ctx.arc(st.x, st.y, 4, 0, 7);
         ctx.fillStyle = "#c0392b"; ctx.fill();
         if (C.turn === "you" && !C.moving && !C.over) {
           ctx.beginPath(); ctx.arc(st.x, st.y, STRIKER_R + 7 + Math.sin(Date.now() / 300) * 2, 0, 7);
