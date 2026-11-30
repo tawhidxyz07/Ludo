@@ -658,13 +658,13 @@ const handlers = {
       fail("সঠিক এন্ট্রি বাছো (20, 40, 100, 200, 500, 1000 বা 5000)");
     }
     if (user.coins < args.entry) {
-      fail("এই এন্ট্রির জন্য যথেষ্ট কয়েন নেই");
+      fail("এই এন্ট্রির জন্য যথেষ্ট টাকা নেই");
     }
     const balance = applyCoinChange(
       user,
       -args.entry,
       "match",
-      `ম্যাচ এন্ট্রি — ${args.entry} কয়েন`,
+      `ম্যাচ এন্ট্রি — ${args.entry} টাকা`,
     );
     // Turnover progress: the bet was placed, whatever the result will be.
     const wagered = (user.wagered ?? 0) + args.entry;
@@ -708,14 +708,14 @@ const handlers = {
           user,
           entry * 2,
           "match",
-          `ম্যাচ জয় — এন্ট্রি ${entry} কয়েনের দ্বিগুণ`,
+          `ম্যাচ জয় — এন্ট্রি ${entry} টাকার দ্বিগুণ`,
         );
       } else if (result === "draw") {
         applyCoinChange(
           user,
           entry,
           "match",
-          `ম্যাচ ড্র — এন্ট্রি ${entry} কয়েন ফেরত`,
+          `ম্যাচ ড্র — এন্ট্রি ${entry} টাকা ফেরত`,
         );
       }
       // loss: the entry deducted at startMatch stays lost.
@@ -807,7 +807,7 @@ const handlers = {
         user,
         drawn.prize,
         "spin",
-        `স্পিন জয় — ${drawn.prize} কয়েন`,
+        `স্পিন জয় — ${drawn.prize} টাকা`,
       );
     } else {
       // 0 prize: still a ledger row so the spin shows in history.
@@ -1079,7 +1079,7 @@ const handlers = {
           user,
           req.amount,
           "withdraw",
-          `উইথড্র রিকোয়েস্ট #${req.id} বাতিল — কয়েন ফেরত`,
+          `উইথড্র রিকোয়েস্ট #${req.id} বাতিল — টাকা ফেরত`,
         );
         refundedTo = user.code;
       }
@@ -1132,9 +1132,9 @@ const handlers = {
       args.note.length > 0
         ? args.note
         : args.mode === "add"
-          ? "অ্যাডমিন কয়েন যোগ করেছেন"
+          ? "অ্যাডমিন টাকা যোগ করেছেন"
           : args.mode === "deduct"
-            ? "অ্যাডমিন কয়েন কেটেছেন"
+            ? "অ্যাডমিন টাকা কেটেছেন"
             : "অ্যাডমিন ব্যালেন্স সেট করেছেন";
     const newBalance = applyCoinChange(user, delta, "manual", note);
     return {

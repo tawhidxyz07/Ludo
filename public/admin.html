@@ -266,7 +266,7 @@ function loadOverview() {
   api("adminOverview", { adminToken }).then(d => {
     $("statsGrid").innerHTML =
       statCard(d.totalUsers, "মোট ইউজার") +
-      statCard(d.totalCoins, "মোট কয়েন") +
+      statCard(d.totalCoins, "মোট টাকা") +
       statCard(d.pendingTopups + " (" + d.pendingTopupAmount + ")", "Pending টপআপ", d.pendingTopups > 0) +
       statCard(d.pendingWithdraws + " (" + d.pendingWithdrawAmount + ")", "Pending উইথড্র", d.pendingWithdraws > 0) +
       statCard(d.approvedTopupTotal, "Approved টপআপ মোট") +
@@ -298,8 +298,8 @@ function loadTopups() {
           '<button class="btn btn-green btn-sm" data-approve="' + r.id + '">Approve ✓</button>' +
           '<button class="btn btn-red btn-sm" data-reject="' + r.id + '">Reject</button></div>'
         : "";
-      return '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' + badge + '</div>' +
-        '<div class="meta">🎁 বোনাস +' + bonus + ' কয়েন — মোট ' + (r.amount + bonus) + ' কয়েন পাবে</div>' +
+      return '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' টাকা · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' + badge + '</div>' +
+        '<div class="meta">🎁 বোনাস +' + bonus + ' টাকা — মোট ' + (r.amount + bonus) + ' টাকা পাবে</div>' +
         '<div class="meta">👤 ' + esc(r.userName) + ' (' + esc(r.userCode) + ')<br/>' +
         '📱 Sender: <span class="mono">' + esc(r.detail || "") + '</span> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.detail || "") + '">Copy</button><br/>' +
         '🧾 TrxID: <span class="mono">' + esc(r.txnId || "") + '</span> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.txnId || "") + '">Copy</button><br/>' +
@@ -312,8 +312,8 @@ function loadTopups() {
 }
 function resolveTopup(id, decision) {
   const ok = decision === "approve"
-    ? confirm("এই টপআপটা Approve করবে? কয়েন ইউজারের ব্যালেন্সে যোগ হয়ে যাবে।")
-    : confirm("এই টপআপটা Reject করবে? কোনো কয়েন যোগ হবে না।");
+    ? confirm("এই টপআপটা Approve করবে? টাকা ইউজারের ব্যালেন্সে যোগ হয়ে যাবে।")
+    : confirm("এই টপআপটা Reject করবে? কোনো টাকা যোগ হবে না।");
   if (!ok) return;
   api("adminResolveTopup", { adminToken, requestId: id, decision }).then(d => {
     if (decision === "approve") {
@@ -322,7 +322,7 @@ function resolveTopup(id, decision) {
       if (d.referralPaidTo) msg += " · রেফার বোনাস 150 গেছে " + d.referralPaidTo + "-কে";
       if (d.releasedBonuses > 0) msg += " · " + d.releasedBonuses + "টি অপেক্ষমাণ বোনাস ছাড় হয়েছে";
       toast(msg);
-    } else toast("Rejected — কোনো কয়েন যোগ হয়নি");
+    } else toast("Rejected — কোনো টাকা যোগ হয়নি");
     loadTopups(); loadOverview();
   }).catch(e => { if (!needLogin(e)) toast(e.message); });
 }
@@ -345,7 +345,7 @@ function loadWithdraws() {
           '<button class="btn btn-green btn-sm" data-paid="' + r.id + '">টাকা পাঠানো হয়েছে ✓</button>' +
           '<button class="btn btn-red btn-sm" data-reject="' + r.id + '">Reject (ফেরত)</button></div>'
         : "";
-      return '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' + badge + '</div>' +
+      return '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' টাকা · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' + badge + '</div>' +
         '<div class="meta">👤 ' + esc(r.userName) + ' (' + esc(r.userCode) + ')<br/>' +
         '📱 পাঠাতে হবে: <span class="mono">' + esc(r.detail || "") + '</span> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.detail || "") + '">Copy</button><br/>' +
         '🕒 ' + fmtWhen(r.createdAt) + '</div>' + actions + '</div>';
@@ -358,10 +358,10 @@ function loadWithdraws() {
 function resolveWithdraw(id, decision) {
   const ok = decision === "paid"
     ? confirm("টাকা পাঠানো হয়েছে বলে চিহ্নিত করবে? ইউজারের request Paid হবে।")
-    : confirm("এই উইথড্র Reject করবে? কয়েনগুলো ইউজারকে ফেরত যাবে।");
+    : confirm("এই উইথড্র Reject করবে? টাকাগুলো ইউজারকে ফেরত যাবে।");
   if (!ok) return;
   api("adminResolveWithdraw", { adminToken, requestId: id, decision }).then(d => {
-    toast(decision === "paid" ? "Paid ✓" : "Rejected — কয়েন ফেরত গেছে " + (d.refundedTo || ""));
+    toast(decision === "paid" ? "Paid ✓" : "Rejected — টাকা ফেরত গেছে " + (d.refundedTo || ""));
     loadWithdraws(); loadOverview();
   }).catch(e => { if (!needLogin(e)) toast(e.message); });
 }
@@ -392,7 +392,7 @@ function loadUserDetail(userId) {
     const p = d.profile;
     $("userSearchBox").style.display = "none";
     $("userDetailBox").style.display = "block";
-    const reqRow = (r, kind) => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' +
+    const reqRow = (r, kind) => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + r.amount + ' টাকা · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b>' +
       '<span class="badge ' + (r.status === "approved" || r.status === "paid" ? "ok" : r.status === "pending" ? "pending" : "bad") + '">' + r.status + '</span></div>' +
       '<div class="meta">' + esc(r.detail || "") + (r.txnId ? ' · <span class="mono">' + esc(r.txnId) + '</span>' : "") + (r.bonus != null ? ' · 🎁 +' + r.bonus + ' বোনাস' : "") + ' · ' + fmtWhen(r.createdAt) + '</div></div>';
     const histRow = h => '<div class="item"><div class="row" style="justify-content:space-between;"><b class="t">' + ({ topup: "টপআপ", withdraw: "উইথড্র", manual: "ম্যানুয়াল", referral: "রেফার বোনাস", bonus: "ডিপোজিট বোনাস", spin: "স্পিন" }[h.kind] || h.kind) + '</b><b>' + (h.delta >= 0 ? "+" : "") + h.delta + '</b></div>' +
@@ -409,17 +409,17 @@ function loadUserDetail(userId) {
       '</div>' +
       '<div class="row" style="margin-top:12px;">' +
       '<button class="btn ' + (p.banned ? "btn-green" : "btn-red") + ' btn-sm" id="banBtn">' + (p.banned ? "Unban করো" : "Ban করো") + '</button></div></div>' +
-      '<div class="card"><h2 style="margin-top:0;">ম্যানুয়াল কয়েন</h2>' +
+      '<div class="card"><h2 style="margin-top:0;">ম্যানুয়াল টাকা</h2>' +
       '<label for="adjMode">কী করবে</label>' +
       '<select id="adjMode"><option value="add">যোগ করো (+)</option><option value="deduct">কাটো (−)</option><option value="set">ব্যালেন্স সেট করো (=)</option></select>' +
-      '<label for="adjAmount">পরিমাণ (কয়েন)</label>' +
+      '<label for="adjAmount">পরিমাণ (টাকা)</label>' +
       '<input type="number" id="adjAmount" inputmode="numeric" placeholder="যেমন: 100" />' +
       '<label for="adjNote">নোট (ঐচ্ছিক)</label>' +
       '<input type="text" id="adjNote" placeholder="যেমন: ভুল টপআপের ক্ষতিপূরণ" maxlength="120" />' +
       '<button class="btn btn-gold" id="adjBtn" style="width:100%;">প্রয়োগ করো</button></div>' +
       '<h2>টপআপ Request</h2>' + (d.topups.length ? d.topups.map(r => reqRow(r, "topup")).join("") : '<div class="empty">কোনো টপআপ নেই।</div>') +
       '<h2>উইথড্র Request</h2>' + (d.withdraws.length ? d.withdraws.map(r => reqRow(r, "wd")).join("") : '<div class="empty">কোনো উইথড্র নেই।</div>') +
-      '<h2>কয়েন হিস্ট্রি</h2>' + (d.history.length ? d.history.map(histRow).join("") : '<div class="empty">কোনো হিস্ট্রি নেই।</div>');
+      '<h2>টাকা হিস্ট্রি</h2>' + (d.history.length ? d.history.map(histRow).join("") : '<div class="empty">কোনো হিস্ট্রি নেই।</div>');
     $("banBtn").addEventListener("click", () => {
       const ok = p.banned ? confirm(p.name + "-কে Unban করবে?") : confirm(p.name + "-কে Ban করবে? তার লগইন বন্ধ হয়ে যাবে আর সব সেশন শেষ হয়ে যাবে।");
       if (!ok) return;
@@ -433,7 +433,7 @@ function loadUserDetail(userId) {
       if (!Number.isFinite(amount) || amount < 0) { toast("সঠিক পরিমাণ লিখো"); return; }
       const mode = $("adjMode").value;
       if (mode === "set" && amount === p.coins) { toast("পরিমাণে কোনো পরিবর্তন হচ্ছে না"); return; }
-      if (!confirm(p.code + " — " + (mode === "add" ? "+" : mode === "deduct" ? "−" : "=") + amount + " কয়েন প্রয়োগ করবে?")) return;
+      if (!confirm(p.code + " — " + (mode === "add" ? "+" : mode === "deduct" ? "−" : "=") + amount + " টাকা প্রয়োগ করবে?")) return;
       api("adminAdjustCoins", { adminToken, userCode: p.code, mode, amount, note: $("adjNote").value.trim() }).then(d => {
         toast("হয়ে গেছে ✓ নতুন ব্যালেন্স " + d.newBalance);
         loadUserDetail(p.id); loadUsers();

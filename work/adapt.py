@@ -3652,6 +3652,373 @@ def main():
     if "017*****08" in html or "018*****76" in html:
         print("FAIL: step 35: hardcoded fake ticker number in shell")
         sys.exit(1)
+
+    # ---- 36. Remove the two user-marked sections (2026-12-01) ----
+    # (1) Spin screen: the "পুরস্কার ও সম্ভাবনা" odds table and the
+    # "তোমার সাম্প্রতিক স্পিন" recent-spins list are gone. The wheel,
+    # the SPIN button and the no-spins note stay. (The user asked for
+    # the odds table on 2026-11-30 and removed it himself — final.)
+    # (2) Home: the green greeting/welcome card ("আসসালামু আলাইকুম,
+    # Alex / আজ Carrom খেলবে?" + LEVEL box) is gone, so the banner
+    # carousel is now the very top of Home. Games/Carrom/Spin cards,
+    # the ticker and the bottom nav stay.
+    # --- 36a. Spin view HTML: drop the odds table + recent spins ---
+    html = replace_once(
+        html,
+        """        </div>
+        <div class="sec-label">পুরস্কার ও সম্ভাবনা</div>
+        <table class="odds-table" id="spinOddsTable"></table>
+        <div class="sec-label">তোমার সাম্প্রতিক স্পিন</div>
+        <div id="spinRecentList"></div>
+      </section>""",
+        """        </div>
+      </section>""",
+        "spin: remove odds table + recent spins",
+    )
+    # --- 36b. Odds-table CSS (now unused) ---
+    html = replace_once(
+        html,
+        """      .odds-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+      .odds-table th, .odds-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+      .odds-table th { color: var(--ink-faint); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+      .odds-table td.num { text-align: right; font-weight: 700; }
+      .odds-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+""",
+        "",
+        "spin: remove odds-table CSS",
+    )
+    # --- 36c. Spin JS: drop the odds render + the recent-spins call ---
+    html = remove_span(
+        html,
+        '      if ($("spinOddsTable")) {',
+        "      drawSpinWheel();",
+        "spin: remove odds render",
+    )
+    # --- 36d. Spin JS: drop the renderSpinRecent function entirely ---
+    html = remove_span(
+        html,
+        "    function renderSpinRecent() {",
+        '    if ($("spinBtn"))',
+        "spin: remove renderSpinRecent",
+    )
+    # --- 36e. refreshActivity: drop the renderSpinRecent call ---
+    html = replace_once(
+        html,
+        '        if (typeof renderSpinRecent === "function") renderSpinRecent();\n',
+        "",
+        "spin: remove renderSpinRecent call in refreshActivity",
+    )
+    # --- 36f. Spin JS header comment: no odds table any more ---
+    html = replace_once(
+        html,
+        """       wheel to land on the segment the server returned. The odds in
+       the table below the wheel are the server's weights (grand
+       prizes 1 in 10,000 each). */""",
+        """       wheel to land on the segment the server returned. No odds
+       table is shown on this screen (removed 2026-12-01). */""",
+        "spin: fix stale odds-table comment",
+    )
+    # --- 36g. Home HTML: drop the whole greeting/welcome card ---
+    html = remove_span(
+        html,
+        '        <div class="welcome">',
+        '        <div class="banner-carousel"',
+        "home: remove greeting card",
+    )
+    # --- 36h. Welcome CSS (now unused) ---
+    html = remove_span(
+        html,
+        "      /* Welcome banner */",
+        "      /* Section heading on home */",
+        "home: remove welcome CSS",
+    )
+    # --- 36i. Welcome sync: keep only the Add Coins balance sync ---
+    html = replace_once(
+        html,
+        """    /* Keep the home welcome banner in sync with the saved profile */
+    (function () {
+      function syncWelcome() {
+        try {
+          var wn = document.getElementById("welcomeName");
+          if (!wn) return;
+          wn.textContent = S.profile.name;
+          document.getElementById("welcomeLevel").textContent = S.level || levelOf(S.xp);
+          var _into = (typeof S.xpInto === "number") ? S.xpInto : (S.xp % 200);
+          document.getElementById("welcomeXpFill").style.width = ((_into / (S.xpNext || 200)) * 100) + "%";
+          var bal = document.getElementById("addCoinBalance");
+          if (bal) bal.textContent = S.coins;
+        } catch (e) { /* state not ready yet */ }
+      }
+      syncWelcome();
+      setInterval(syncWelcome, 600);
+    })();""",
+        """    /* Keep the Add Coins balance in sync with the saved profile.
+       (The home welcome card was removed 2026-12-01, step 36.) */
+    (function () {
+      function syncCoinBalance() {
+        try {
+          var bal = document.getElementById("addCoinBalance");
+          if (bal) bal.textContent = S.coins;
+        } catch (e) { /* state not ready yet */ }
+      }
+      syncCoinBalance();
+      setInterval(syncCoinBalance, 600);
+    })();""",
+        "home: trim welcome sync to balance only",
+    )
+    # --- 36j. Guards: removed sections gone, kept elements present ---
+    for _gone in (
+        'id="spinOddsTable"', 'id="spinRecentList"',
+        "পুরস্কার ও সম্ভাবনা", "তোমার সাম্প্রতিক স্পিন",
+        "renderSpinRecent", 'class="welcome"', 'id="welcomeName"',
+        'id="welcomeLevel"', 'id="welcomeXpFill"', "syncWelcome",
+        "odds-table", "odds-dot",
+    ):
+        if _gone in html:
+            print(f"FAIL: step 36: removed section still present: {_gone}")
+            sys.exit(1)
+    for _kept in (
+        'id="spinCanvas"', 'id="spinBtn"', 'id="spinLockedNote"',
+        "এখন কোনো ফ্রি স্পিন নেই", 'id="bannerCarousel"',
+        'class="game-card carrom"', 'class="game-card spin"',
+        'id="winnersTicker"', 'id="bottomNav"', 'id="addCoinBalance"',
+    ):
+        if _kept not in html:
+            print(f"FAIL: step 36: kept element missing: {_kept}")
+            sys.exit(1)
+    # The banner carousel is now the first element inside #view-home.
+    if 'id="view-home">\n        <div class="banner-carousel"' not in html:
+        print("FAIL: step 36: banner carousel is not the first element on Home")
+        sys.exit(1)
+
+    # ---- 37. Currency word: "coin"/"কয়েন" -> "taka"/"টাকা" ----
+    # The user (2026-12-01 01:39): every visible "coin"/"কয়েন" in the
+    # game must read "taka"/"টাকা" — balance, entry fees, win amounts,
+    # spin prizes, topup, withdraw, history, refer bonus, banner, the
+    # ticker ("5000 টাকা জিতেছেন"). The gold coin icon (C badge) stays
+    # as a visual; only the WORD changes. Internal identifiers stay:
+    # the DB `coins` column, `S.coins`/`user.coins`, `applyCoinChange`,
+    # `COIN_R`, `carromSetupCoins`, CSS classes (`coin-ic`, `coin-dot`,
+    # `coin-pill`, `winners-coin`) and JS comments — renaming those
+    # would break the API/database/styles. One exception to the plain
+    # swap: the help text about the CARROM PIECES ("নিজের রঙের কয়েন")
+    # is not currency — the pieces are গুটি in Bangla, so those three
+    # lines say গুটি ("নিজের রঙের টাকা পকেটে ফেললে" would be nonsense).
+    # --- 37a. Carrom pieces are গুটি, not টাকা ---
+    html = replace_once(
+        html,
+        "নিজের রঙের কয়েন পকেটে ফেললে ১০ পয়েন্ট আর আবার শট। লাল কয়েন পকেটে ফেললেও ১০ পয়েন্ট আর আবার শট।",
+        "নিজের রঙের গুটি পকেটে ফেললে ১০ পয়েন্ট আর আবার শট। লাল গুটি পকেটে ফেললেও ১০ পয়েন্ট আর আবার শট।",
+        "help: carrom pieces are গুটি (1)",
+    )
+    html = replace_once(
+        html,
+        "স্ট্রাইকার পকেটে পড়লে ফাউল — নিজের একটা কয়েন বোর্ডে ফিরে আসবে আর পালা চলে যাবে।",
+        "স্ট্রাইকার পকেটে পড়লে ফাউল — নিজের একটা গুটি বোর্ডে ফিরে আসবে আর পালা চলে যাবে।",
+        "help: carrom pieces are গুটি (2)",
+    )
+    html = replace_once(
+        html,
+        "লাল কয়েন না ফেলা পর্যন্ত ম্যাচ শেষ হবে না — লাল ক্লিয়ার করার পর নিজের সব কয়েন শেষ করলেই ম্যাচ শেষ; বেশি পয়েন্ট পেলেই জয়।",
+        "লাল গুটি না ফেলা পর্যন্ত ম্যাচ শেষ হবে না — লাল ক্লিয়ার করার পর নিজের সব গুটি শেষ করলেই ম্যাচ শেষ; বেশি পয়েন্ট পেলেই জয়।",
+        "help: carrom pieces are গুটি (3)",
+    )
+    # --- 37b. Suffixed forms first (so the bare swap can't eat them) ---
+    html = replace_all(html, "কয়েনের", "টাকার", "কয়েনের -> টাকার", expect=1)
+    html = replace_all(html, "কয়েনগুলো", "টাকাগুলো", "কয়েনগুলো -> টাকাগুলো", expect=1)
+    # --- 37c. Bare "কয়েন" -> "টাকা" everywhere else ---
+    # 57 "কয়েন" substrings in the step-36 build: 5 became গুটি above,
+    # 1 was "কয়েনের", 1 was "কয়েনগুলো" — 50 remain.
+    html = replace_all(html, "কয়েন", "টাকা", "কয়েন -> টাকা", expect=50)
+    # --- 37d. Visible English "coin"/"coins" fragments ---
+    # (Identifiers like S.coins / COIN_R / coin-ic and JS comments are
+    # NOT touched — only the fragments a player can actually see.)
+    html = replace_all(html, " coins · ", " টাকা · ", "coins-dot -> taka-dot", expect=3)
+    html = replace_all(html, '+ " coins"', '+ " টাকা"', '+" coins" -> +" taka"', expect=2)
+    html = replace_once(html, "<small>coins</small>", "<small>taka</small>", "small coins -> taka")
+    html = replace_all(html, '<span class="topup-unit">coins</span>', '<span class="topup-unit">taka</span>', "topup-unit coins -> taka", expect=2)
+    html = replace_all(html, " coins টপআপের জন্য", " টাকা টপআপের জন্য", "coins topup -> taka topup", expect=2)
+    html = replace_all(html, " coins-এর ", " টাকার ", "coins-er -> takar", expect=2)
+    html = replace_all(html, "Add coins", "Add taka", "Add coins -> Add taka", expect=3)
+    html = replace_once(html, "<h2>Add Coins</h2>", "<h2>Add Taka</h2>", "Add Coins heading -> Add Taka")
+    html = replace_once(html, "পরিমাণ লিখে Add Coins চাপলে", "পরিমাণ লিখে Add Taka চাপলে", "Add Coins hint -> Add Taka")
+    html = replace_once(html, 'id="topupBtn" style="min-height:50px; font-size:1.05rem;">Add Coins</button>', 'id="topupBtn" style="min-height:50px; font-size:1.05rem;">Add Taka</button>', "Add Coins button -> Add Taka")
+    html = replace_once(html, "— Add Coins চাপলে টপআপ পপআপ খুলবে।", "— Add Taka চাপলে টপআপ পপআপ খুলবে।", "Add Coins hint 2 -> Add Taka")
+    html = replace_once(html, "<h3>Coin Top Up</h3>", "<h3>Taka Top Up</h3>", "Coin Top Up -> Taka Top Up")
+    html = replace_once(html, "<h3>🪙 Coins</h3>", "<h3>🪙 টাকা</h3>", "Coins help heading -> Taka")
+    html = replace_once(html, 'aria-label="Coin balance"', 'aria-label="Taka balance"', "Coin balance aria -> Taka balance")
+    # Ticker: "5000 tk জিতেছেন" -> "5000 টাকা জিতেছেন".
+    html = replace_once(
+        html,
+        'txt.textContent = ev.masked + " " + ev.amount + " tk " + (ev.type === "win" ? "জিতেছেন" : "withdraw দিয়েছেন");',
+        'txt.textContent = ev.masked + " " + ev.amount + " টাকা " + (ev.type === "win" ? "জিতেছেন" : "withdraw দিয়েছেন");',
+        "ticker tk -> টাকা",
+    )
+    # --- 37e. Guards: no visible "coin"/"কয়েন" may remain ---
+    # (Bare "Add Coins" is NOT guarded — it still appears in JS comments
+    # like "shown in the Add Coins view"; only the visible fragments are
+    # guarded, one by one.)
+    if "কয়েন" in html:
+        print("FAIL: step 37: visible 'কয়েন' still present")
+        for i, line in enumerate(html.split("\n"), 1):
+            if "কয়েন" in line:
+                print(f"  line {i}: {line.strip()[:120]}")
+        sys.exit(1)
+    for _gone in (
+        "<h2>Add Coins</h2>", "Add Coins চাপলে", ">Add Coins</button>",
+        "<b>Add coins</b>", "Add coins থেকে", 'aria-label="Add coins"',
+        "Coin Top Up", "Coins</h3>", "Coin balance", ">coins<",
+        " coins · ", "coins-এর", '" coins"', " tk ", " coins টপআপ",
+    ):
+        if _gone in html:
+            print(f"FAIL: step 37: visible coin wording still present: {_gone}")
+            sys.exit(1)
+    for _kept in (
+        "জিতলে টাকা দ্বিগুণ", "টাকা হিস্ট্রি", "Add Taka",
+        "নিজের রঙের গুটি", "টাকা কম!", "coin-ic", "coin-pill",
+    ):
+        if _kept not in html:
+            print(f"FAIL: step 37: expected taka wording missing: {_kept}")
+            sys.exit(1)
+
+    # ---- 38. Ticker card is always visible (honest empty state) ----
+    # The user (2026-12-01 01:52): "tumi web a just oi card ta add
+    # koro asol win lagbe nah" — just add the card, no real win needed.
+    # So the pill is now ALWAYS on Home: with real events it cycles
+    # them exactly as before; with none it shows one honest line —
+    # "🏆 এখনো win হয়নি — তুমিই প্রথম জিতো!" — with no number,
+    # no name, no amount, nothing that could pass for a real win.
+    # The hard rule is unchanged: NO fabricated/sample/demo/generated
+    # entries anywhere in the game code, ever (same standing as the
+    # rigged-bot and fake-ticker refusals). The empty state is a plain
+    # honest message, not a fake event.
+    # --- 38a. CSS: the ticker is always shown (no .show gate) ---
+    html = replace_once(
+        html,
+        """      .winners-ticker { display: none; margin: 2px 0 16px; justify-content: center; }
+      .winners-ticker.show { display: flex; }""",
+        """      .winners-ticker { display: flex; margin: 2px 0 16px; justify-content: center; }""",
+        "winners ticker always visible CSS",
+    )
+    # The empty-state line is long for a 375px phone — it ellipsised
+    # ("জিতো!" cut off) at .92rem. Slightly smaller pill text so the
+    # whole honest line fits on one line.
+    html = replace_once(
+        html,
+        "font-weight: 700; font-size: .92rem; box-shadow: 0 6px 16px rgba(6,60,44,.25);",
+        "font-weight: 700; font-size: .88rem; box-shadow: 0 6px 16px rgba(6,60,44,.25);",
+        "winners pill font-size for the long empty line",
+    )
+    # --- 38b. HTML: the honest line is the pill's initial text, so the
+    # card reads correctly even before the first recentEvents fetch ---
+    html = replace_once(
+        html,
+        '<span class="winners-coin" aria-hidden="true">৳</span><span class="winners-text" id="winnersText"></span>',
+        '<span class="winners-coin" aria-hidden="true">৳</span><span class="winners-text" id="winnersText">🏆 এখনো win হয়নি — তুমিই প্রথম জিতো!</span>',
+        "winners ticker initial empty-state text",
+    )
+    # --- 38c. JS: show the honest line when there are no events, and
+    # keep the 30s poll running so a first real event appears ---
+    html = replace_once(
+        html,
+        """       — with no real events the ticker stays hidden. One event every
+       4s, re-polled every 30s so new wins/withdraws appear without a
+       reload. The cycle runs only while Home is shown. */""",
+        """       — the card is ALWAYS visible now (step 38): with events it
+       cycles them; with none it shows one honest line — no number,
+       no name, no amount, nothing that could pass for a real win.
+       One event every 4s, re-polled every 30s so new wins/withdraws
+       appear without a reload. The cycle runs only while Home is shown. */""",
+        "winners ticker JS comment",
+    )
+    html = replace_once(
+        html,
+        """    function winnersShow(i) {
+      const wrap = $("winnersTicker"), pill = $("winnersPill"), txt = $("winnersText");
+      if (!wrap || !pill || !txt || !winnersEvents.length) return;
+      const ev = winnersEvents[i % winnersEvents.length];
+      txt.textContent = ev.masked + " " + ev.amount + " টাকা " + (ev.type === "win" ? "জিতেছেন" : "withdraw দিয়েছেন");
+      pill.classList.remove("swap"); void pill.offsetWidth; pill.classList.add("swap");
+      wrap.classList.add("show");
+    }""",
+        """    const WINNERS_EMPTY = "🏆 এখনো win হয়নি — তুমিই প্রথম জিতো!";
+    function winnersShow(i) {
+      const pill = $("winnersPill"), txt = $("winnersText");
+      if (!pill || !txt) return;
+      if (!winnersEvents.length) {
+        txt.textContent = WINNERS_EMPTY;
+      } else {
+        const ev = winnersEvents[i % winnersEvents.length];
+        txt.textContent = ev.masked + " " + ev.amount + " টাকা " + (ev.type === "win" ? "জিতেছেন" : "withdraw দিয়েছেন");
+      }
+      pill.classList.remove("swap"); void pill.offsetWidth; pill.classList.add("swap");
+    }""",
+        "winnersShow empty state",
+    )
+    html = replace_once(
+        html,
+        """    function winnersStart() {
+      winnersStop();
+      if (!winnersEvents.length) return;
+      winnersShow(winnersIdx % winnersEvents.length);
+      winnersTimer = setInterval(winnersCycle, TICKER_MS);
+      winnersPoll = setInterval(refreshWinners, TICKER_POLL_MS);
+    }""",
+        """    function winnersStart() {
+      winnersStop();
+      winnersShow(winnersIdx % Math.max(1, winnersEvents.length));
+      if (winnersEvents.length) winnersTimer = setInterval(winnersCycle, TICKER_MS);
+      winnersPoll = setInterval(refreshWinners, TICKER_POLL_MS);
+    }""",
+        "winnersStart always shows + polls",
+    )
+    html = replace_once(
+        html,
+        """    function refreshWinners() {
+      return window.LC_API.call("recentEvents", {}).then(function (d) {
+        winnersEvents = (d && d.events) || [];
+        if (winnersIdx >= winnersEvents.length) winnersIdx = 0;
+        if (!winnersEvents.length) {
+          const wrap = $("winnersTicker");
+          if (wrap) wrap.classList.remove("show");
+          winnersStop();
+          return d;
+        }
+        winnersStart();
+        return d;
+      }).catch(function () { /* ticker stays as shown on error */ });
+    }""",
+        """    function refreshWinners() {
+      return window.LC_API.call("recentEvents", {}).then(function (d) {
+        winnersEvents = (d && d.events) || [];
+        if (winnersIdx >= winnersEvents.length) winnersIdx = 0;
+        winnersStart();
+        return d;
+      }).catch(function () { /* ticker stays as shown on error */ });
+    }""",
+        "refreshWinners never hides",
+    )
+    html = replace_once(
+        html,
+        '        refreshWinners().catch(function () { /* ticker stays hidden */ });',
+        '        refreshWinners().catch(function () { /* ticker shows its honest empty line */ });',
+        "winners ticker on enterApp comment",
+    )
+    # --- 38d. Guards: always visible, honest line has no digits ---
+    if ".winners-ticker { display: flex;" not in html:
+        print("FAIL: step 38: winners ticker is not always visible")
+        sys.exit(1)
+    if ".winners-ticker.show" in html or 'wrap.classList.add("show")' in html:
+        print("FAIL: step 38: stale .show gate still present on the ticker")
+        sys.exit(1)
+    _m38 = re.search(r'WINNERS_EMPTY = "([^"]*)"', html)
+    if not _m38 or any(c.isdigit() for c in _m38.group(1)):
+        print("FAIL: step 38: empty-state line missing or contains a digit")
+        sys.exit(1)
+    if 'id="winnersText">' + _m38.group(1) + "</span>" not in html:
+        print("FAIL: step 38: empty-state line is not the pill's initial text")
+        sys.exit(1)
+
     if "ludo" in html.lower():
         print("FAIL: ludo removal: 'ludo' still present after steps 19-20")
         for i, line in enumerate(html.split("\n"), 1):

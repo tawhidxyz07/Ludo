@@ -88,8 +88,9 @@ async function main() {
     check("server boots + /healthz", await waitForHealth());
 
     // The winners ticker has nothing to show on a fresh empty DB — no
-    // real wins or paid withdraws exist yet, so the list must be empty
-    // (and the client hides the ticker). No demo/fake events, ever.
+    // real wins or paid withdraws exist yet, so the list must be empty.
+    // The card itself is always visible (step 38) with an honest
+    // empty-state line. No demo/fake events, ever.
     const evEmpty = await call("recentEvents", {});
     check(
       "recentEvents on an empty DB returns no events",
@@ -117,6 +118,34 @@ async function main() {
         homeText.includes('id="view-spin"') &&
         homeText.includes('id="spinCanvas"') &&
         homeText.includes('id="spinBtn"') &&
+        homeText.includes('id="spinLockedNote"') &&
+        homeText.includes('id="bannerCarousel"') &&
+        homeText.includes('id="winnersTicker"') &&
+        // Step 36: the marked sections are gone — no odds table or
+        // recent spins on the spin screen, no greeting card on Home.
+        !homeText.includes('id="spinOddsTable"') &&
+        !homeText.includes('id="spinRecentList"') &&
+        !homeText.includes("পুরস্কার ও সম্ভাবনা") &&
+        !homeText.includes("তোমার সাম্প্রতিক স্পিন") &&
+        !homeText.includes('class="welcome"') &&
+        !homeText.includes('id="welcomeName"') &&
+        !homeText.includes("renderSpinRecent") &&
+        // Step 37: the currency word is "taka"/"টাকা" everywhere — no
+        // visible "coin"/"কয়েন" may remain in the shell (internal
+        // identifiers like S.coins / COIN_R / coin-ic are untouched).
+        !homeText.includes("কয়েন") &&
+        !homeText.includes("<h2>Add Coins</h2>") &&
+        !homeText.includes("Add Coins চাপলে") &&
+        !homeText.includes("Coin Top Up") &&
+        !homeText.includes("Coins</h3>") &&
+        !homeText.includes(" coins · ") &&
+        !homeText.includes("coins-এর") &&
+        !homeText.includes('" coins"') &&
+        !homeText.includes(" tk ") &&
+        homeText.includes("জিতলে টাকা দ্বিগুণ") &&
+        homeText.includes("টাকা হিস্ট্রি") &&
+        homeText.includes("<h2>Add Taka</h2>") &&
+        homeText.includes("নিজের রঙের গুটি") &&
         homeText.includes("LC_API") &&
         !homeText.toLowerCase().includes("ludo") &&
         !homeText.includes("assets/index-"),
@@ -143,6 +172,9 @@ async function main() {
         adminText.includes('id="adminPass"') &&
         adminText.includes('id="setBkash"') &&
         adminText.includes('id="setNagad"') &&
+        // Step 37: the admin page also says "টাকা", never "কয়েন".
+        adminText.includes("মোট টাকা") &&
+        !adminText.includes("কয়েন") &&
         !adminText.toLowerCase().includes("ludo") &&
         !adminText.includes("ludoCanvas"),
       `status=${adminPage.status}`,
@@ -187,7 +219,8 @@ async function main() {
     // Live winners ticker: the pill lives between the Carrom card and
     // the Spin Wheel card, fetches real events only (recentEvents), and
     // carries no hardcoded example number — a fake "017*****08" must
-    // never appear in the shell.
+    // never appear in the shell. Step 38: the card is always visible
+    // (no .show gate) with the honest empty-state line as its text.
     check(
       "player shell has the winners ticker (real events only, no fake numbers)",
       homeText.includes('id="winnersTicker"') &&
@@ -195,6 +228,9 @@ async function main() {
         homeText.includes("refreshWinners") &&
         homeText.includes("recentEvents") &&
         homeText.includes("TICKER_MS") &&
+        homeText.includes("এখনো win হয়নি") &&
+        homeText.includes(".winners-ticker { display: flex;") &&
+        !homeText.includes(".winners-ticker.show") &&
         !homeText.includes("017*****08") &&
         !homeText.includes("018*****76") &&
         !homeText.includes("01762099175"),
@@ -902,7 +938,7 @@ async function main() {
     check(
       "startMatch refuses an entry above the balance",
       poorEntry.status === 400 &&
-        errMsg(poorEntry) === "এই এন্ট্রির জন্য যথেষ্ট কয়েন নেই",
+        errMsg(poorEntry) === "এই এন্ট্রির জন্য যথেষ্ট টাকা নেই",
       `err=${errMsg(poorEntry)}`,
     );
     const m1 = await call("startMatch", { token: tokenC, entry: 200 });

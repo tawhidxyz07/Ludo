@@ -7,7 +7,7 @@
     <link rel="icon" href="data:," />
     <title>Carrom — Play Online</title>
     <meta property="og:title" content="Carrom — Play Online" />
-    <meta property="og:description" content="অনলাইনে ক্যারাম খেলো বন্ধুদের সাথে — এন্ট্রি ম্যাচ, জিতলে কয়েন দ্বিগুণ!" />
+    <meta property="og:description" content="অনলাইনে ক্যারাম খেলো বন্ধুদের সাথে — এন্ট্রি ম্যাচ, জিতলে টাকা দ্বিগুণ!" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/og-image.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -176,9 +176,8 @@
       .banner-dot.on { width: 22px; background: var(--gold); }
       @media (prefers-reduced-motion: reduce) { .banner-track { transition: none; } }
       /* ---------- Live winners ticker ---------- */
-      .winners-ticker { display: none; margin: 2px 0 16px; justify-content: center; }
-      .winners-ticker.show { display: flex; }
-      .winners-pill { display: flex; align-items: center; gap: 8px; max-width: 100%; background: linear-gradient(120deg, #0a5c46 0%, #0e9f7a 55%, #0b7a5f 100%); border: 1px solid rgba(245,185,13,.65); border-radius: 999px; padding: 8px 14px; color: #fff; font-weight: 700; font-size: .92rem; box-shadow: 0 6px 16px rgba(6,60,44,.25); }
+      .winners-ticker { display: flex; margin: 2px 0 16px; justify-content: center; }
+      .winners-pill { display: flex; align-items: center; gap: 8px; max-width: 100%; background: linear-gradient(120deg, #0a5c46 0%, #0e9f7a 55%, #0b7a5f 100%); border: 1px solid rgba(245,185,13,.65); border-radius: 999px; padding: 8px 14px; color: #fff; font-weight: 700; font-size: .88rem; box-shadow: 0 6px 16px rgba(6,60,44,.25); }
       .winners-coin { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a8, #f5b90d 55%, #c47f06); color: #7a5200; font-weight: 800; font-size: .8rem; display: flex; align-items: center; justify-content: center; }
       .winners-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .winners-pill.swap { animation: winnersIn .45s ease; }
@@ -194,11 +193,6 @@
       .spin-count b { color: var(--gold); }
       .spin-result { min-height: 2.6rem; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--green-deep); }
       .spin-result .big-prize { font-size: 1.6rem; color: var(--gold); }
-      .odds-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-      .odds-table th, .odds-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-      .odds-table th { color: var(--ink-faint); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
-      .odds-table td.num { text-align: right; font-weight: 700; }
-      .odds-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
       .spin-progress { font-size: .9rem; color: var(--ink-soft); text-align: center; }
       .game-card .art { position: absolute; inset: 0; opacity: .9; pointer-events: none; }
       .game-card .g-title { font-size: 1.7rem; font-weight: 700; margin: 0; position: relative; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
@@ -477,38 +471,6 @@
       .avatar { box-shadow: 0 3px 10px rgba(16,42,28,.22), inset 0 0 0 2px rgba(255,255,255,.25); }
       .avatar .lvl-badge { box-shadow: 0 2px 6px rgba(217,147,13,.55); }
       .online-dot { box-shadow: 0 0 0 3px rgba(47,191,113,.25); }
-
-      /* Welcome banner */
-      .welcome {
-        position: relative; overflow: hidden;
-        border-radius: 22px; padding: 13px 18px; margin-bottom: 14px;
-        background: linear-gradient(120deg, #0a5c2e 0%, var(--emerald) 48%, var(--emerald-2) 100%);
-        color: #fff; display: flex; align-items: center; gap: 14px;
-        box-shadow: 0 14px 30px rgba(13,110,56,.32);
-      }
-      .welcome::before, .welcome::after {
-        content: ""; position: absolute; border-radius: 50%;
-        border: 26px solid rgba(255,255,255,.07); pointer-events: none;
-      }
-      .welcome::before { width: 170px; height: 170px; right: -56px; top: -84px; }
-      .welcome::after { width: 110px; height: 110px; right: 64px; bottom: -72px; border-width: 18px; }
-      .welcome .w-txt { flex: 1; min-width: 0; position: relative; z-index: 1; }
-      .welcome .w-hi { font-size: .86rem; font-weight: 600; color: rgba(255,255,255,.82); }
-      .welcome .w-name {
-        font-size: 1.38rem; font-weight: 700; line-height: 1.15; margin: 1px 0 2px;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      .welcome .w-sub { font-size: .9rem; color: rgba(255,255,255,.85); line-height: 1.45; }
-      .welcome .w-level {
-        position: relative; z-index: 1; flex: none; text-align: center;
-        background: rgba(255,255,255,.13); border: 1.5px solid rgba(255,255,255,.28);
-        border-radius: 16px; padding: 10px 13px 11px; min-width: 86px;
-        backdrop-filter: blur(3px);
-      }
-      .welcome .w-lv-num { font-size: 1.7rem; font-weight: 800; line-height: 1; }
-      .welcome .w-lv-label { font-size: .62rem; font-weight: 800; letter-spacing: .16em; color: rgba(255,255,255,.75); margin: 3px 0 7px; font-family: "Archivo", sans-serif; }
-      .welcome .w-xp { height: 6px; border-radius: 999px; background: rgba(0,0,0,.28); overflow: hidden; }
-      .welcome .w-xp-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--gold-2), #ffe9a8); transition: width .5s ease; }
 
       /* Section heading on home */
       .games-label {
@@ -978,28 +940,15 @@
             <div class="lv">Level <span class="num" id="topLevel">1</span> · <span id="topFlag">🇧🇩</span></div>
           </div>
         </div>
-        <div class="coin-pill" aria-label="Coin balance">
+        <div class="coin-pill" aria-label="Taka balance">
           <span class="coin-ic">C</span>
           <span class="num" id="coinCount">500</span>
-          <button class="plus" id="coinPlus" aria-label="Add coins">+</button>
+          <button class="plus" id="coinPlus" aria-label="Add taka">+</button>
         </div>
       </header>
 
       <!-- HOME -->
       <section class="view active" id="view-home">
-        <div class="welcome">
-          <div class="w-txt">
-            <div class="w-hi">আসসালামু আলাইকুম,</div>
-            <div class="w-name" id="welcomeName">Alex</div>
-            <div class="w-sub">আজ Carrom খেলবে?</div>
-          </div>
-          <div class="w-level">
-            <div class="w-lv-num num" id="welcomeLevel">1</div>
-            <div class="w-lv-label">LEVEL</div>
-            <div class="w-xp"><div class="w-xp-fill" id="welcomeXpFill"></div></div>
-          </div>
-        </div>
-
         <div class="banner-carousel" id="bannerCarousel" aria-roledescription="carousel" aria-label="অফার">
           <div class="banner-track" id="bannerTrack">
             <article class="banner-slide banner-bonus" data-nav="rewards" tabindex="0" role="group" aria-roledescription="slide" aria-label="১ / ৩">
@@ -1084,12 +1033,12 @@
             </g>
           </svg>
           <h3 class="g-title">Carrom</h3>
-          <div class="fee"><span class="coin-ic">C</span> Entry 20–5000 · জিতলে দ্বিগুণ কয়েন</div>
+          <div class="fee"><span class="coin-ic">C</span> Entry 20–5000 · জিতলে দ্বিগুণ টাকা</div>
           <button class="btn btn-gold" data-find="carrom">Find a match</button>
         </div>
 
         <div class="winners-ticker" id="winnersTicker" aria-live="polite">
-          <div class="winners-pill" id="winnersPill"><span class="winners-coin" aria-hidden="true">৳</span><span class="winners-text" id="winnersText"></span></div>
+          <div class="winners-pill" id="winnersPill"><span class="winners-coin" aria-hidden="true">৳</span><span class="winners-text" id="winnersText">🏆 এখনো win হয়নি — তুমিই প্রথম জিতো!</span></div>
         </div>
 
         <div class="game-card spin">
@@ -1119,10 +1068,6 @@
           <button class="btn btn-gold btn-block" id="spinBtn" style="min-height:52px; font-size:1.1rem;">🎡 SPIN</button>
           <p class="spin-progress" id="spinLockedNote" style="display:none;"></p>
         </div>
-        <div class="sec-label">পুরস্কার ও সম্ভাবনা</div>
-        <table class="odds-table" id="spinOddsTable"></table>
-        <div class="sec-label">তোমার সাম্প্রতিক স্পিন</div>
-        <div id="spinRecentList"></div>
       </section>
 
       <!-- HISTORY -->
@@ -1160,14 +1105,14 @@
             <span class="ric" style="background:var(--gold-soft); color:var(--gold);">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             </span>
-            <span class="rt"><b>Add coins</b><span>কয়েন টপআপ করো — সর্বনিম্ন 300</span></span>
+            <span class="rt"><b>Add taka</b><span>টাকা টপআপ করো — সর্বনিম্ন 300</span></span>
             <span class="chev">›</span>
           </button>
           <button class="row-item" data-goto="refer">
             <span class="ric" style="background:var(--green-soft); color:var(--green);">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
             </span>
-            <span class="rt"><b>Refer &amp; Earn</b><span id="refRowSub">বন্ধুকে রেফার করে 150 কয়েন বোনাস পাও</span></span>
+            <span class="rt"><b>Refer &amp; Earn</b><span id="refRowSub">বন্ধুকে রেফার করে 150 টাকা বোনাস পাও</span></span>
             <span class="chev">›</span>
           </button>
           <button class="row-item" data-goto="withdraw">
@@ -1233,14 +1178,14 @@
       <!-- REWARDS / ADD COINS — TOPUP ONLY -->
       <section class="view" id="view-rewards">
         <button class="btn btn-ghost" data-back style="margin-bottom:14px;">‹ Back</button>
-        <h2>Add Coins</h2>
-        <p class="sub">কত কয়েন টপআপ করতে চাও, নিজে টাইপ করে লিখো।</p>
+        <h2>Add Taka</h2>
+        <p class="sub">কত টাকা টপআপ করতে চাও, নিজে টাইপ করে লিখো।</p>
 
         <div class="topup-card">
           <div class="topup-head">
             <div>
-              <h3>Coin Top Up</h3>
-              <p>পরিমাণ লিখে Add Coins চাপলে একটা পপআপ খুলবে — সেখানে bKash বা Nagad দিয়ে টপআপের অপশন দেখাবে।</p>
+              <h3>Taka Top Up</h3>
+              <p>পরিমাণ লিখে Add Taka চাপলে একটা পপআপ খুলবে — সেখানে bKash বা Nagad দিয়ে টপআপের অপশন দেখাবে।</p>
             </div>
             <span class="topup-badge">TOP UP</span>
           </div>
@@ -1250,20 +1195,20 @@
             <b><span class="coin-ic">C</span> <span class="num" id="addCoinBalance">500</span></b>
           </div>
 
-          <label class="topup-label" for="topupInput">কত কয়েন টপআপ করবে? <small>(সর্বনিম্ন 300)</small></label>
+          <label class="topup-label" for="topupInput">কত টাকা টপআপ করবে? <small>(সর্বনিম্ন 300)</small></label>
           <div class="topup-input-wrap" id="topupWrap">
             <span class="coin-ic" aria-hidden="true">C</span>
             <input type="number" id="topupInput" class="num" inputmode="numeric" min="300" step="1" placeholder="300" aria-describedby="topupHint" autocomplete="off" />
-            <span class="topup-unit">coins</span>
+            <span class="topup-unit">taka</span>
           </div>
-          <p class="topup-hint" id="topupHint">সর্বনিম্ন 300 কয়েন টপআপ করতে হবে।</p>
+          <p class="topup-hint" id="topupHint">সর্বনিম্ন 300 টাকা টপআপ করতে হবে।</p>
 
           <div class="topup-summary" aria-live="polite">
             <span>টপআপের পরিমাণ</span>
             <b class="num" id="topupNewBalance">—</b>
           </div>
 
-          <button class="btn btn-gold btn-block" id="topupBtn" style="min-height:50px; font-size:1.05rem;">Add Coins</button>
+          <button class="btn btn-gold btn-block" id="topupBtn" style="min-height:50px; font-size:1.05rem;">Add Taka</button>
         </div>
 
         <div class="sec-label">তোমার Topup Request</div>
@@ -1286,7 +1231,7 @@
 
         <div class="ref-stats">
           <div class="ref-stat"><b class="num" id="refStatJoined">0</b><span>বন্ধু জয়েন করেছে</span></div>
-          <div class="ref-stat"><b class="num" id="refStatEarned">0</b><span>বোনাস পেয়েছো (কয়েন)</span></div>
+          <div class="ref-stat"><b class="num" id="refStatEarned">0</b><span>বোনাস পেয়েছো (টাকা)</span></div>
           <div class="ref-stat"><b class="num" id="refStatPending">0</b><span>অপেক্ষমাণ বন্ধু</span></div>
         </div>
 
@@ -1294,7 +1239,7 @@
         <ol class="ref-steps">
           <li>বন্ধুকে তোমার রেফার কোডটা পাঠিয়ে দাও।</li>
           <li>বন্ধু Create account করার সময় "রেফার কোড" ঘরে তোমার কোডটা বসিয়ে অ্যাকাউন্ট খুলবে।</li>
-          <li>বন্ধু কমপক্ষে <b>300 কয়েন</b> টপআপ (deposit) করলেই তুমি <b>150 কয়েন</b> বোনাস পাবে।</li>
+          <li>বন্ধু কমপক্ষে <b>300 টাকা</b> টপআপ (deposit) করলেই তুমি <b>150 টাকা</b> বোনাস পাবে।</li>
           <li>শর্ত: বোনাস পেতে তোমার অ্যাকাউন্ট <b>active</b> থাকতে হবে — মানে তুমি নিজে আগে অন্তত একবার টপআপ করে থাকতে হবে। তুমি active না থাকলে বোনাসটা অপেক্ষমাণ থাকবে, তুমি টপআপ করলেই পেয়ে যাবে।</li>
         </ol>
 
@@ -1306,7 +1251,7 @@
       <section class="view" id="view-withdraw">
         <button class="btn btn-ghost" data-back style="margin-bottom:14px;">‹ Back</button>
         <h2>Withdraw</h2>
-        <p class="sub">আগে payout নম্বর সেভ করো — নম্বর সেভ হলেই withdraw করার অপশন পাবে। সর্বনিম্ন withdraw 500 কয়েন।</p>
+        <p class="sub">আগে payout নম্বর সেভ করো — নম্বর সেভ হলেই withdraw করার অপশন পাবে। সর্বনিম্ন withdraw 500 টাকা।</p>
 
         <div class="topup-balance">
           <span>তোমার বর্তমান ব্যালেন্স</span>
@@ -1379,13 +1324,13 @@
               <span class="topup-badge">MIN 500</span>
             </div>
 
-            <label class="topup-label" for="wdAmount">কত কয়েন withdraw করবে? <small>(সর্বনিম্ন 500)</small></label>
+            <label class="topup-label" for="wdAmount">কত টাকা withdraw করবে? <small>(সর্বনিম্ন 500)</small></label>
             <div class="topup-input-wrap" id="wdAmtWrap">
               <span class="coin-ic" aria-hidden="true">C</span>
               <input type="number" id="wdAmount" class="num" inputmode="numeric" min="500" step="1" placeholder="500" aria-describedby="wdHint" autocomplete="off" />
-              <span class="topup-unit">coins</span>
+              <span class="topup-unit">taka</span>
             </div>
-            <p class="topup-hint" id="wdHint">সর্বনিম্ন 500 কয়েন withdraw করতে হবে।</p>
+            <p class="topup-hint" id="wdHint">সর্বনিম্ন 500 টাকা withdraw করতে হবে।</p>
 
             <div class="topup-summary" aria-live="polite">
               <span>Withdraw-এর পর ব্যালেন্স</span>
@@ -1393,7 +1338,7 @@
             </div>
 
             <button class="btn btn-gold btn-block" id="wdSubmitBtn" style="min-height:50px; font-size:1.05rem;">Withdraw করো</button>
-            <p class="topup-note">Submit করলে কয়েনগুলো ব্যালেন্স থেকে কেটে request টা Pending থাকবে — যাচাইয়ের পর সেভ করা নম্বরে পাঠানো হবে।</p>
+            <p class="topup-note">Submit করলে টাকাগুলো ব্যালেন্স থেকে কেটে request টা Pending থাকবে — যাচাইয়ের পর সেভ করা নম্বরে পাঠানো হবে।</p>
           </div>
 
           <div class="sec-label">তোমার Withdraw Request</div>
@@ -1423,21 +1368,21 @@
             <li><b>স্লাইড:</b> স্ট্রাইকারটাকে বেসলাইন ধরে বামে-ডানে টেনে জায়গা ঠিক করো।</li>
             <li><b>লক্ষ্য (Aim):</b> স্ট্রাইকার ধরে পেছনে টানো (pull back) — গাইড লাইন আর ট্র্যাজেক্টরি প্রিভিউ দেখাবে কোন দিকে যাবে। পুরো ৩৬০° ঘুরিয়ে শট নেওয়া যায়, পেছনের দিকেও।</li>
             <li><b>শট:</b> যত বেশি টানবে তত পাওয়ার বাড়বে। ছেড়ে দিলেই শট হবে। লক্ষ্য করার সময় স্ট্রাইকারের জায়গা লক থাকে।</li>
-            <li>নিজের রঙের কয়েন পকেটে ফেললে ১০ পয়েন্ট আর আবার শট। লাল কয়েন পকেটে ফেললেও ১০ পয়েন্ট আর আবার শট।</li>
-            <li>স্ট্রাইকার পকেটে পড়লে ফাউল — নিজের একটা কয়েন বোর্ডে ফিরে আসবে আর পালা চলে যাবে।</li>
-            <li>লাল কয়েন না ফেলা পর্যন্ত ম্যাচ শেষ হবে না — লাল ক্লিয়ার করার পর নিজের সব কয়েন শেষ করলেই ম্যাচ শেষ; বেশি পয়েন্ট পেলেই জয়।</li>
+            <li>নিজের রঙের গুটি পকেটে ফেললে ১০ পয়েন্ট আর আবার শট। লাল গুটি পকেটে ফেললেও ১০ পয়েন্ট আর আবার শট।</li>
+            <li>স্ট্রাইকার পকেটে পড়লে ফাউল — নিজের একটা গুটি বোর্ডে ফিরে আসবে আর পালা চলে যাবে।</li>
+            <li>লাল গুটি না ফেলা পর্যন্ত ম্যাচ শেষ হবে না — লাল ক্লিয়ার করার পর নিজের সব গুটি শেষ করলেই ম্যাচ শেষ; বেশি পয়েন্ট পেলেই জয়।</li>
           </ul>
         </div>
         <div class="help-sec">
-          <h3>🪙 Coins</h3>
-          <p>ম্যাচ খেলতে এন্ট্রি লাগে — 20, 40, 100, 200, 500, 1000 বা 5000 কয়েন। জিতলে এন্ট্রির দ্বিগুণ কয়েন পাবে (নিজের এন্ট্রি ফেরত + সমান লাভ), ড্র হলে এন্ট্রি ফেরত পাবে। জিতলে +30 XP, হারলে/ড্র হলে +12 XP।</p>
+          <h3>🪙 টাকা</h3>
+          <p>ম্যাচ খেলতে এন্ট্রি লাগে — 20, 40, 100, 200, 500, 1000 বা 5000 টাকা। জিতলে এন্ট্রির দ্বিগুণ টাকা পাবে (নিজের এন্ট্রি ফেরত + সমান লাভ), ড্র হলে এন্ট্রি ফেরত পাবে। জিতলে +30 XP, হারলে/ড্র হলে +12 XP।</p>
         </div>
         <div class="help-sec">
           <h3>👥 Refer &amp; Earn</h3>
           <ul>
             <li>প্রতিটা প্রোফাইলের নিজের আলাদা রেফার কোড আছে — Profile-এ গেলেই কোডটা দেখতে পাবে।</li>
             <li>বন্ধু অ্যাকাউন্ট খোলার সময় তোমার কোডটা বসালে সে তোমার রেফার করা বন্ধু হিসেবে যোগ হবে।</li>
-            <li>বন্ধু কমপক্ষে ৩০০ কয়েন টপআপ করলেই তুমি ১৫০ কয়েন বোনাস পাবে — শর্ত হলো তোমার অ্যাকাউন্ট active থাকা, মানে তুমি নিজে আগে টপআপ করে থাকতে হবে।</li>
+            <li>বন্ধু কমপক্ষে ৩০০ টাকা টপআপ করলেই তুমি ১৫০ টাকা বোনাস পাবে — শর্ত হলো তোমার অ্যাকাউন্ট active থাকা, মানে তুমি নিজে আগে টপআপ করে থাকতে হবে।</li>
           </ul>
         </div>
       </section>
@@ -1589,8 +1534,8 @@
     <div class="overlay" id="entryOverlay">
       <div class="sheet">
         <h3>Entry বাছো</h3>
-        <p class="entry-balance">তোমার ব্যালেন্স: <b class="num" id="entryBalance">0</b> কয়েন</p>
-        <p>জিতলে এন্ট্রির দ্বিগুণ কয়েন পাবে — ড্র হলে এন্ট্রি ফেরত।</p>
+        <p class="entry-balance">তোমার ব্যালেন্স: <b class="num" id="entryBalance">0</b> টাকা</p>
+        <p>জিতলে এন্ট্রির দ্বিগুণ টাকা পাবে — ড্র হলে এন্ট্রি ফেরত।</p>
         <div class="entry-grid" id="entryGrid">
           <button type="button" class="entry-opt" data-entry="20">20</button>
           <button type="button" class="entry-opt" data-entry="40">40</button>
@@ -1600,7 +1545,7 @@
           <button type="button" class="entry-opt" data-entry="1000">1000</button>
           <button type="button" class="entry-opt" data-entry="5000">5000</button>
         </div>
-        <p id="entryLowNote" style="display:none; color:var(--red);">কয়েন কম! Add coins থেকে টপআপ করো 🪙</p>
+        <p id="entryLowNote" style="display:none; color:var(--red);">টাকা কম! Add taka থেকে টপআপ করো 🪙</p>
         <button class="btn btn-ghost btn-block" id="entryCancel">Cancel</button>
       </div>
     </div>
@@ -1645,8 +1590,8 @@
       <div class="sheet">
         <div style="font-size:2.4rem;" aria-hidden="true">🪙</div>
         <h3>Top Up Confirm</h3>
-        <div class="topup-pop-amt num"><span id="topupPopAmt">300</span> <small>coins</small></div>
-        <p>কোন মাধ্যমে টপআপ করবে বেছে নাও — bKash বা Nagad, একটা অপশন সিলেক্ট করো। এই পপআপ থেকে অ্যাপের ব্যালেন্সে কোনো কয়েন যোগ হয় না।</p>
+        <div class="topup-pop-amt num"><span id="topupPopAmt">300</span> <small>taka</small></div>
+        <p>কোন মাধ্যমে টপআপ করবে বেছে নাও — bKash বা Nagad, একটা অপশন সিলেক্ট করো। এই পপআপ থেকে অ্যাপের ব্যালেন্সে কোনো টাকা যোগ হয় না।</p>
         <div class="pay-opts" role="group" aria-label="Top up option">
           <button type="button" class="pay-opt" id="payOptBkash" data-receiver="bKash">
             <span class="pay-av" style="background:#e2136e;">bK</span>
@@ -1669,8 +1614,8 @@
       <div class="sheet">
         <span class="pay-av" style="background:#ee4023; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; color:#fff; font-family:Archivo,sans-serif; font-weight:800; font-size:1.3rem; margin:0 auto 8px; box-shadow:0 6px 14px rgba(238,64,35,.4);" aria-hidden="true">N</span>
         <h3>Nagad Send Money</h3>
-        <p style="margin-bottom:10px;"><b class="num" id="nagadAmt">300</b> coins টপআপের জন্য নিচের Nagad নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
-        <p class="bonus-preview" id="nagadBonusLine" style="margin:0 0 10px; font-size:.95rem; font-weight:700; color:var(--green-deep);">🎁 বোনাস +<b class="num" id="nagadBonus">100</b> কয়েন — মোট <b class="num" id="nagadTotal">400</b> কয়েন পাবে</p>
+        <p style="margin-bottom:10px;"><b class="num" id="nagadAmt">300</b> টাকা টপআপের জন্য নিচের Nagad নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
+        <p class="bonus-preview" id="nagadBonusLine" style="margin:0 0 10px; font-size:.95rem; font-weight:700; color:var(--green-deep);">🎁 বোনাস +<b class="num" id="nagadBonus">100</b> টাকা — মোট <b class="num" id="nagadTotal">400</b> টাকা পাবে</p>
 
         <div class="nagad-num-box" id="nagadNumBox">
           <div>
@@ -1698,7 +1643,7 @@
 
         <button class="btn btn-block" id="nagadSubmit" style="min-height:50px; background:#ee4023; color:#fff;">Submit</button>
         <button class="btn btn-ghost btn-block" id="nagadCancel" style="margin-top:8px;">Cancel</button>
-        <p style="margin:12px 0 0; font-size:.82rem; color:var(--ink-faint);">Submit করলেই কয়েন যোগ হবে না — অ্যাডমিন যাচাই করে কয়েন যোগ করবেন।</p>
+        <p style="margin:12px 0 0; font-size:.82rem; color:var(--ink-faint);">Submit করলেই টাকা যোগ হবে না — অ্যাডমিন যাচাই করে টাকা যোগ করবেন।</p>
       </div>
     </div>
 
@@ -1707,8 +1652,8 @@
       <div class="sheet">
         <span class="pay-av" style="background:#e2136e; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; color:#fff; font-family:Archivo,sans-serif; font-weight:800; font-size:1.3rem; margin:0 auto 8px; box-shadow:0 6px 14px rgba(226,19,110,.4);" aria-hidden="true">bK</span>
         <h3>bKash Send Money</h3>
-        <p style="margin-bottom:10px;"><b class="num" id="bkashAmt">300</b> coins টপআপের জন্য নিচের bKash নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
-        <p class="bonus-preview" id="bkashBonusLine" style="margin:0 0 10px; font-size:.95rem; font-weight:700; color:var(--green-deep);">🎁 বোনাস +<b class="num" id="bkashBonus">100</b> কয়েন — মোট <b class="num" id="bkashTotal">400</b> কয়েন পাবে</p>
+        <p style="margin-bottom:10px;"><b class="num" id="bkashAmt">300</b> টাকা টপআপের জন্য নিচের bKash নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
+        <p class="bonus-preview" id="bkashBonusLine" style="margin:0 0 10px; font-size:.95rem; font-weight:700; color:var(--green-deep);">🎁 বোনাস +<b class="num" id="bkashBonus">100</b> টাকা — মোট <b class="num" id="bkashTotal">400</b> টাকা পাবে</p>
 
         <div class="nagad-num-box" id="bkashNumBox">
           <div>
@@ -1736,7 +1681,7 @@
 
         <button class="btn btn-block" id="bkashSubmit" style="min-height:50px; background:#e2136e; color:#fff;">Submit</button>
         <button class="btn btn-ghost btn-block" id="bkashCancel" style="margin-top:8px;">Cancel</button>
-        <p style="margin:12px 0 0; font-size:.82rem; color:var(--ink-faint);">Submit করলেই কয়েন যোগ হবে না — অ্যাডমিন যাচাই করে কয়েন যোগ করবেন।</p>
+        <p style="margin:12px 0 0; font-size:.82rem; color:var(--ink-faint);">Submit করলেই টাকা যোগ হবে না — অ্যাডমিন যাচাই করে টাকা যোগ করবেন।</p>
       </div>
     </div>
 
@@ -1815,7 +1760,6 @@
         S.myTopups = d.topups || []; S.myWithdraws = d.withdraws || []; S.ledger = d.history || []; S.matches = d.matches || [];
         if (typeof renderMyTopups === "function") renderMyTopups();
         if (typeof renderHistory === "function") renderHistory();
-        if (typeof renderSpinRecent === "function") renderSpinRecent();
         if (typeof window.LC_renderWithdraw === "function") window.LC_renderWithdraw();
       }).catch(function () { /* lists stay as-is on error */ });
     }
@@ -1992,7 +1936,7 @@
       /* Coin ledger from the server (topups / withdraws / referral / manual / match) */
       const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস", match: "ম্যাচ", bonus: "ডিপোজিট বোনাস", spin: "স্পিন" };
       if (S.ledger && S.ledger.length) {
-        html += '<div class="sec-label" style="margin-top:18px;">কয়েন হিস্ট্রি</div>';
+        html += '<div class="sec-label" style="margin-top:18px;">টাকা হিস্ট্রি</div>';
         html += S.ledger.map(r =>
           '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🪙</div>' +
           '<div class="ht"><b>' + (KIND_BN[r.kind] || r.kind) + '</b><span>' + escHtml(r.note || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
@@ -2033,7 +1977,7 @@
       const badge = s => s === "approved" ? '<span class="ref-badge done">Approved ✓</span>' : s === "rejected" ? '<span class="ref-badge wait">বাতিল</span>' : '<span class="ref-badge wait">Pending</span>';
       box.innerHTML = reqs.map(r =>
         '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🪙</div>' +
-        '<div class="ht"><b>' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + (r.bonus > 0 ? ' · 🎁 +' + r.bonus + ' বোনাস' : "") + '</b><span>' + escHtml(r.detail || "") + ' · ' + escHtml(r.txnId || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
+        '<div class="ht"><b>' + r.amount + ' টাকা · ' + (r.method === "bkash" ? "bKash" : "Nagad") + (r.bonus > 0 ? ' · 🎁 +' + r.bonus + ' বোনাস' : "") + '</b><span>' + escHtml(r.detail || "") + ' · ' + escHtml(r.txnId || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
         badge(r.status) + '</div>'
       ).join("");
     }
@@ -2048,9 +1992,8 @@
     /* ================= Spin wheel ================= */
     /* 8 equal segments, server-drawn prizes. The client NEVER decides
        the prize: it asks the server (action "spin"), then animates the
-       wheel to land on the segment the server returned. The odds in
-       the table below the wheel are the server's weights (grand
-       prizes 1 in 10,000 each). */
+       wheel to land on the segment the server returned. No odds
+       table is shown on this screen (removed 2026-12-01). */
     let spinRot = 0, spinBusy = false;
     function spinSegments() { return (S.spin && S.spin.segments) || []; }
     function drawSpinWheel() {
@@ -2119,7 +2062,7 @@
       if ($("spinCount")) $("spinCount").textContent = avail;
       if ($("spinProgress")) {
         const left = Math.max(0, (d.nextSpinAt || 2000) - (d.wagered || 0));
-        $("spinProgress").textContent = "মোট bet: " + (d.wagered || 0) + " কয়েন · পরের স্পিন পেতে আরও " + left + " কয়েনের bet খেলো";
+        $("spinProgress").textContent = "মোট bet: " + (d.wagered || 0) + " টাকা · পরের স্পিন পেতে আরও " + left + " টাকার bet খেলো";
       }
       const btn = $("spinBtn");
       if (btn) {
@@ -2130,27 +2073,7 @@
         $("spinLockedNote").style.display = avail <= 0 ? "block" : "none";
         $("spinLockedNote").textContent = avail <= 0 ? "এখন কোনো ফ্রি স্পিন নেই — 2000 টাকার bet খেললে 1টা স্পিন পাবে।" : "";
       }
-      if ($("spinOddsTable")) {
-        $("spinOddsTable").innerHTML = "<tr><th>পুরস্কার</th><th style=\"text-align:right;\">সম্ভাবনা</th></tr>" +
-          (d.segments || []).map(function (s) {
-            return "<tr><td><span class=\"odds-dot\" style=\"background:" + s.color + ";\"></span><b class=\"num\">" + s.prize + "</b> কয়েন</td><td class=\"num\">" + s.odds + "</td></tr>";
-          }).join("");
-      }
-      renderSpinRecent();
       drawSpinWheel();
-    }
-    function renderSpinRecent() {
-      const box = $("spinRecentList"); if (!box) return;
-      const rows = (S.ledger || []).filter(function (r) { return r.kind === "spin"; }).slice(0, 10);
-      if (!rows.length) {
-        box.innerHTML = '<div class="empty-box"><div class="big">🎡</div>এখনো কোনো স্পিন করোনি।</div>';
-        return;
-      }
-      box.innerHTML = rows.map(function (r) {
-        return '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🎡</div>' +
-          '<div class="ht"><b>স্পিন — ' + (r.delta > 0 ? "+" + r.delta + " কয়েন" : "0 কয়েন") + '</b><span>' + escHtml(r.note || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
-          '<div class="delta ' + (r.delta > 0 ? "win" : "") + '">' + (r.delta > 0 ? "+" + r.delta : "0") + '</div></div>';
-      }).join("");
     }
     if ($("spinBtn")) $("spinBtn").addEventListener("click", function () {
       if (spinBusy) return;
@@ -2169,7 +2092,7 @@
           S.spin.spinsUsed = d.spinsUsed;
           S.spin.spinsEarned = d.spinsEarned;
           if (d.prize > 0) {
-            $("spinResult").innerHTML = '🎉 <span class="big-prize num">+' + d.prize + '</span> কয়েন জিতেছো!';
+            $("spinResult").innerHTML = '🎉 <span class="big-prize num">+' + d.prize + '</span> টাকা জিতেছো!';
             blip(990, 0.3);
           } else {
             $("spinResult").textContent = "এবার কিছু পাওনি — পরের স্পিনে ভাগ্য খুলবে! 🍀";
@@ -2262,18 +2185,24 @@
     /* Real events only: the server's recentEvents returns finished
        match wins (prize = 2x entry) and admin-paid withdraws, with the
        number already masked server-side. Nothing is ever invented here
-       — with no real events the ticker stays hidden. One event every
-       4s, re-polled every 30s so new wins/withdraws appear without a
-       reload. The cycle runs only while Home is shown. */
+       — the card is ALWAYS visible now (step 38): with events it
+       cycles them; with none it shows one honest line — no number,
+       no name, no amount, nothing that could pass for a real win.
+       One event every 4s, re-polled every 30s so new wins/withdraws
+       appear without a reload. The cycle runs only while Home is shown. */
     let winnersEvents = [], winnersIdx = 0, winnersTimer = null, winnersPoll = null;
     const TICKER_MS = 4000, TICKER_POLL_MS = 30000;
+    const WINNERS_EMPTY = "🏆 এখনো win হয়নি — তুমিই প্রথম জিতো!";
     function winnersShow(i) {
-      const wrap = $("winnersTicker"), pill = $("winnersPill"), txt = $("winnersText");
-      if (!wrap || !pill || !txt || !winnersEvents.length) return;
-      const ev = winnersEvents[i % winnersEvents.length];
-      txt.textContent = ev.masked + " " + ev.amount + " tk " + (ev.type === "win" ? "জিতেছেন" : "withdraw দিয়েছেন");
+      const pill = $("winnersPill"), txt = $("winnersText");
+      if (!pill || !txt) return;
+      if (!winnersEvents.length) {
+        txt.textContent = WINNERS_EMPTY;
+      } else {
+        const ev = winnersEvents[i % winnersEvents.length];
+        txt.textContent = ev.masked + " " + ev.amount + " টাকা " + (ev.type === "win" ? "জিতেছেন" : "withdraw দিয়েছেন");
+      }
       pill.classList.remove("swap"); void pill.offsetWidth; pill.classList.add("swap");
-      wrap.classList.add("show");
     }
     function winnersCycle() {
       if (!winnersEvents.length) return;
@@ -2286,21 +2215,14 @@
     }
     function winnersStart() {
       winnersStop();
-      if (!winnersEvents.length) return;
-      winnersShow(winnersIdx % winnersEvents.length);
-      winnersTimer = setInterval(winnersCycle, TICKER_MS);
+      winnersShow(winnersIdx % Math.max(1, winnersEvents.length));
+      if (winnersEvents.length) winnersTimer = setInterval(winnersCycle, TICKER_MS);
       winnersPoll = setInterval(refreshWinners, TICKER_POLL_MS);
     }
     function refreshWinners() {
       return window.LC_API.call("recentEvents", {}).then(function (d) {
         winnersEvents = (d && d.events) || [];
         if (winnersIdx >= winnersEvents.length) winnersIdx = 0;
-        if (!winnersEvents.length) {
-          const wrap = $("winnersTicker");
-          if (wrap) wrap.classList.remove("show");
-          winnersStop();
-          return d;
-        }
         winnersStart();
         return d;
       }).catch(function () { /* ticker stays as shown on error */ });
@@ -2374,7 +2296,7 @@
       if (!wrap) return;
       if (isNaN(amt)) {
         wrap.classList.remove("is-error");
-        hint.textContent = "সর্বনিম্ন 300 কয়েন টপআপ করতে হবে।";
+        hint.textContent = "সর্বনিম্ন 300 টাকা টপআপ করতে হবে।";
         hint.className = "topup-hint";
         nb.textContent = "—";
         btn.disabled = true; btn.style.opacity = ".55";
@@ -2382,16 +2304,16 @@
       }
       if (amt < TOPUP_MIN) {
         wrap.classList.add("is-error");
-        hint.textContent = "সর্বনিম্ন 300 কয়েন লাগবে — আরও " + (TOPUP_MIN - amt) + " কয়েন বেশি লিখো।";
+        hint.textContent = "সর্বনিম্ন 300 টাকা লাগবে — আরও " + (TOPUP_MIN - amt) + " টাকা বেশি লিখো।";
         hint.className = "topup-hint error";
         nb.textContent = "—";
         btn.disabled = true; btn.style.opacity = ".55";
         return;
       }
       wrap.classList.remove("is-error");
-      hint.textContent = amt + " কয়েন সিলেক্ট হয়েছে — Add Coins চাপলে টপআপ পপআপ খুলবে।";
+      hint.textContent = amt + " টাকা সিলেক্ট হয়েছে — Add Taka চাপলে টপআপ পপআপ খুলবে।";
       hint.className = "topup-hint ok";
-      nb.textContent = amt + " coins";
+      nb.textContent = amt + " টাকা";
       btn.disabled = false; btn.style.opacity = "1";
     }
     if ($("topupInput")) {
@@ -2405,7 +2327,7 @@
       const amt = topupAmount();
       if (isNaN(amt) || amt < TOPUP_MIN) {
         updateTopupUI();
-        toast("সর্বনিম্ন 300 কয়েন টপআপ করতে হবে");
+        toast("সর্বনিম্ন 300 টাকা টপআপ করতে হবে");
         blip(240, 0.15, "triangle");
         if ($("topupInput")) $("topupInput").focus();
         return;
@@ -2435,7 +2357,7 @@
       }));
     if ($("topupCancel")) $("topupCancel").addEventListener("click", () => {
       closeTopupPopup();
-      toast("টপআপ বাতিল — কোনো কয়েন যোগ হয়নি");
+      toast("টপআপ বাতিল — কোনো টাকা যোগ হয়নি");
     });
     if ($("topupOverlay")) $("topupOverlay").addEventListener("click", e => {
       if (e.target === $("topupOverlay")) closeTopupPopup();
@@ -2500,7 +2422,7 @@
     }
     if ($("nagadCancel")) $("nagadCancel").addEventListener("click", () => {
       closeNagadPopup();
-      toast("Nagad টপআপ বাতিল — কোনো কয়েন যোগ হয়নি");
+      toast("Nagad টপআপ বাতিল — কোনো টাকা যোগ হয়নি");
     });
     if ($("nagadOverlay")) $("nagadOverlay").addEventListener("click", e => {
       if (e.target === $("nagadOverlay")) closeNagadPopup();
@@ -2527,7 +2449,7 @@
           $("nagadSubmit").disabled = false;
           closeNagadPopup();
           blip(990, 0.14);
-          toast("Submit হয়েছে ✓ " + amt + " coins-এর Nagad টপআপ যাচাইয়ের অপেক্ষায় আছে");
+          toast("Submit হয়েছে ✓ " + amt + " টাকার Nagad টপআপ যাচাইয়ের অপেক্ষায় আছে");
           refreshActivity();
         })
         .catch(function (e) { $("nagadSubmit").disabled = false; nagadError(e.message, null); });
@@ -2566,7 +2488,7 @@
     }
     if ($("bkashCancel")) $("bkashCancel").addEventListener("click", () => {
       closeBkashPopup();
-      toast("bKash টপআপ বাতিল — কোনো কয়েন যোগ হয়নি");
+      toast("bKash টপআপ বাতিল — কোনো টাকা যোগ হয়নি");
     });
     if ($("bkashOverlay")) $("bkashOverlay").addEventListener("click", e => {
       if (e.target === $("bkashOverlay")) closeBkashPopup();
@@ -2591,7 +2513,7 @@
           $("bkashSubmit").disabled = false;
           closeBkashPopup();
           blip(990, 0.14);
-          toast("Submit হয়েছে ✓ " + amt + " coins-এর bKash টপআপ যাচাইয়ের অপেক্ষায় আছে");
+          toast("Submit হয়েছে ✓ " + amt + " টাকার bKash টপআপ যাচাইয়ের অপেক্ষায় আছে");
           refreshActivity();
         })
         .catch(function (e) { $("bkashSubmit").disabled = false; bkashError(e.message, null); });
@@ -2650,7 +2572,7 @@
         $("mmOppAvatar").innerHTML = avatarHTML(mmOpp, 64, false);
         $("mmOppName").textContent = mmOpp.name;
         $("mmOppMeta").textContent = mmOpp.flag + " · Level " + mmOpp.level;
-        $("mmEntryLine").textContent = "Entry " + S.entry + " · জিতলে +" + (S.entry * 2) + " কয়েন";
+        $("mmEntryLine").textContent = "Entry " + S.entry + " · জিতলে +" + (S.entry * 2) + " টাকা";
         blip(760, 0.15);
       }, 1700);
     }
@@ -2712,7 +2634,7 @@
       $("resultEmoji").textContent = won ? "🏆" : draw ? "🤝" : "😔";
       $("resultTitle").textContent = won ? "You won!" : draw ? "Match drawn" : opp.name + " won";
       const amt = $("resultAmt");
-      amt.textContent = netDelta > 0 ? "+" + netDelta + " কয়েন" : netDelta < 0 ? "−" + (-netDelta) + " কয়েন" : "এন্ট্রি ফেরত";
+      amt.textContent = netDelta > 0 ? "+" + netDelta + " টাকা" : netDelta < 0 ? "−" + (-netDelta) + " টাকা" : "এন্ট্রি ফেরত";
       amt.className = "result-amt num " + (won || draw ? "win" : "lose");
       $("resultText").textContent = scoreText + " · XP +" + xpGain + (entry > 0 ? " · Entry " + entry : "");
       $("resultOverlay").classList.add("show");
@@ -3639,22 +3561,17 @@
 
     <script>
     "use strict";
-    /* Keep the home welcome banner in sync with the saved profile */
+    /* Keep the Add Coins balance in sync with the saved profile.
+       (The home welcome card was removed 2026-12-01, step 36.) */
     (function () {
-      function syncWelcome() {
+      function syncCoinBalance() {
         try {
-          var wn = document.getElementById("welcomeName");
-          if (!wn) return;
-          wn.textContent = S.profile.name;
-          document.getElementById("welcomeLevel").textContent = S.level || levelOf(S.xp);
-          var _into = (typeof S.xpInto === "number") ? S.xpInto : (S.xp % 200);
-          document.getElementById("welcomeXpFill").style.width = ((_into / (S.xpNext || 200)) * 100) + "%";
           var bal = document.getElementById("addCoinBalance");
           if (bal) bal.textContent = S.coins;
         } catch (e) { /* state not ready yet */ }
       }
-      syncWelcome();
-      setInterval(syncWelcome, 600);
+      syncCoinBalance();
+      setInterval(syncCoinBalance, 600);
     })();
     </script>
 
@@ -3685,7 +3602,7 @@
         var st = S.meStats || {};
         if (codeEl) codeEl.textContent = S.referCode || "—";
         if (pc) pc.textContent = S.referCode || "—";
-        if (sub && S.referCode) sub.textContent = "তোমার কোড: " + S.referCode + " · বন্ধু টপআপ করলেই 150 কয়েন";
+        if (sub && S.referCode) sub.textContent = "তোমার কোড: " + S.referCode + " · বন্ধু টপআপ করলেই 150 টাকা";
         if (el("refStatJoined")) el("refStatJoined").textContent = st.invitedCount || 0;
         if (el("refStatEarned")) el("refStatEarned").textContent = st.referralEarned || 0;
         if (el("refStatPending")) el("refStatPending").textContent = st.referralPendingCount || 0;
@@ -3724,7 +3641,7 @@
         refreshMe().catch(function () { /* stats stay empty */ });
         refreshActivity();
         refreshSpin().catch(function () { /* spins stay as shown */ });
-        refreshWinners().catch(function () { /* ticker stays hidden */ });
+        refreshWinners().catch(function () { /* ticker shows its honest empty line */ });
       }
       function lockGate() {
         gate.classList.add("show");
@@ -4003,7 +3920,7 @@
             ? '<div class="delta win">↩ ফেরত</div>'
             : '<div class="delta lose">-' + r.amount + '</div>';
           return '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🏦</div>' +
-            '<div class="ht"><b>' + r.amount + ' coins · ' + methodName(r.method) + ' ' + escHtml(r.detail || "") + '</b><span>' + fmtWhen(r.createdAt) + '</span></div>' +
+            '<div class="ht"><b>' + r.amount + ' টাকা · ' + methodName(r.method) + ' ' + escHtml(r.detail || "") + '</b><span>' + fmtWhen(r.createdAt) + '</span></div>' +
             badge + delta + '</div>';
         }).join("");
       }
@@ -4022,7 +3939,7 @@
         }
         if (isNaN(amt)) {
           wrap.classList.remove("is-error");
-          hint.textContent = "সর্বনিম্ন 500 কয়েন withdraw করতে হবে।";
+          hint.textContent = "সর্বনিম্ন 500 টাকা withdraw করতে হবে।";
           hint.className = "topup-hint";
           after.textContent = "—";
           btn.disabled = true; btn.style.opacity = ".55";
@@ -4030,7 +3947,7 @@
         }
         if (amt < WD_MIN) {
           wrap.classList.add("is-error");
-          hint.textContent = "সর্বনিম্ন 500 কয়েন লাগবে — আরও " + (WD_MIN - amt) + " কয়েন বেশি লিখো।";
+          hint.textContent = "সর্বনিম্ন 500 টাকা লাগবে — আরও " + (WD_MIN - amt) + " টাকা বেশি লিখো।";
           hint.className = "topup-hint error";
           after.textContent = "—";
           btn.disabled = true; btn.style.opacity = ".55";
@@ -4038,16 +3955,16 @@
         }
         if (amt > S.coins) {
           wrap.classList.add("is-error");
-          hint.textContent = "ব্যালেন্সে এত কয়েন নেই — তোমার ব্যালেন্স " + S.coins + " কয়েন।";
+          hint.textContent = "ব্যালেন্সে এত টাকা নেই — তোমার ব্যালেন্স " + S.coins + " টাকা।";
           hint.className = "topup-hint error";
           after.textContent = "—";
           btn.disabled = true; btn.style.opacity = ".55";
           return;
         }
         wrap.classList.remove("is-error");
-        hint.textContent = amt + " কয়েন withdraw হবে — সেভ করা নম্বরে পাঠানো হবে।";
+        hint.textContent = amt + " টাকা withdraw হবে — সেভ করা নম্বরে পাঠানো হবে।";
         hint.className = "topup-hint ok";
-        after.textContent = (S.coins - amt) + " coins";
+        after.textContent = (S.coins - amt) + " টাকা";
         btn.disabled = false; btn.style.opacity = "1";
       }
 
@@ -4135,7 +4052,7 @@
           refreshActivity();
           renderWithdraw();
           blip(990, 0.14);
-          toast("Withdraw request হয়েছে ✓ " + amt + " coins · " + methodName(saved.method) + " " + saved.number + " — Pending");
+          toast("Withdraw request হয়েছে ✓ " + amt + " টাকা · " + methodName(saved.method) + " " + saved.number + " — Pending");
         }).catch(function (e) {
           el("wdSubmitBtn").disabled = false;
           toast(e.message);

@@ -31,7 +31,7 @@ Admin's phone ──┘         (one JSON API)        (all 30 actions)   (one sh
   for entry-fee matches (see "Entry-fee matches" below).
 - **Client**: `public/index.html` is the player UI, adapted from the user's
   v11 single-file HTML game (see "Rebuilding the player UI" below) and wired
-  to the server API — accounts, coins, topup/withdraw and matches all go
+  to the server API — accounts, taka, topup/withdraw and matches all go
   through `/actions`; nothing is stored in the browser's localStorage
   anymore. It is a single self-contained page (no build step, no framework).
   The old React sources in `client/` are kept in the repo for reference only
@@ -40,7 +40,7 @@ Admin's phone ──┘         (one JSON API)        (all 30 actions)   (one sh
   (inline CSS/JS, no framework) served by an explicit `GET /admin` route in
   `server.js`, before the SPA fallback. It calls the same `/actions` admin
   endpoints (login, overview, topup/withdraw lists + resolve, users,
-  manual coins, ban, history, settings). **Admin access**: the admin panel has NO
+  manual taka, ban, history, settings). **Admin access**: the admin panel has NO
   button or link anywhere in the player UI. It opens only at the `/admin`
   path (e.g. `https://site/admin`); the login screen and the profile/settings
   menus show no trace of it. The admin page has a "গেমে ফিরুন" link back
@@ -57,19 +57,19 @@ Admin's phone ──┘         (one JSON API)        (all 30 actions)   (one sh
 
 - Player code `LC{1000+id}` (LC1001, LC1002, …); refer code `LC` + 6 chars.
 - Passwords: SHA-256 of `salt:password`. Sessions: 24-byte hex tokens.
-- Min topup **300** coins, min withdraw **500** coins. Coins are virtual only.
-- Topup coins are **never** auto-added — an admin approves in the panel.
+- Min topup **300** taka, min withdraw **500** taka. Taka is virtual only.
+- Topup taka is **never** auto-added — an admin approves in the panel.
 - Withdraw deducts immediately; admin marks **paid** (money sent) or
-  **reject** (coins refunded automatically).
+  **reject** (taka refunded automatically).
 - Referral bonus **150**: paid at once if the referrer is already active
   (has an approved topup), otherwise pending until the referrer's own first
   approved topup — which then releases all waiting bonuses.
-- **No free entry, no free coins.** Every Carrom match requires an
+- **No free entry, no free taka.** Every Carrom match requires an
   entry fee (20–5000, see below) — there is no free-match path in the
   UI or the server; the only way onto the board is `startMatch` after
-  picking an entry. A newly registered account starts at **0 coins**
+  picking an entry. A newly registered account starts at **0 taka**
   with no signup or welcome bonus of any kind (the `register` action
-  inserts no coins; the DB default is 0).
+  inserts no taka; the DB default is 0).
 - **Turnover rule (deposit + 100, per topup).** EVERY approved topup
   adds (deposit + 100) to the account's turnover target — a 300 deposit
   needs 400 of bets before any withdraw, a 500 deposit needs 600, a
@@ -120,22 +120,22 @@ Admin's phone ──┘         (one JSON API)        (all 30 actions)   (one sh
   `017*****75`); the client never sees a full number. With no real
   events yet the ticker stays completely hidden.
 - Level = floor(XP / 200) + 1; win +30 XP, loss/draw +12 XP.
-- **Entry-fee matches.** Every Carrom match has a coin entry, chosen
-  before "Find a match": **20, 40, 100, 200, 500, 1000 or 5000** coins.
+- **Entry-fee matches.** Every Carrom match has a taka entry, chosen
+  before "Find a match": **20, 40, 100, 200, 500, 1000 or 5000** taka.
   `startMatch {entry}` deducts the entry immediately and opens a pending
   match (entry must be one of the seven amounts; balance below the entry
-  is refused with "এই এন্ট্রির জন্য যথেষ্ট কয়েন নেই"). `recordMatch
+  is refused with "এই এন্ট্রির জন্য যথেষ্ট টাকা নেই"). `recordMatch
   {matchId, result}` settles it server-side — the client never decides
-  coins: **win** pays 2× entry (entry back + the same amount as winnings)
+  taka: **win** pays 2× entry (entry back + the same amount as winnings)
   +30 XP; **loss** keeps the entry +12 XP; **draw** refunds the entry
   +12 XP. A match must exist, belong to the player and still be pending —
   settling twice or settling someone else's match is refused.
   `recordMatch` without a `matchId` still works XP-only (backwards
   compatibility with old clients). `myActivity` lists the player's
   matches (entry, status, result) and the History tab shows them as
-  "ম্যাচ" entries with the coin delta. Quitting mid-match forfeits it
+  "ম্যাচ" entries with the taka delta. Quitting mid-match forfeits it
   as a loss. There is no free/XP-only match anymore; the minimum entry
-  is 20 coins.
+  is 20 taka.
 - Ban blocks login and kills the account's live sessions at once; unban
   restores it.
 - **Admin panel has only a login form.** The very first login sets the admin
@@ -288,25 +288,25 @@ node test/bot-smoke.mjs  # headless bot check: shot picks + Monte-Carlo
 
 What the adaptation changes vs. the original v11 file (visuals untouched):
 
-- **Entry-fee matches (no free matches).** v11 deducted a 20-coin entry at
-  match start and awarded +40 coins for a win (refund 20 on a draw). Now
+- **Entry-fee matches (no free matches).** v11 deducted a 20-taka entry at
+  match start and awarded +40 taka for a win (refund 20 on a draw). Now
   the player picks the entry first — 20, 40, 100, 200, 500, 1000 or 5000
-  coins, with the balance shown and unaffordable options disabled — and
+  taka, with the balance shown and unaffordable options disabled — and
   the match modal shows the chosen entry ("Entry 500 · জিতলে +1000
-  কয়েন"). Settlement is server-side (`startMatch` / `recordMatch` with
+  টাকা"). Settlement is server-side (`startMatch` / `recordMatch` with
   a `matchId`): win pays 2× entry +30 XP, loss keeps the entry +12 XP,
   draw refunds the entry +12 XP; quitting forfeits as a loss. The game
-  card reads "Entry 20–5000 · জিতলে দ্বিগুণ কয়েন".
+  card reads "Entry 20–5000 · জিতলে দ্বিগুণ টাকা".
 - **One advanced bot — no difficulty levels.** The old bot picked the
   straightest line with a random angle error. The new bot (`botChooseShot`
   in `public/index.html`, step 20 of `work/adapt.py`) evaluates every
-  pocketable coin for every pocket — direct shots plus 1-cushion banks
+  pocketable piece for every pocket — direct shots plus 1-cushion banks
   (the mirror aim is stretched 1/0.82 because the cushion scales only
   the normal velocity component) — and scores each by value (red +10
   priority, pocketing earns another turn), make probability from the real
   cut angle and distances, foul risk from a simulated striker
   follow-through, and what the shot might gift the player. Power is
-  solved backwards from the contact speed the coin needs, through
+  solved backwards from the contact speed the piece needs, through
   friction and the cushion. Execution error is Gaussian, scaled by the
   shot's difficulty — the bot misses hard shots sometimes, never on
   purpose. There is no easy/medium setting anywhere, no outcome
@@ -325,9 +325,9 @@ What the adaptation changes vs. the original v11 file (visuals untouched):
   Carrom and settles matches with `matchId` + `result`.
 - **Level scale is /200**, not v11's /100 (`levelOf`, profile + welcome
   banner), matching the server's `floor(xp/200)+1`.
-- **Auth / coins / history are server data.** Login, register, logout,
+- **Auth / taka / history are server data.** Login, register, logout,
   forgot-password, topup submit (bKash + Nagad, min 300), withdraw (min
-  500, deducts immediately), referral stats and the coin ledger all come
+  500, deducts immediately), referral stats and the taka ledger all come
   from `/actions`; the server's Bangla errors are shown verbatim.
 - **Avatar colour/photo** is a per-device local display preference; name
   and flag are saved to the server.
