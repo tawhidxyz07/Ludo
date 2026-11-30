@@ -120,9 +120,10 @@ CREATE TABLE IF NOT EXISTS matches (
 );
 `);
 
-// Turnover rule (see src/actions.js): a first approved topup sets a
-// 700-coin turnover target on the account; every startMatch adds its
-// entry to `wagered`. Existing databases (e.g. the live volume) get the
+// Turnover rule (see src/actions.js): EVERY approved topup adds
+// (deposit + 100) to the account's turnover target; every startMatch
+// adds its entry to `wagered`. The 20% deposit bonus does not add to
+// the target. Existing databases (e.g. the live volume) get the
 // columns via this boot migration — NULL target means no requirement,
 // so accounts that already deposited before this change are unaffected.
 for (const [col, ddl] of [

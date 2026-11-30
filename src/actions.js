@@ -42,12 +42,22 @@ function levelForXp(xp) {
 // The client shows these as options; the server enforces the list.
 const ENTRY_AMOUNTS = [20, 40, 100, 200, 500, 1000, 5000];
 
-// Turnover rule: an account's FIRST approved topup sets this target.
-// Until the account has wagered that many coins in matches (startMatch
-// entries, win or lose), no withdraw may leave the account. NULL target
-// on the row means no requirement (e.g. accounts that already deposited
-// before this rule existed).
-const TURNOVER_TARGET = 700;
+// Turnover rule: EVERY approved topup adds (deposit + 100) to the
+// account's turnover target — e.g. a 300 deposit needs 400 of bets
+// before any withdraw, a 500 deposit needs 600. Until the account has
+// wagered that many coins in matches (startMatch entries, win or
+// lose), no withdraw may leave the account. NULL target on the row
+// means no requirement (e.g. accounts that already deposited before
+// this rule existed, or manual coin adds, which set no target).
+const TURNOVER_EXTRA = 100;
+
+// Deposit bonus: EVERY approved topup also credits 15% extra on top
+// of the deposit, rounded UP to whole coins so the player never gets
+// even 1 coin less than 15% (300 → +45, 500 → +75, 1000 → +150,
+// 333 → +50, 301 → +46). The bonus is a separate ledger row (kind
+// "bonus") and does NOT add to the turnover target.
+const DEPOSIT_BONUS_RATE = 0.15;
+const depositBonus = (amount) => Math.ceil(amount * DEPOSIT_BONUS_RATE);
 
 const iso = (ms) => new Date(ms).toISOString();
 
@@ -189,13 +199,16 @@ function userMap(ids) {
   return map;
 }
 
-function requestRowOut(r, u) {
+function requestRowOut(r, u, isTopup = false) {
   return {
     id: r.id,
     userId: r.user_id,
     userCode: u?.code ?? "?",
     userName: u?.name ?? "?",
     amount: r.amount,
+    // 15% deposit bonus that is (or will be, while pending) credited
+    // with this topup — withdraw rows carry no bonus.
+    bonus: isTopup ? depositBonus(r.amount) : undefined,
     method: r.method,
     // topup: sender number; withdraw: saved payout number
     detail: r.sender_number ?? r.number,
@@ -322,7 +335,7 @@ const schemas = {
   }),
   adminHistory: z.object({
     adminToken: adminTokenField,
-    kind: z.enum(["all", "topup", "withdraw", "manual", "referral"]).default("all"),
+    kind: z.enum(["all", "topup", "withdraw", "manual", "referral", "bonus"]).default("all"),
   }),
   getSettings: z.object({}),
   adminSetSettings: z.object({
@@ -590,7 +603,7 @@ const handlers = {
       .all(user.id);
     const base = { userId: user.id, userCode: user.code, userName: user.name };
     return {
-      topups: topups.map((r) => ({ ...base, ...requestRowOut(r, user) })),
+      topups: topups.map((r) => ({ ...base, ...requestRowOut(r, user, true) })),
       withdraws: withdraws.map((r) => ({ ...base, ...requestRowOut(r, user) })),
       history: history.map((r) => ({ ...base, ...ledgerRowOut(r, user) })),
       matches: matches.map((m) => ({
@@ -777,7 +790,7 @@ const handlers = {
     });
     const map = userMap(sorted.map((r) => r.user_id));
     return {
-      requests: sorted.map((r) => requestRowOut(r, map.get(r.user_id))),
+      requests: sorted.map((r) => requestRowOut(r, map.get(r.user_id), true)),
     };
   },
 
@@ -809,19 +822,31 @@ const handlers = {
       "UPDATE topup_requests SET status = 'approved', resolved_at = ? WHERE id = ?",
     ).run(Date.now(), req.id);
     const isFirstDeposit = user.has_deposited !== 1;
-    const newBalance = applyCoinChange(
+    // Deposit first, then the 15% bonus as its own ledger row (kind
+    // "bonus") so the history shows the two separately.
+    const bonus = depositBonus(req.amount);
+    let newBalance = applyCoinChange(
       user,
       req.amount,
       "topup",
       `টপআপ #${req.id} (${req.method === "bkash" ? "বিকাশ" : "নগদ"}) অনুমোদিত`,
     );
-    if (isFirstDeposit) {
-      db.prepare(
-        "UPDATE users SET has_deposited = 1, turnover_target = COALESCE(turnover_target, ?) WHERE id = ?",
-      ).run(TURNOVER_TARGET, user.id);
-      user.has_deposited = 1;
-      user.turnover_target = user.turnover_target ?? TURNOVER_TARGET;
+    if (bonus > 0) {
+      newBalance = applyCoinChange(
+        user,
+        bonus,
+        "bonus",
+        `ডিপোজিট বোনাস 15% — টপআপ #${req.id} (${req.amount} কয়েনের উপর)`,
+      );
     }
+    // Turnover: EVERY approved topup adds (deposit + 100) to the
+    // target. The bonus does NOT add to it.
+    db.prepare(
+      "UPDATE users SET has_deposited = 1, turnover_target = COALESCE(turnover_target, 0) + ? WHERE id = ?",
+    ).run(req.amount + TURNOVER_EXTRA, user.id);
+    user.has_deposited = 1;
+    user.turnover_target =
+      (user.turnover_target ?? 0) + req.amount + TURNOVER_EXTRA;
 
     let referralPaidTo = null;
     let referralPendingFor = null;
@@ -883,13 +908,14 @@ const handlers = {
       }
     }
 
-    // NOTE: like the original, the returned newBalance is the balance right
-    // after the topup credit — released referral bonuses are already in the
-    // stored balance (visible on the next profile fetch) but are not added
-    // to this returned number.
+    // NOTE: like the original, the returned newBalance is the balance
+    // right after the topup credit (deposit + 15% bonus) — released
+    // referral bonuses are already in the stored balance (visible on
+    // the next profile fetch) but are not added to this returned number.
     return {
       ok: true,
       newBalance,
+      bonus,
       referralPaidTo,
       referralPendingFor,
       releasedBonuses,
@@ -1031,7 +1057,7 @@ const handlers = {
     const base = { userId: user.id, userCode: user.code, userName: user.name };
     return {
       profile: toProfile(user),
-      topups: topups.map((r) => ({ ...base, ...requestRowOut(r, user) })),
+      topups: topups.map((r) => ({ ...base, ...requestRowOut(r, user, true) })),
       withdraws: withdraws.map((r) => ({ ...base, ...requestRowOut(r, user) })),
       history: history.map((r) => ({ ...base, ...ledgerRowOut(r, user) })),
     };

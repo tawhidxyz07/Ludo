@@ -1389,11 +1389,12 @@ def main():
     /* ==== ADVANCED BOT (end) ==== */
 """
     html = html[:bot_start] + new_bot + html[bot_end:]
-    # ---- 21. Turnover progress (first-deposit rule) ----
-    # Server: first approved topup sets turnover_target=700; every
-    # startMatch adds its entry to wagered; withdraw is gated until
-    # wagered >= target. UI: progress box in Profile + on the Withdraw
-    # screen; the Withdraw submit explains the block while unmet.
+    # ---- 21. Turnover progress (deposit + 100 rule) ----
+    # Server: every approved topup adds (deposit + 100) to
+    # turnover_target; every startMatch adds its entry to wagered;
+    # withdraw is gated until wagered >= target. UI: progress box in
+    # Profile + on the Withdraw screen; the Withdraw submit explains
+    # the block while unmet.
     html = replace_once(
         html,
         "      matches: [],\n      sound: true,",
@@ -2572,6 +2573,245 @@ def main():
         }
       } else if (C.aiming) aimTargets(p);""",
         "slide to aim transition",
+    )
+
+    # ---- 30. Turnover (deposit + 100) + 15% bonus + advanced bot + random first turn ----
+    # (a) Turnover: the fixed 700 target is gone — every approved
+    # topup adds (deposit + 100) to the target (server-side). The UI
+    # already shows the live target from `me`, so only the static
+    # "0/700" placeholders and the stale comment go.
+    # (b) Deposit bonus: every approved topup credits 15% extra
+    # (server-side, its own "bonus" ledger row). The topup popups
+    # show the bonus preview before submit; "My Topup Requests"
+    # shows the bonus per request; the coin-history labels gain the
+    # bonus kind.
+    # (c) First turn is a coin toss — sometimes the opponent starts
+    # and takes the first shot, so the player's hit is not always
+    # first. When the opponent starts, the bot shoots after the same
+    # short delay as after any turn passing to it.
+    # (d) The bot plays at a genuinely advanced level, by skill only:
+    # tighter execution error, follow-up-position value (a pocket
+    # that leaves an easy next shot is worth more), a red-unlock
+    # bonus, and a straighter break shot. No scripting, no deliberate
+    # misses, no forced outcomes — a skilled player can still win.
+    # (e) Shallow-pull fix (found by the step-30 real-touch harness):
+    # a pull that is mostly sideways never fired — the striker chases
+    # the finger along the baseline, so the finger-to-striker gap
+    # never reached the 90px trigger and the shot silently did
+    # nothing. Leaving the baseline by > 35px is a pull in any
+    # direction, so it starts the aim too, with the striker snapped
+    # back to where the slide ended (recorded while the finger was
+    # near the baseline) instead of wherever it drifted to mid-pull.
+    # --- 30a. Turnover placeholders + stale comment ---
+    html = replace_once(
+        html,
+        """      /* Turnover progress (first-deposit rule): shown only while a
+         target is set on the account. */""",
+        """      /* Turnover progress (deposit + 100 rule): shown only while a
+         target is set on the account. */""",
+        "turnover comment (deposit + 100)",
+    )
+    html = replace_once(
+        html,
+        '<b class="num" id="turnoverText">0/700</b>',
+        '<b class="num" id="turnoverText">0/—</b>',
+        "profile turnover placeholder",
+    )
+    html = replace_once(
+        html,
+        '<b class="num" id="wdTurnoverText">0/700</b>',
+        '<b class="num" id="wdTurnoverText">0/—</b>',
+        "withdraw turnover placeholder",
+    )
+    # --- 30b. Deposit bonus: history label + per-request display + popup previews ---
+    html = replace_once(
+        html,
+        'const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস", match: "ম্যাচ" };',
+        'const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস", match: "ম্যাচ", bonus: "ডিপোজিট বোনাস" };',
+        "KIND_BN bonus label",
+    )
+    html = replace_once(
+        html,
+        """        '<div class="ht"><b>' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b><span>' + escHtml(r.detail || "") + ' · ' + escHtml(r.txnId || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +""",
+        """        '<div class="ht"><b>' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + (r.bonus != null ? ' · 🎁 +' + r.bonus + ' বোনাস' : "") + '</b><span>' + escHtml(r.detail || "") + ' · ' + escHtml(r.txnId || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +""",
+        "my topups bonus display",
+    )
+    # Nagad popup: bonus preview line after the amount paragraph.
+    html = replace_once(
+        html,
+        """        <p style="margin-bottom:10px;"><b class="num" id="nagadAmt">300</b> coins টপআপের জন্য নিচের Nagad নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>""",
+        """        <p style="margin-bottom:10px;"><b class="num" id="nagadAmt">300</b> coins টপআপের জন্য নিচের Nagad নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
+        <p class="bonus-preview" id="nagadBonusLine" style="margin:0 0 10px; font-size:.95rem; font-weight:700; color:var(--green-deep);">🎁 বোনাস +<b class="num" id="nagadBonus">45</b> কয়েন — মোট <b class="num" id="nagadTotal">345</b> কয়েন পাবে</p>""",
+        "nagad popup bonus line",
+    )
+    # Nagad popup JS: fill the bonus preview when the popup opens.
+    html = replace_once(
+        html,
+        """      $("nagadAmt").textContent = amt;""",
+        """      $("nagadAmt").textContent = amt;
+      var _nb = Math.ceil(amt * 0.15);
+      if ($("nagadBonus")) { $("nagadBonus").textContent = _nb; $("nagadTotal").textContent = amt + _nb; }""",
+        "nagad popup bonus JS",
+    )
+    # bKash popup JS: fill the bonus preview when the popup opens.
+    html = replace_once(
+        html,
+        """      $("bkashAmt").textContent = amt;""",
+        """      $("bkashAmt").textContent = amt;
+      var _bb = Math.ceil(amt * 0.15);
+      if ($("bkashBonus")) { $("bkashBonus").textContent = _bb; $("bkashTotal").textContent = amt + _bb; }""",
+        "bkash popup bonus JS",
+    )
+    # --- 30c. Random first turn: sometimes the opponent starts ---
+    html = replace_once(
+        html,
+        """      C.turn = "you"; C.score = { you: 0, opp: 0 };""",
+        """      /* First turn is a coin toss: sometimes the opponent starts
+         and takes the first shot, so the player's hit is not always
+         first. */
+      C.turn = Math.random() < 0.5 ? "you" : "opp"; C.score = { you: 0, opp: 0 };""",
+        "random first turn",
+    )
+    html = replace_once(
+        html,
+        """      resetStriker();
+      showView("carrom");
+      updateCarromUI(); drawCarrom();
+    }""",
+        """      resetStriker();
+      showView("carrom");
+      updateCarromUI(); drawCarrom();
+      /* Opponent starts the match: the bot takes the first shot after
+         a short delay, like it does after any turn passes to it. */
+      if (C.turn === "opp") setTimeout(botCarromShot, 1100);
+    }""",
+        "bot shoots when opponent starts",
+    )
+    # --- 30d. Advanced bot: tighter error, follow-up value, red bonus, straighter break ---
+    html = replace_once(
+        html,
+        "      var sigmaAim = 0.0022 + 0.016 * o.cut + 0.0000022 * o.d1;",
+        "      var sigmaAim = 0.0012 + 0.010 * o.cut + 0.0000012 * o.d1;",
+        "bot tighter execution error",
+    )
+    html = replace_once(
+        html,
+        "      var ev = pMake * value - foul * 25 - collateral * 12 + endBonus;",
+        """      /* Follow-up position: pocketing is worth more when the
+         striker stops near another of our coins with a clear line to
+         it — the next shot is then easy and the turn is likely to
+         continue. */
+      var follow = 0;
+      var rest = path.rest;
+      var nearest = Infinity, nearestCoin = null;
+      C.coins.forEach(function (c) {
+        if (!c.active || c === coin || (c.type !== "B" && c.type !== "R")) return;
+        var d = Math.hypot(c.x - rest[0], c.y - rest[1]);
+        if (d < nearest) { nearest = d; nearestCoin = c; }
+      });
+      if (nearestCoin && nearest < 240 && !botSegBlocked(rest[0], rest[1], nearestCoin.x, nearestCoin.y, COIN_R + STRIKER_R, nearestCoin)) {
+        follow = 3 * (1 - nearest / 240);
+      }
+      /* Clearing the red unlocks the endgame (red-first rule), so a red
+         pocket is worth a little extra beyond its points. */
+      var redBonus = coin.type === "R" ? 2 : 0;
+      var ev = pMake * (value + follow + redBonus) - foul * 25 - collateral * 12 + endBonus;""",
+        "bot follow-up + red bonus in EV",
+    )
+    html = replace_once(
+        html,
+        """    function botBreakShot() {
+      /* No good pocket: smash the central cluster to open the board. */
+      var target = null, bestD = Infinity;
+      C.coins.forEach(function (c) {
+        if (!c.active || (c.type !== "B" && c.type !== "R")) return;
+        var d = Math.hypot(c.x - CW / 2, c.y - CW / 2);
+        if (d < bestD) { bestD = d; target = c; }
+      });
+      if (!target) return null;
+      var pk = POCKETS[3];
+      var ux = pk[0] - target.x, uy = pk[1] - target.y;
+      var dd = Math.hypot(ux, uy) || 1; ux /= dd; uy /= dd;
+      var gx = target.x - ux * (COIN_R + STRIKER_R);
+      var gy = target.y - uy * (COIN_R + STRIKER_R);
+      var sx = botStrikerX(gx, gy, ux, uy);
+      return { coin: target, pocket: pk, sx: sx, gx: gx, gy: gy, aimX: gx, aimY: gy, cut: 0.5, d1: 300, d2: 300, sigma: 0.02, pMake: 0.15, speed: 26, foul: 0.2, collateral: 0, ev: 3, kind: "break", reason: "break shot at the central cluster" };
+    }""",
+        """    function botBreakShot() {
+      /* No good pocket: smash the central cluster to open the board.
+         A straight-on hit (cut ~0) at full power scatters the most
+         coins, so aim at the ghost ball on the striker-to-coin line. */
+      var target = null, bestD = Infinity;
+      C.coins.forEach(function (c) {
+        if (!c.active || (c.type !== "B" && c.type !== "R")) return;
+        var d = Math.hypot(c.x - CW / 2, c.y - CW / 2);
+        if (d < bestD) { bestD = d; target = c; }
+      });
+      if (!target) return null;
+      var sx0 = Math.max(BASE_X[0], Math.min(BASE_X[1], target.x));
+      var ux = target.x - sx0, uy = target.y - BASE_Y.opp;
+      var dd = Math.hypot(ux, uy) || 1; ux /= dd; uy /= dd;
+      var gx = target.x - ux * (COIN_R + STRIKER_R);
+      var gy = target.y - uy * (COIN_R + STRIKER_R);
+      var sx = botStrikerX(gx, gy, ux, uy);
+      return { coin: target, pocket: POCKETS[3], sx: sx, gx: gx, gy: gy, aimX: gx, aimY: gy, cut: 0.05, d1: 300, d2: 300, sigma: 0.012, pMake: 0.25, speed: 26, foul: 0.2, collateral: 0, ev: 3, kind: "break", reason: "break shot at the central cluster" };
+    }""",
+        "bot straighter break shot",
+    )
+    # --- 30e. Shallow pull-back must start the aim ---
+    html = replace_once(
+        html,
+        """        C.sliding = true; C.aiming = false;
+        C.slideStartX = p.x; C.strikerStartX = C.striker.x;
+        C.slideTargetX = C.striker.x;""",
+        """        C.sliding = true; C.aiming = false;
+        C.slideStartX = p.x; C.strikerStartX = C.striker.x;
+        C.slideTargetX = C.striker.x;
+        C.slideAnchorX = C.striker.x;""",
+        "slide anchor init at pointerdown",
+    )
+    html = replace_once(
+        html,
+        """      if (C.sliding) {
+        /* Record the slide target only — the drag loop eases the
+           striker to it. */
+        C.slideTargetX = Math.max(BASE_X[0], Math.min(BASE_X[1], C.strikerStartX + (p.x - C.slideStartX)));
+        /* Deliberate slide→aim transition: while the finger stays ON
+           the striker its distance from the striker stays small even
+           with wobble, so ordinary sliding never triggers aim. Once
+           the finger pulls away from the striker (> 90px, any
+           direction) the striker locks at its current eased position
+           and the pull-back aim begins — the one-touch flow. */
+        if (Math.hypot(p.x - C.striker.x, p.y - C.striker.y) > 90) {
+          C.sliding = false;
+          beginAim(p);
+        }
+      } else if (C.aiming) aimTargets(p);""",
+        """      if (C.sliding) {
+        /* A pull leaves the baseline; a slide stays on it (finger
+           wobble is ~25px). While the finger is near the baseline,
+           remember the slide position — that is where the slide ends
+           and the shot must start from. */
+        var offBase = Math.abs(p.y - BASE_Y.you);
+        if (offBase < 15) C.slideAnchorX = C.slideTargetX;
+        /* Record the slide target only — the drag loop eases the
+           striker to it. */
+        C.slideTargetX = Math.max(BASE_X[0], Math.min(BASE_X[1], C.strikerStartX + (p.x - C.slideStartX)));
+        /* Deliberate slide→aim transition. The 90px finger-to-striker
+           rule alone misses a shallow (near-horizontal) pull: the
+           striker chases the finger sideways, so the gap never grows
+           past 90px and the shot silently never fires. Leaving the
+           baseline by > 35px is a pull in any direction, so it starts
+           the aim too — with the striker snapped back to the slide
+           anchor, so the shot goes from where the slide ended, not
+           from wherever the striker drifted to mid-pull. */
+        if (offBase > 35 || Math.hypot(p.x - C.striker.x, p.y - C.striker.y) > 90) {
+          C.sliding = false;
+          if (C.slideAnchorX != null) { C.striker.x = C.slideAnchorX; C.slideTargetX = C.slideAnchorX; }
+          beginAim(p);
+        }
+      } else if (C.aiming) aimTargets(p);""",
+        "shallow pull starts aim + anchor snap-back",
     )
 
     # Nothing with "ludo" may survive in the player UI (re-checked after

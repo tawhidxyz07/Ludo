@@ -999,7 +999,7 @@
             <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
             <div class="xp-row"><span>XP <span class="num" id="xpNow">0</span></span><span>Next level <span class="num" id="xpNext">100</span></span></div>
             <div class="turnover-box" id="turnoverBox" style="display:none;">
-              <div class="turnover-row"><span>🎯 Turnover</span><b class="num" id="turnoverText">0/700</b></div>
+              <div class="turnover-row"><span>🎯 Turnover</span><b class="num" id="turnoverText">0/—</b></div>
               <div class="xp-track"><div class="xp-fill" id="turnoverFill" style="width:0%"></div></div>
               <div class="turnover-note" id="turnoverNote"></div>
             </div>
@@ -1165,7 +1165,7 @@
         </div>
 
         <div class="turnover-box" id="wdTurnoverBox" style="display:none;">
-          <div class="turnover-row"><span>🎯 Turnover</span><b class="num" id="wdTurnoverText">0/700</b></div>
+          <div class="turnover-row"><span>🎯 Turnover</span><b class="num" id="wdTurnoverText">0/—</b></div>
           <div class="xp-track"><div class="xp-fill" id="wdTurnoverFill" style="width:0%"></div></div>
           <div class="turnover-note" id="wdTurnoverNote"></div>
         </div>
@@ -1521,6 +1521,7 @@
         <span class="pay-av" style="background:#ee4023; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; color:#fff; font-family:Archivo,sans-serif; font-weight:800; font-size:1.3rem; margin:0 auto 8px; box-shadow:0 6px 14px rgba(238,64,35,.4);" aria-hidden="true">N</span>
         <h3>Nagad Send Money</h3>
         <p style="margin-bottom:10px;"><b class="num" id="nagadAmt">300</b> coins টপআপের জন্য নিচের Nagad নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
+        <p class="bonus-preview" id="nagadBonusLine" style="margin:0 0 10px; font-size:.95rem; font-weight:700; color:var(--green-deep);">🎁 বোনাস +<b class="num" id="nagadBonus">45</b> কয়েন — মোট <b class="num" id="nagadTotal">345</b> কয়েন পাবে</p>
 
         <div class="nagad-num-box" id="nagadNumBox">
           <div>
@@ -1558,6 +1559,7 @@
         <span class="pay-av" style="background:#e2136e; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; color:#fff; font-family:Archivo,sans-serif; font-weight:800; font-size:1.3rem; margin:0 auto 8px; box-shadow:0 6px 14px rgba(226,19,110,.4);" aria-hidden="true">bK</span>
         <h3>bKash Send Money</h3>
         <p style="margin-bottom:10px;"><b class="num" id="bkashAmt">300</b> coins টপআপের জন্য নিচের bKash নম্বরে send money করো, তারপর তোমার নম্বর আর Transaction ID দিয়ে Submit করো।</p>
+        <p class="bonus-preview" id="bkashBonusLine" style="margin:0 0 10px; font-size:.95rem; font-weight:700; color:var(--green-deep);">🎁 বোনাস +<b class="num" id="bkashBonus">45</b> কয়েন — মোট <b class="num" id="bkashTotal">345</b> কয়েন পাবে</p>
 
         <div class="nagad-num-box" id="bkashNumBox">
           <div>
@@ -1803,7 +1805,7 @@
       $("xpFill").style.width = (into / next * 100) + "%";
       $("xpNow").textContent = into;
       $("xpNext").textContent = next;
-      /* Turnover progress (first-deposit rule): shown only while a
+      /* Turnover progress (deposit + 100 rule): shown only while a
          target is set on the account. */
       var toBox = $("turnoverBox");
       if (toBox) {
@@ -1835,7 +1837,7 @@
         ).join("");
       }
       /* Coin ledger from the server (topups / withdraws / referral / manual / match) */
-      const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস", match: "ম্যাচ" };
+      const KIND_BN = { topup: "টপআপ", withdraw: "উইথড্র", manual: "অ্যাডমিন", referral: "রেফার বোনাস", match: "ম্যাচ", bonus: "ডিপোজিট বোনাস" };
       if (S.ledger && S.ledger.length) {
         html += '<div class="sec-label" style="margin-top:18px;">কয়েন হিস্ট্রি</div>';
         html += S.ledger.map(r =>
@@ -1878,7 +1880,7 @@
       const badge = s => s === "approved" ? '<span class="ref-badge done">Approved ✓</span>' : s === "rejected" ? '<span class="ref-badge wait">বাতিল</span>' : '<span class="ref-badge wait">Pending</span>';
       box.innerHTML = reqs.map(r =>
         '<div class="hist-item"><div class="hg" style="background:var(--gold-soft)">🪙</div>' +
-        '<div class="ht"><b>' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + '</b><span>' + escHtml(r.detail || "") + ' · ' + escHtml(r.txnId || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
+        '<div class="ht"><b>' + r.amount + ' coins · ' + (r.method === "bkash" ? "bKash" : "Nagad") + (r.bonus != null ? ' · 🎁 +' + r.bonus + ' বোনাস' : "") + '</b><span>' + escHtml(r.detail || "") + ' · ' + escHtml(r.txnId || "") + ' · ' + fmtWhen(r.createdAt) + '</span></div>' +
         badge(r.status) + '</div>'
       ).join("");
     }
@@ -2064,6 +2066,8 @@
       nagadAmount = amt;
       loadReceiverNumbers();
       $("nagadAmt").textContent = amt;
+      var _nb = Math.ceil(amt * 0.15);
+      if ($("nagadBonus")) { $("nagadBonus").textContent = _nb; $("nagadTotal").textContent = amt + _nb; }
       $("nagadSender").value = "";
       $("nagadTrx").value = "";
       $("nagadSender").classList.remove("is-error");
@@ -2127,6 +2131,8 @@
       bkashAmount = amt;
       loadReceiverNumbers();
       $("bkashAmt").textContent = amt;
+      var _bb = Math.ceil(amt * 0.15);
+      if ($("bkashBonus")) { $("bkashBonus").textContent = _bb; $("bkashTotal").textContent = amt + _bb; }
       $("bkashSender").value = "";
       $("bkashTrx").value = "";
       $("bkashSender").classList.remove("is-error");
@@ -2386,13 +2392,19 @@
     }
     function startCarrom(opp) {
       C.opp = opp; C.coins = carromSetupCoins();
-      C.turn = "you"; C.score = { you: 0, opp: 0 };
+      /* First turn is a coin toss: sometimes the opponent starts
+         and takes the first shot, so the player's hit is not always
+         first. */
+      C.turn = Math.random() < 0.5 ? "you" : "opp"; C.score = { you: 0, opp: 0 };
       C.moving = false; C.over = false; C.aiming = false; C.power = 0; C.phase = "play";
       cancelAnimationFrame(C.dragRaf); C.dragRaf = 0;
       S.inGame = "carrom";
       resetStriker();
       showView("carrom");
       updateCarromUI(); drawCarrom();
+      /* Opponent starts the match: the bot takes the first shot after
+         a short delay, like it does after any turn passes to it. */
+      if (C.turn === "opp") setTimeout(botCarromShot, 1100);
     }
     function stopCarrom() { C.over = true; cancelAnimationFrame(C.raf); cancelAnimationFrame(C.dragRaf); C.dragRaf = 0; }
     function coinsLeft(type) { return C.coins.filter(c => c.active && c.type === type).length; }
@@ -2601,7 +2613,7 @@
          direction error, which grows with the execution error, the cut
          and the striker's travel distance. (POCKET_R + 4 is the real
          capture radius from the page's physics.) */
-      var sigmaAim = 0.0022 + 0.016 * o.cut + 0.0000022 * o.d1;
+      var sigmaAim = 0.0012 + 0.010 * o.cut + 0.0000012 * o.d1;
       var sigmaCoin = (o.d1 * sigmaAim / (COIN_R + STRIKER_R)) * (1 + 0.5 * Math.sin(o.cut));
       var alpha = Math.asin(Math.min(1, (POCKET_R + 4) / o.d2));
       var pMake = 2 * botNormCdf(alpha / Math.max(0.001, sigmaCoin)) - 1;
@@ -2663,7 +2675,25 @@
         endBonus = (C.score.opp + 10 > C.score.you) ? 8 : -8;
       }
       var value = (coin.type === "R" ? 13 : 10) + 4; /* +4: pocketing earns another turn */
-      var ev = pMake * value - foul * 25 - collateral * 12 + endBonus;
+      /* Follow-up position: pocketing is worth more when the
+         striker stops near another of our coins with a clear line to
+         it — the next shot is then easy and the turn is likely to
+         continue. */
+      var follow = 0;
+      var rest = path.rest;
+      var nearest = Infinity, nearestCoin = null;
+      C.coins.forEach(function (c) {
+        if (!c.active || c === coin || (c.type !== "B" && c.type !== "R")) return;
+        var d = Math.hypot(c.x - rest[0], c.y - rest[1]);
+        if (d < nearest) { nearest = d; nearestCoin = c; }
+      });
+      if (nearestCoin && nearest < 240 && !botSegBlocked(rest[0], rest[1], nearestCoin.x, nearestCoin.y, COIN_R + STRIKER_R, nearestCoin)) {
+        follow = 3 * (1 - nearest / 240);
+      }
+      /* Clearing the red unlocks the endgame (red-first rule), so a red
+         pocket is worth a little extra beyond its points. */
+      var redBonus = coin.type === "R" ? 2 : 0;
+      var ev = pMake * (value + follow + redBonus) - foul * 25 - collateral * 12 + endBonus;
       return {
         coin: coin, pocket: pk, sx: o.sx, gx: o.gx, gy: o.gy,
         aimX: o.aimX, aimY: o.aimY, cut: o.cut, d1: o.d1, d2: o.d2,
@@ -2758,7 +2788,9 @@
       return best;
     }
     function botBreakShot() {
-      /* No good pocket: smash the central cluster to open the board. */
+      /* No good pocket: smash the central cluster to open the board.
+         A straight-on hit (cut ~0) at full power scatters the most
+         coins, so aim at the ghost ball on the striker-to-coin line. */
       var target = null, bestD = Infinity;
       C.coins.forEach(function (c) {
         if (!c.active || (c.type !== "B" && c.type !== "R")) return;
@@ -2766,13 +2798,13 @@
         if (d < bestD) { bestD = d; target = c; }
       });
       if (!target) return null;
-      var pk = POCKETS[3];
-      var ux = pk[0] - target.x, uy = pk[1] - target.y;
+      var sx0 = Math.max(BASE_X[0], Math.min(BASE_X[1], target.x));
+      var ux = target.x - sx0, uy = target.y - BASE_Y.opp;
       var dd = Math.hypot(ux, uy) || 1; ux /= dd; uy /= dd;
       var gx = target.x - ux * (COIN_R + STRIKER_R);
       var gy = target.y - uy * (COIN_R + STRIKER_R);
       var sx = botStrikerX(gx, gy, ux, uy);
-      return { coin: target, pocket: pk, sx: sx, gx: gx, gy: gy, aimX: gx, aimY: gy, cut: 0.5, d1: 300, d2: 300, sigma: 0.02, pMake: 0.15, speed: 26, foul: 0.2, collateral: 0, ev: 3, kind: "break", reason: "break shot at the central cluster" };
+      return { coin: target, pocket: POCKETS[3], sx: sx, gx: gx, gy: gy, aimX: gx, aimY: gy, cut: 0.05, d1: 300, d2: 300, sigma: 0.012, pMake: 0.25, speed: 26, foul: 0.2, collateral: 0, ev: 3, kind: "break", reason: "break shot at the central cluster" };
     }
     function botChooseShot() {
       var myCoins = C.coins.filter(function (c) { return c.active && (c.type === "B" || c.type === "R"); });
@@ -2905,6 +2937,7 @@
         C.sliding = true; C.aiming = false;
         C.slideStartX = p.x; C.strikerStartX = C.striker.x;
         C.slideTargetX = C.striker.x;
+        C.slideAnchorX = C.striker.x;
       } else { C.sliding = false; beginAim(p); }
       startDragLoop();
       e.preventDefault();
@@ -2913,17 +2946,26 @@
       if (C.turn !== "you" || C.moving || C.over) return;
       const p = canvasPos(e);
       if (C.sliding) {
+        /* A pull leaves the baseline; a slide stays on it (finger
+           wobble is ~25px). While the finger is near the baseline,
+           remember the slide position — that is where the slide ends
+           and the shot must start from. */
+        var offBase = Math.abs(p.y - BASE_Y.you);
+        if (offBase < 15) C.slideAnchorX = C.slideTargetX;
         /* Record the slide target only — the drag loop eases the
            striker to it. */
         C.slideTargetX = Math.max(BASE_X[0], Math.min(BASE_X[1], C.strikerStartX + (p.x - C.slideStartX)));
-        /* Deliberate slide→aim transition: while the finger stays ON
-           the striker its distance from the striker stays small even
-           with wobble, so ordinary sliding never triggers aim. Once
-           the finger pulls away from the striker (> 90px, any
-           direction) the striker locks at its current eased position
-           and the pull-back aim begins — the one-touch flow. */
-        if (Math.hypot(p.x - C.striker.x, p.y - C.striker.y) > 90) {
+        /* Deliberate slide→aim transition. The 90px finger-to-striker
+           rule alone misses a shallow (near-horizontal) pull: the
+           striker chases the finger sideways, so the gap never grows
+           past 90px and the shot silently never fires. Leaving the
+           baseline by > 35px is a pull in any direction, so it starts
+           the aim too — with the striker snapped back to the slide
+           anchor, so the shot goes from where the slide ended, not
+           from wherever the striker drifted to mid-pull. */
+        if (offBase > 35 || Math.hypot(p.x - C.striker.x, p.y - C.striker.y) > 90) {
           C.sliding = false;
+          if (C.slideAnchorX != null) { C.striker.x = C.slideAnchorX; C.slideTargetX = C.slideAnchorX; }
           beginAim(p);
         }
       } else if (C.aiming) aimTargets(p);
@@ -3483,9 +3525,10 @@
         return null;
       }
 
-      /* Turnover rule: a first approved topup sets a 700-coin target;
-         until the account has wagered that much, withdraw stays locked
-         (the server refuses with the live progress). */
+      /* Turnover rule: every approved topup adds (deposit + 100) to
+         the account's target; until the account has wagered that
+         much, withdraw stays locked (the server refuses with the
+         live progress). */
       function turnoverMet() {
         return !(typeof S.turnoverTarget === "number" && S.turnoverTarget > 0) || (S.wagered || 0) >= S.turnoverTarget;
       }

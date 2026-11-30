@@ -70,22 +70,32 @@ Admin's phone ──┘         (one JSON API)        (all 27 actions)   (one sh
   picking an entry. A newly registered account starts at **0 coins**
   with no signup or welcome bonus of any kind (the `register` action
   inserts no coins; the DB default is 0).
-- **Turnover rule (first deposit).** An account's FIRST approved topup
-  sets a **700-coin turnover target** on that account. Every `startMatch`
-  adds its entry to the account's `wagered` total (win, loss or draw —
-  the bet was placed). Until `wagered >= 700`, no withdraw may leave
-  the account: `submitWithdraw` refuses with
-  "Withdraw-er age 700 takar bet khelte hobe — ekhono X/700", and
-  `adminResolveWithdraw` re-checks the same rule when the admin marks a
-  request paid (rejecting, which refunds, stays allowed). `me` returns
-  `turnoverTarget` (null = no requirement) and `wagered`, and the UI
-  shows the progress in Profile and on the Withdraw screen
-  ("Turnover X/700 — withdraw khulbe 700 bet khelle"); while unmet, the
+- **Turnover rule (deposit + 100, per topup).** EVERY approved topup
+  adds (deposit + 100) to the account's turnover target — a 300 deposit
+  needs 400 of bets before any withdraw, a 500 deposit needs 600, a
+  1000 deposit needs 1100. Every `startMatch` adds its entry to the
+  account's `wagered` total (win, loss or draw — the bet was placed).
+  Until `wagered >= target`, no withdraw may leave the account:
+  `submitWithdraw` refuses with
+  "Withdraw-er age {target} takar bet khelte hobe — ekhono {wagered}/{target}",
+  and `adminResolveWithdraw` re-checks the same rule when the admin
+  marks a request paid (rejecting, which refunds, stays allowed). `me`
+  returns `turnoverTarget` (null = no requirement) and `wagered`, and
+  the UI shows the progress in Profile and on the Withdraw screen
+  ("Turnover X/Y — withdraw khulbe Y bet khelle"); while unmet, the
   Withdraw submit shows why it is blocked. Accounts that already had
   an approved topup before this rule existed keep a NULL target — no
   retroactive requirement. A second topup never resets the target or
-  the wagered total. The 150 referral bonus on an approved 300+
-  topup is unchanged.
+  the wagered total — it ADDS (amount + 100) to the target. The 150
+  referral bonus on an approved 300+ topup is unchanged.
+- **Deposit bonus 15%.** EVERY approved topup also credits a 15%
+  bonus on top of the deposit (rounded UP to whole coins, so the player
+  never gets even 1 coin less than 15%: 300 → +45,
+  500 → +75, 1000 → +150, 333 → +50, 301 → +46), recorded as its own ledger
+  row (kind `bonus`) so the history shows deposit and bonus
+  separately. The bonus does NOT add to the turnover target. The
+  topup popup shows the bonus preview (deposit + bonus = total) before
+  submit, and the admin Topup section shows the bonus per request.
 - Level = floor(XP / 200) + 1; win +30 XP, loss/draw +12 XP.
 - **Entry-fee matches.** Every Carrom match has a coin entry, chosen
   before "Find a match": **20, 40, 100, 200, 500, 1000 or 5000** coins.

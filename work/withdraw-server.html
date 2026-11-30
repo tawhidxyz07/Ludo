@@ -29,9 +29,10 @@
         return null;
       }
 
-      /* Turnover rule: a first approved topup sets a 700-coin target;
-         until the account has wagered that much, withdraw stays locked
-         (the server refuses with the live progress). */
+      /* Turnover rule: every approved topup adds (deposit + 100) to
+         the account's target; until the account has wagered that
+         much, withdraw stays locked (the server refuses with the
+         live progress). */
       function turnoverMet() {
         return !(typeof S.turnoverTarget === "number" && S.turnoverTarget > 0) || (S.wagered || 0) >= S.turnoverTarget;
       }
